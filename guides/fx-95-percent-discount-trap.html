@@ -7,10 +7,22 @@
 <meta name="description" content="환전 95% 우대는 환율이 아니라 기본 스프레드의 95%를 깎는다는 뜻입니다. 스프레드 1%×0.05% 계산, 정규 95%·시간 외 50%로 10배 차이나는 시간대, 달러당 0.5원과 95% 우대 비교, SEC Fee 0.00206%·KRX 유관기관제비용 0.0036396% 분해까지 2026-12-26 기준으로 정리했습니다.">
 <meta name="keywords" content="환전 95% 우대, 환전 수수료 계산, 환전 스프레드, 미국주식 환전 우대, 달러당 환전 수수료, SEC Fee 0.00206%, 유관기관제비용 0.0036396%">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b5cff">
+<meta name="theme-color" content="#ffffff">
+<script>try{if(localStorage.getItem('jm_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <link rel="canonical" href="https://jusikmate.kro.kr/guides/fx-95-percent-discount-trap.html">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" href="../assets/favicon-64.png?v=20261227p9">
+<link rel="manifest" href="../manifest.json?v=20261227p9">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<!-- Google tag (gtag.js) — GA4 방문·이벤트 익명 통계 (G-KHJTLCZCTM 1개만) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-KHJTLCZCTM"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-KHJTLCZCTM', { anonymize_ip: true });
+</script>
 <meta property="og:type" content="article">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="주식메이트">
@@ -22,8 +34,8 @@
 <meta name="twitter:title" content="환전 95% 우대의 함정 — 기본 스프레드와 실질 비용 계산법">
 <meta name="twitter:description" content="95% 우대는 환율 95% 할인이 아닙니다. 기본 스프레드·시간대·고시 방식에 따라 실질 부담은 10배 이상 달라집니다.">
 <meta name="twitter:image" content="https://jusikmate.kro.kr/assets/og-card.png">
-<link rel="stylesheet" href="../styles.css?v=20261226p8">
-<link rel="stylesheet" href="guide.css?v=20261226p8">
+<link rel="stylesheet" href="../styles.css?v=20261227p9">
+<link rel="stylesheet" href="guide.css?v=20261227p9">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -91,13 +103,16 @@
 <header class="site-header">
   <div class="wrap header-inner">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <img src="../assets/icon-192.png?v=20261227p9" alt="주식메이트 로고" class="jm-logo-img" width="32" height="32">
       <div class="brand-text">
         <p class="brand-name">주식메이트</p>
         <p class="brand-tag">가이드 — 환전 95% 우대의 함정과 실질 비용 계산법</p>
       </div>
     </div>
-    <a class="legal-back" href="../index.html">← 계산기로 돌아가기</a>
+    <div class="header-tools">
+      <a class="legal-back" href="../index.html">← 계산기로 돌아가기</a>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="다크모드 전환" aria-pressed="false" title="다크모드 전환">🌙</button>
+    </div>
   </div>
 </header>
 
@@ -443,5 +458,6 @@
     <p class="hint">2026-12-26 기준 · 정보 제공 목적 · 제휴 링크 없음</p>
   </div>
 </footer>
+<script>(function(){var b=document.getElementById('theme-toggle');function dark(){return document.documentElement.getAttribute('data-theme')==='dark';}function paint(){if(!b)return;b.textContent=dark()?'☀️':'🌙';b.setAttribute('aria-label',dark()?'밝은 테마로 전환':'다크모드 전환');b.setAttribute('aria-pressed',dark()?'true':'false');}if(b){b.addEventListener('click',function(){var next=dark()?'light':'dark';if(next==='dark')document.documentElement.setAttribute('data-theme','dark');else document.documentElement.removeAttribute('data-theme');try{localStorage.setItem('jm_theme',next);}catch(e){}paint();});}paint();})();</script>
 </body>
 </html>

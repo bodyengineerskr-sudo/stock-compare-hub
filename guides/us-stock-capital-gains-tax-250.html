@@ -7,10 +7,22 @@
 <meta name="description" content="해외주식 양도소득세 공식은 (연간 실현손익 − 250만 원) × 22%(국세 20% + 지방소득세 2%), 다음 해 5월 1일~31일 신고. $10,000·$5,000·$50,000 예시와 손익통산 체크리스트, 이월공제 불가, 증권사 합산 신고, FAQ까지 2026-12-26 기준으로 정리했습니다. 세무 자문 아님.">
 <meta name="keywords" content="해외주식 양도소득세, 양도소득세 250만원 공제, 해외주식 세금 계산, 양도소득세 22%, 손익통산, 해외주식 손실 이월공제, 5월 신고">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b5cff">
+<meta name="theme-color" content="#ffffff">
+<script>try{if(localStorage.getItem('jm_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <link rel="canonical" href="https://jusikmate.kro.kr/guides/us-stock-capital-gains-tax-250.html">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" href="../assets/favicon-64.png?v=20261227p9">
+<link rel="manifest" href="../manifest.json?v=20261227p9">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<!-- Google tag (gtag.js) — GA4 방문·이벤트 익명 통계 (G-KHJTLCZCTM 1개만) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-KHJTLCZCTM"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-KHJTLCZCTM', { anonymize_ip: true });
+</script>
 <meta property="og:type" content="article">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="주식메이트">
@@ -22,8 +34,8 @@
 <meta name="twitter:title" content="해외주식 양도소득세 250만 원 공제·손익통산 계산 가이드">
 <meta name="twitter:description" content="250만 원 공제, 22% 세율, 손익통산과 이월공제 불가, 다음 해 5월 신고. 계산 예시로 확인하는 해외주식 양도세.">
 <meta name="twitter:image" content="https://jusikmate.kro.kr/assets/og-card.png">
-<link rel="stylesheet" href="../styles.css?v=20261226p8">
-<link rel="stylesheet" href="guide.css?v=20261226p8">
+<link rel="stylesheet" href="../styles.css?v=20261227p9">
+<link rel="stylesheet" href="guide.css?v=20261227p9">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -101,13 +113,16 @@
 <header class="site-header">
   <div class="wrap header-inner">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <img src="../assets/icon-192.png?v=20261227p9" alt="주식메이트 로고" class="jm-logo-img" width="32" height="32">
       <div class="brand-text">
         <p class="brand-name">주식메이트</p>
         <p class="brand-tag">가이드 — 해외주식 양도소득세 250만 원 공제·손익통산</p>
       </div>
     </div>
-    <a class="legal-back" href="../index.html">← 계산기로 돌아가기</a>
+    <div class="header-tools">
+      <a class="legal-back" href="../index.html">← 계산기로 돌아가기</a>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="다크모드 전환" aria-pressed="false" title="다크모드 전환">🌙</button>
+    </div>
   </div>
 </header>
 
@@ -389,5 +404,6 @@
     <p class="hint">2026-12-26 기준 · 정보 제공 목적 · 제휴 링크 없음</p>
   </div>
 </footer>
+<script>(function(){var b=document.getElementById('theme-toggle');function dark(){return document.documentElement.getAttribute('data-theme')==='dark';}function paint(){if(!b)return;b.textContent=dark()?'☀️':'🌙';b.setAttribute('aria-label',dark()?'밝은 테마로 전환':'다크모드 전환');b.setAttribute('aria-pressed',dark()?'true':'false');}if(b){b.addEventListener('click',function(){var next=dark()?'light':'dark';if(next==='dark')document.documentElement.setAttribute('data-theme','dark');else document.documentElement.removeAttribute('data-theme');try{localStorage.setItem('jm_theme',next);}catch(e){}paint();});}paint();})();</script>
 </body>
 </html>
