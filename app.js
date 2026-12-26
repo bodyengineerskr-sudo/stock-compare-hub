@@ -28,8 +28,8 @@
 
   var state = {
     tab: "cost",
-    market: "domestic",
-    amountKRW: 1000000,
+    market: "us",
+    amountKRW: 5000000,
     trades: 4,
     scenario: "event",
     fxMode: "regular",
@@ -2832,6 +2832,7 @@
   function initKpiLocal() {
     renderKpiLocal();
     var btn = $("kpi-csv");
+    // 공개 페이지에서 로컬 KPI 카운터가 제거된 경우 조용히 건너뜀
     if (!btn) return;
     btn.addEventListener("click", function () {
       var csv = BE ? BE.kpiCsv(todayISO()) : "";
@@ -3103,6 +3104,8 @@
 
   function initPayCalc() {
     var input = $("in-payvolume");
+    // 공개 페이지에서 내부 운영 참고(결제 채널) 섹션이 제거된 경우 조용히 건너뜀
+    if (!input) return;
     renderPayCalc();
     input.addEventListener("input", function () {
       state.payVolume = parseDigits(input.value);
