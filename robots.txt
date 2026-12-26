@@ -1,0 +1,5 @@
+# 주식비용 비교허브 — 정적 GitHub Pages
+User-agent: *
+Allow: /
+
+Sitemap: https://bodyengineerskr-sudo.github.io/stock-compare-hub/sitemap.xml

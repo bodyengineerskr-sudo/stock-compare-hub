@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주식 수수료 비교 계산기 2026 — 국내·미국주식 실부담·환전 우대·양도세·매매 복기</title>
+<meta name="description" content="2026년 12월 기준 국내·미국주식 증권사 7곳의 수수료·유관기관제비용·환전 스프레드·SEC Fee를 합친 실질 총비용을 계산하고, 미국주식 양도소득세(250만 원 공제, 22%)와 매매 원칙 복기 체크리스트, 2027년 1월 규제 변경 포인트를 정리합니다. 특정 증권사 가입 권유·계좌개설 제휴 링크 없음.">
+<meta name="keywords" content="주식 수수료 비교, 증권사 수수료 계산기, 미국주식 환전 우대, 유관기관제비용, SEC Fee, 해외주식 양도소득세, 250만원 공제, 매매 복기">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<link rel="canonical" href="https://bodyengineerskr-sudo.github.io/stock-compare-hub/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="주식비용 비교허브">
+<meta property="og:title" content="주식 수수료 비교 계산기 2026 — 실질 총비용·환전·양도세·매매 복기">
+<meta property="og:description" content="수수료·유관기관제비용·환전 스프레드·SEC Fee를 합친 실부담을 증권사 7곳으로 비교하고, 해외주식 양도세(250만 원 공제·22%)와 2027년 1월 규제 변경을 정리한 무료 계산기. 가입 권유·제휴 링크 없음.">
+<meta property="og:url" content="https://bodyengineerskr-sudo.github.io/stock-compare-hub/">
+<meta property="og:image" content="https://bodyengineerskr-sudo.github.io/stock-compare-hub/assets/og-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="주식 수수료 비교 계산기 2026 — 실질 총비용·환전·양도세·매매 복기">
+<meta name="twitter:description" content="증권사 7곳 실부담 비용 계산, 해외주식 양도세, 매매 원칙 복기, 2027년 1월 규제 변경 포인트.">
+<meta name="twitter:image" content="https://bodyengineerskr-sudo.github.io/stock-compare-hub/assets/og-card.png">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "주식 수수료 비교 계산기",
+      "alternateName": "주식비용 비교허브",
+      "url": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/",
+      "applicationCategory": "FinanceApplication",
+      "applicationSubCategory": "Investment fee calculator",
+      "operatingSystem": "Any (웹 브라우저)",
+      "browserRequirements": "JavaScript 지원 브라우저",
+      "inLanguage": "ko-KR",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+      "description": "국내·미국주식 증권사 7곳의 수수료, 유관기관제비용, 환전 스프레드, SEC Fee를 합친 실질 총비용 계산기와 해외주식 양도소득세 간편 계산기, 매매 원칙 복기 체크리스트를 제공하는 무료 정적 웹앱. 특정 증권사 가입 권유나 계좌개설 제휴 링크를 포함하지 않는다.",
+      "featureList": [
+        "국내·미국주식 실질 총비용 계산기 (1회 왕복·월간·연간, 항목별 분해)",
+        "증권사 7곳 객관 비교표 (공식 홈페이지 링크만)",
+        "미국주식 양도소득세 간편 계산기 (250만 원 기본공제, 지방소득세 포함 22%)",
+        "매매 원칙 복기 체크리스트 (브라우저 저장, 마크다운 복사)",
+        "2027년 1월 해외주식 이벤트 규제 체크포인트"
+      ],
+      "dateModified": "2026-12-26"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "2027년 1월부터 해외주식 현금·경품 이벤트가 정말 없어지나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "금융감독원과 금융투자협회가 2026년 10월 28일 발표한 '증권업계 재산상 이익 제공 기준 강화 방안'에 따라 2027년 1월 1일부터 해외주식·레버리지·인버스 ETP·파생상품·신용공여에 현금·상품권·경품(유관기관 수수료 대납 포함)을 제공하는 이벤트가 금지됩니다. 다만 매매·환전 수수료 할인·면제와 이자 감면은 가격 인하로 보아 계속 허용됩니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "'환전 95% 우대'는 환전 비용이 95% 없다는 뜻인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "아닙니다. 기본 환전 스프레드(보통 1% 안팎)의 95%를 깎아준다는 뜻입니다. 스프레드 1% 기준이면 실제 부담은 0.05%가 되고, 시간대에 따라 우대율이 달라지는 증권사도 있습니다. 증권사마다 기본 스프레드와 고시 방식(퍼센트 또는 달러당 원)이 달라 실제 적용 환율로 비교해야 합니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "미국주식 양도소득세는 얼마인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "해외주식 매매로 연간 실현한 손익을 합산해 250만 원을 기본공제한 뒤, 초과분에 22%(국세 20% + 지방소득세 2%)를 적용합니다. 다음 해 5월에 신고합니다. 이 사이트의 계산기는 단순 참고 추정치이며 세무 자문이 아닙니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "이 사이트는 특정 증권사를 추천하거나 계좌개설 제휴 링크를 받나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "아니요. 이 사이트는 특정 증권사 가입을 권유하지 않으며, 계좌개설 제휴·소개 링크를 일절 포함하지 않습니다. 비교표에는 각 증권사의 공식 수수료 안내 페이지 링크만 연결하고, 요금은 2026년 12월 26일 확인 기준으로 정리합니다."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문 바로가기</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <div class="brand-text">
+        <p class="brand-name">주식비용 비교허브</p>
+        <p class="brand-tag">수수료·환전·세금·복기 — 광고·제휴 링크 없는 공개 계산기</p>
+      </div>
+    </div>
+    <p class="asof" id="asof-pill">2026-12-26 확인 기준</p>
+  </div>
+  <nav class="tabs-nav" aria-label="주요 메뉴">
+    <div class="wrap tabs" role="tablist" aria-label="계산기·비교표·세금·복기·2027 체크포인트">
+      <button class="tab is-active" role="tab" id="tab-btn-cost" aria-controls="panel-cost" aria-selected="true" data-tab="cost">1. 실질 총비용 계산기</button>
+      <button class="tab" role="tab" id="tab-btn-compare" aria-controls="panel-compare" aria-selected="false" tabindex="-1" data-tab="compare">2. 증권사 7곳 비교표</button>
+      <button class="tab" role="tab" id="tab-btn-tax" aria-controls="panel-tax" aria-selected="false" tabindex="-1" data-tab="tax">3. 양도소득세 계산기</button>
+      <button class="tab" role="tab" id="tab-btn-review" aria-controls="panel-review" aria-selected="false" tabindex="-1" data-tab="review">4. 매매 원칙 복기</button>
+      <button class="tab" role="tab" id="tab-btn-2027" aria-controls="panel-2027" aria-selected="false" tabindex="-1" data-tab="2027">5. 2027년 1월 체크포인트</button>
+    </div>
+  </nav>
+</header>
+
+<main id="main" class="wrap">
+
+  <div class="notice notice-info" role="note">
+    <strong>객관적 정보 비교표입니다.</strong> 특정 증권사 가입을 권유하지 않으며 계좌개설 제휴·소개 링크를 일절 포함하지 않습니다. 비교표의 링크는 각 증권사의 공식 수수료 안내 페이지뿐입니다. 수수료·이벤트 조건은 수시로 바뀌므로 거래 전 공식 앱에서 최신 조건을 확인하세요.
+  </div>
+
+  <!-- ===================== 1. 실질 총비용 계산기 ===================== -->
+  <section class="panel-view" id="panel-cost" role="tabpanel" aria-labelledby="tab-btn-cost" tabindex="0">
+    <div class="section-head">
+      <h1>국내·미국주식 실질 총비용 계산기</h1>
+      <p class="lede">증권사 위탁수수료만으로는 실제 비용이 보이지 않습니다. <strong>유관기관제비용 · 매도 세금 · SEC Fee · 환전 스프레드 · 구독료</strong>를 모두 합쳐 1회 왕복, 월간, 연간 비용을 증권사 7곳으로 비교합니다.</p>
+    </div>
+
+    <div class="calc-layout">
+      <form class="card calc-form" id="calc-form" novalidate aria-label="비용 계산 입력">
+        <div class="field-group">
+          <span class="label" id="lbl-market">시장</span>
+          <div class="seg" role="group" aria-labelledby="lbl-market">
+            <button type="button" class="seg-btn is-active" data-market="domestic" aria-pressed="true">국내주식</button>
+            <button type="button" class="seg-btn" data-market="us" aria-pressed="false">미국주식</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="in-amount">1회 거래금액 (원) <span class="hint">매수 1회 = 매도 1회 기준</span></label>
+          <input id="in-amount" name="amount" type="text" inputmode="numeric" value="1,000,000" autocomplete="off" aria-describedby="amount-hint">
+          <div class="chips" aria-label="금액 빠른 선택">
+            <button type="button" class="chip" data-amount="1000000">100만</button>
+            <button type="button" class="chip" data-amount="5000000">500만</button>
+            <button type="button" class="chip" data-amount="10000000">1천만</button>
+            <button type="button" class="chip" data-amount="50000000">5천만</button>
+          </div>
+          <span class="hint" id="amount-hint">100만 원 이상 입력을 권장합니다. 소액은 최소수수료(예: 삼성 미국주식 최소 $10)가 적용될 수 있습니다.</span>
+        </div>
+
+        <div class="field">
+          <label for="in-trades">월 왕복 매매 횟수 <span class="hint">매수+매도 1쌍 = 1회</span></label>
+          <input id="in-trades" name="trades" type="number" min="1" max="500" step="1" value="4" inputmode="numeric">
+        </div>
+
+        <div class="field-group">
+          <span class="label" id="lbl-scenario">요율 기준</span>
+          <div class="seg seg-wide" role="group" aria-labelledby="lbl-scenario">
+            <button type="button" class="seg-btn is-active" data-scenario="event" aria-pressed="true">우대 적용</button>
+            <button type="button" class="seg-btn" data-scenario="base" aria-pressed="false">기본 요율</button>
+          </div>
+          <span class="hint" id="scenario-hint">우대 적용 = 공개된 이벤트·서비스 요건을 충족해 신청한 경우(신규·휴면 여부 등 자격 조건은 증권사 앱에서 확인).</span>
+        </div>
+
+        <div class="us-only" id="us-options">
+          <div class="field-group">
+            <span class="label" id="lbl-fxmode">환전 시간대</span>
+            <div class="seg" role="group" aria-labelledby="lbl-fxmode">
+              <button type="button" class="seg-btn is-active" data-fxmode="regular" aria-pressed="true">정규시간 (09:00~15:30)</button>
+              <button type="button" class="seg-btn" data-fxmode="offhours" aria-pressed="false">시간 외·주말</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="in-fx">적용 환율 (원/USD)</label>
+            <input id="in-fx" name="fxRate" type="number" min="500" max="3000" step="5" value="1450" inputmode="decimal">
+            <span class="hint">달러당 원 단위로 고시하는 증권사(미래에셋, KB 글로벌원마켓플러스) 환산에 사용합니다.</span>
+          </div>
+          <label class="check" for="in-fxinclude">
+            <input type="checkbox" id="in-fxinclude" checked>
+            <span>환전 스프레드 포함 <span class="hint">(원화→달러 매수 + 달러→원화 매도 가정)</span></span>
+          </label>
+        </div>
+
+        <label class="check domestic-only" for="in-taxinclude">
+          <input type="checkbox" id="in-taxinclude" checked>
+          <span>매도 세금 0.20% 포함 <span class="hint">(코스피·코스닥 보통주, 전 증권사 동일)</span></span>
+        </label>
+      </form>
+
+      <div class="calc-results" aria-live="polite">
+        <div class="summary-grid" id="calc-summary"></div>
+
+        <div class="card chart-card">
+          <div class="card-head">
+            <h2>증권사별 월간 총비용</h2>
+            <p class="hint" id="chart-sub"></p>
+          </div>
+          <ul class="legend" id="chart-legend" aria-hidden="true"></ul>
+          <p class="hint chart-hint" id="chart-hint"></p>
+          <div class="chart" id="calc-chart" role="img" aria-label="증권사별 월간 총비용 막대 비교"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>항목별 분해 · 1회 왕복 / 월간 / 연간</h2>
+            <p class="hint">각 증권사 카드를 펼치면 위탁수수료·유관기관제비용·세금·SEC Fee·환전 스프레드·구독료가 항목별로 나뉩니다.</p>
+          </div>
+          <div id="calc-details" class="details-list"></div>
+        </div>
+
+        <div class="notice notice-warn">
+          <strong>비교 전에 꼭 확인하세요.</strong>
+          <ul class="tight">
+            <li><b>‘환전 95% 우대’</b>는 환전 금액이 아니라 기본 스프레드(보통 1% 안팎)의 95%를 깎는다는 뜻입니다. 증권사마다 기본 스프레드와 고시 방식(퍼센트 vs 달러당 원)이 달라 우대율 숫자만으로 비교할 수 없습니다.</li>
+            <li><b>유관기관제비용(0.0036396%)</b>이 수수료에 포함인지 별도인지에 따라 실제 부담이 달라집니다. 예: 키움 0.015% + 0.0036396% = 0.0186396%, 미래에셋 다이렉트 0.010% + 0.0036396% = 0.0136396%.</li>
+            <li><b>SEC Fee 0.00206%</b>는 미국주식 매도에만 붙고 요율이 변동될 수 있습니다. 최소 $0.01이 적용됩니다.</li>
+            <li>이 계산기는 단순 비교용 추정치이며 실제 청구액은 원·달러 단위 절사, 체결 시장(KRX·NXT), 주문 매체, 이벤트 자격에 따라 달라질 수 있습니다.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 2. 증권사 7곳 객관 비교표 ===================== -->
+  <section class="panel-view" id="panel-compare" role="tabpanel" aria-labelledby="tab-btn-compare" tabindex="0" hidden>
+    <div class="section-head">
+      <h2>증권사 7곳 객관 비교표 (2026년 12월)</h2>
+      <p class="lede">각 증권사 공식 안내와 공개 자료를 교차 확인해 정리했습니다. <strong>모집 종료일</strong>(이벤트 신청 가능 기한)과 <strong>우대 종료일</strong>(혜택이 유지되는 기간)을 나눠 표시합니다.</p>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-field">
+        <label for="cmp-search" class="sr-only">증권사 검색</label>
+        <input id="cmp-search" type="search" placeholder="증권사·앱 이름 검색 (예: 나무, M-able, 환전)" autocomplete="off">
+      </div>
+      <div class="sort-field">
+        <label for="cmp-sort">정렬</label>
+        <select id="cmp-sort">
+          <option value="name">이름순</option>
+          <option value="domestic_event">국내 우대 실부담 낮은 순</option>
+          <option value="domestic_base">국내 기본 실부담 낮은 순</option>
+          <option value="us_event">미국 우대 수수료 낮은 순</option>
+          <option value="us_base">미국 기본 수수료 낮은 순</option>
+          <option value="fx_event">미국 환전 우대 실비용 낮은 순</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="notice notice-warn">
+      <strong>메리츠증권 Super365 무료 혜택은 2026-12-31 종료 예정입니다.</strong> 2027-01-01부터는 기본 수수료(국내 0.009%, 미국 0.07%, USD 환전 90% 우대)가 적용되고, 코어·프로·프라임 플랜을 선택하면 요율이 달라집니다. 아래 표에 <span class="tag tag-warn">참고</span>로 함께 표시했습니다.
+    </div>
+
+    <div class="table-scroll" id="compare-table-wrap" tabindex="0" aria-label="증권사 비교표 (가로 스크롤)"></div>
+
+    <div class="section-head section-head-sm">
+      <h3>증권사별 상세 조건 · 미확인 항목</h3>
+      <p class="lede">같은 숫자라도 적용 조건이 다릅니다. 확인되지 않은 항목은 <span class="tag tag-warn">공식 앱 확인 필요</span>로 표시했습니다.</p>
+    </div>
+    <div id="compare-cards" class="compare-cards"></div>
+  </section>
+
+  <!-- ===================== 3. 양도소득세 계산기 ===================== -->
+  <section class="panel-view" id="panel-tax" role="tabpanel" aria-labelledby="tab-btn-tax" tabindex="0" hidden>
+    <div class="section-head">
+      <h2>미국주식 양도소득세 간편 계산기</h2>
+      <p class="lede">해외주식 매매로 연간 실현한 손익을 합산해 <strong>250만 원을 기본공제</strong>한 뒤, 초과분에 <strong>22%(국세 20% + 지방소득세 2%)</strong>를 적용한 금액을 추정합니다.</p>
+    </div>
+
+    <div class="tax-layout">
+      <form class="card tax-form" id="tax-form" novalidate aria-label="양도소득세 입력">
+        <div class="field">
+          <label for="in-profit">연간 해외주식 실현손익 (USD)</label>
+          <input id="in-profit" type="number" step="0.01" value="5000" inputmode="decimal">
+          <span class="hint">수익과 손실을 합산한 값을 넣으세요. 손실이면 음수로 입력합니다. 해외주식은 같은 해 손익을 통산합니다.</span>
+        </div>
+        <div class="field">
+          <label for="in-taxfx">적용 환율 (원/USD)</label>
+          <input id="in-taxfx" type="number" step="5" min="500" max="3000" value="1450" inputmode="decimal">
+          <span class="hint">실제로는 매도일 환율로 환산해 원화 손익을 계산합니다. 여러 번 거래했다면 증권사·거래별 환율이 달라질 수 있습니다.</span>
+        </div>
+        <div class="chips" aria-label="손익 빠른 선택">
+          <button type="button" class="chip" data-profit="0">0</button>
+          <button type="button" class="chip" data-profit="1724.14">250만 원 경계</button>
+          <button type="button" class="chip" data-profit="5000">$5,000</button>
+          <button type="button" class="chip" data-profit="10000">$10,000</button>
+        </div>
+      </form>
+
+      <div class="tax-results" aria-live="polite">
+        <div class="summary-grid" id="tax-summary"></div>
+        <div class="card">
+          <div class="card-head"><h3>계산 과정</h3></div>
+          <ol class="steps" id="tax-steps"></ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="notice notice-info">
+      <strong>단순 참고 추정치이며 세무 자문이 아닙니다.</strong> 실제 세액은 거래별 환율 적용, 외화 사용·환전 시점, 금융투자소득 과세 도입 여부, 증권사 제출 서류에 따라 달라질 수 있습니다. 신고 전에는 국세청 안내와 증권사 세무 도우미 또는 세무 전문가의 확인을 받으세요.
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>손익통산 팁</h3>
+        <ul class="tight">
+          <li><b>이익과 손실을 같은 해에 합산합니다.</b> 이익 400만 원, 손실 100만 원이면 합산 300만 원 → 250만 원 공제 후 50만 원만 과세.</li>
+          <li><b>증권사가 달라도 합산해 신고</b>해야 합니다. 여러 증권사에 계좌가 있다면 연말에 총 손익을 모아 계산하세요.</li>
+          <li><b>해외주식 손실은 이월공제되지 않습니다.</b> 연말 전에 실현 손실로 이익을 상계해 둘 수 있는지(같은 해 안에) 검토할 수 있지만, 세부 조건은 세무 전문가에게 확인하세요.</li>
+          <li><b>국내주식·국내 ETF 매매차익(소액주주)</b>은 이 합산에 들어가지 않는 경우가 많습니다. 반대로 해외 상장 ETF·레버리지·인버스 등은 과세 구조가 다를 수 있습니다.</li>
+          <li><b>배당소득</b>은 종합과세·원천징수 구조로 양도소득과 다릅니다(주로 현지 원천징수 후 국내에서 종합과세).</li>
+          <li><b>신고 기간은 매도한 해의 다음 해 5월 1일~5월 31일</b>입니다. 2026년 매도분은 2027년 5월에 신고합니다.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>계산 전 확인할 것</h3>
+        <ul class="tight">
+          <li>손익은 <b>달러 기준 실현손익</b>을 먼저 합산한 뒤 매도일 환율로 원화 환산합니다.</li>
+          <li>환전 손익(원화→달러 매수·매도 환율 차이)은 양도차익과 별개로 다뤄질 수 있어, 증권사 손익 내역의 기준을 확인하세요.</li>
+          <li>250만 원 기본공제는 <b>국내·국외 주식 합산 연 250만 원</b>입니다(국외만 대상이 아님).</li>
+          <li>지방소득세 2%는 국세 20%의 10%로, 합산 22%로 계산합니다.</li>
+          <li>증권사에서 연말에 발급하는 <b>해외주식 양도소득 내역</b>을 대조하면 누락을 줄일 수 있습니다.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 4. 비리딩 매매 복기 체크리스트 ===================== -->
+  <section class="panel-view" id="panel-review" role="tabpanel" aria-labelledby="tab-btn-review" tabindex="0" hidden>
+    <div class="section-head">
+      <h2>매매 원칙 복기 체크리스트 <span class="tag">비리딩</span></h2>
+      <p class="lede">수익 금액·수익률은 기록하지 않습니다. <strong>진입 근거 확인 · 손절 원칙 준수 · 감정 점수 · 계획 손익비</strong>만 남겨 원칙 준수율을 쌓습니다. 기록은 이 브라우저(<code>localStorage</code>)에만 저장되며 서버로 전송되지 않습니다.</p>
+    </div>
+
+    <div class="review-layout">
+      <form class="card review-form" id="review-form" novalidate aria-label="복기 기록 입력">
+        <div class="field">
+          <label for="rv-date">날짜</label>
+          <input id="rv-date" type="date" required>
+        </div>
+        <label class="check" for="rv-entry">
+          <input type="checkbox" id="rv-entry">
+          <span>사전에 정한 진입 근거(규칙)를 모두 확인했다</span>
+        </label>
+        <label class="check" for="rv-stop">
+          <input type="checkbox" id="rv-stop">
+          <span>손절 원칙을 지켰다 <span class="hint">(손절선 이동·임의 연장 없음)</span></span>
+        </label>
+        <div class="field">
+          <label for="rv-emotion">감정 점수 <output id="rv-emotion-out" for="rv-emotion">3 · 보통</output></label>
+          <input id="rv-emotion" type="range" min="1" max="5" step="1" value="3">
+          <div class="range-scale" aria-hidden="true"><span>1 매우 냉정</span><span>3 보통</span><span>5 충동</span></div>
+        </div>
+        <div class="field">
+          <label for="rv-rr">계획 손익비 (1 : <output id="rv-rr-out" for="rv-rr">1.5</output>)</label>
+          <input id="rv-rr" type="number" min="0" max="100" step="0.1" value="1.5" inputmode="decimal">
+          <span class="hint">주문 전에 정한 손절폭 대비 목표폭의 비율만 적습니다. 결과 손익 금액은 적지 않습니다.</span>
+        </div>
+        <div class="field">
+          <label for="rv-note">메모 (선택) · 리딩·금칙어 자동 검사</label>
+          <textarea id="rv-note" rows="3" maxlength="300" placeholder="예: 추세 정렬 확인, 손절선 수정 없이 이탈"></textarea>
+          <div class="filter-status" id="rv-filter" role="status" aria-live="polite"></div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-small" id="rv-demo">예시 문장으로 필터 데모 보기</button>
+          </div>
+          <span class="hint">진입 근거·손절 원칙·감정 점수·계획 손익비만 기록합니다. 수익 금액·수익률 입력란은 없습니다. 매수·매도 추천, 외부 채널(오픈채팅·텔레그램 등) 유도, 단정·확약 표현, 종목 티커 과다 문구가 들어오면 자동으로 <code>flagged</code> 처리되어 저장이 막힙니다.</span>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="rv-submit">기록 추가</button>
+          <button type="button" class="btn" id="rv-clear">전체 비우기</button>
+        </div>
+        <p class="hint" id="rv-form-msg" role="status"></p>
+      </form>
+
+      <div class="review-main">
+        <div class="summary-grid" id="review-stats" aria-live="polite"></div>
+        <div class="card">
+          <div class="card-head">
+            <h3>기록 목록</h3>
+            <div class="card-actions">
+              <button type="button" class="btn btn-small" id="rv-copy">마크다운 복사</button>
+            </div>
+          </div>
+          <p class="hint" id="rv-copy-msg" role="status"></p>
+          <div class="table-scroll" id="review-table-wrap"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 5. 2027년 1월 체크포인트 & 비리딩 도구 안내 ===================== -->
+  <section class="panel-view" id="panel-2027" role="tabpanel" aria-labelledby="tab-btn-2027" tabindex="0" hidden>
+    <div class="section-head">
+      <h2>2027년 1월 해외주식 체크포인트 &amp; 비리딩 도구 안내</h2>
+      <p class="lede">2026년 연말은 해외주식 현금·경품 이벤트의 사실상 마지막 시즌입니다. 2027년 1월 1일부터 바뀌는 규제와, 이 사이트가 지키는 원칙, 도구 제작 의뢰 시 결제 안내를 정리했습니다.</p>
+    </div>
+
+    <div class="timeline" id="checkpoint-timeline">
+      <div class="tl-item">
+        <time datetime="2026-12-31">2026-12-31</time>
+        <div>
+          <h3>연말 종료·모집 마감이 몰린 날</h3>
+          <ul class="tight">
+            <li>메리츠증권 Super365 국내주식 수수료 무료 종료(2027-01-01부터 기본 0.009% 및 플랜별 요율).</li>
+            <li>삼성증권 국내주식 온라인 수수료 우대(신규·휴면) 모집 마감, RIA 개설 이벤트 마감.</li>
+            <li>키움·한국투자 뱅키스·KB·미래에셋 다이렉트·NH 나무 등 2026년 하반기 수수료 이벤트 모집분 마감(일부는 연장·조기종료 가능).</li>
+            <li>2027년 플랜 사전신청(메리츠)도 12-31까지 — 미선택 시 기본 요율 적용.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="tl-item">
+        <time datetime="2027-01-01">2027-01-01</time>
+        <div>
+          <h3>‘재산상 이익 제공 기준 강화’ 시행</h3>
+          <ul class="tight">
+            <li><b>금지:</b> 해외주식·레버리지·인버스 ETP·파생상품·신용공여(빚투)에 현금·상품권·경품·유관기관 수수료 대납 등 재산상 이익을 주는 이벤트(거래실적 연동 여부 무관).</li>
+            <li><b>금지:</b> 일반 상품의 거래횟수·거래대금 연동 보상 이벤트.</li>
+            <li><b>허용:</b> 증권사 자체 매매·환전 수수료 할인·면제, 이자 감면(가격 인하). 일반 상품의 잔고 기준 혜택.</li>
+            <li>현금·경품을 받으려는 목적의 과당 매매(체리피킹)는 명분이 사라집니다. 이제는 수수료율과 환전 스프레드를 직접 비교해야 합니다.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="tl-item">
+        <time datetime="2027-01-06">2027-01-06</time>
+        <div>
+          <h3>삼성증권 RIA 외화→원화 환전 100% 우대 마지막 환전분</h3>
+          <p class="tight">RIA(국내시장 복귀계좌) 개설 이벤트는 2026-12-31까지, 외화→원화 환전 100% 우대는 2027-01-06 환전 실행분까지입니다. 납입한도는 전 증권사 합산 5천만 원입니다.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <time datetime="2027-05-31">2027-05-31</time>
+        <div>
+          <h3>KB증권 국내주식 평생 수수료 이벤트 계좌 개설 기한</h3>
+          <p class="tight">2026-06-01~2027-05-31 개설 계좌 대상, 개설 후 3개월 내 신청 시 평생 0.0044792%(유관기관제비용 수준) 적용. 협의수수료·지점 변경 시 해지됩니다.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <time datetime="2027-05">2027-05</time>
+        <div>
+          <h3>2026년 해외주식 양도소득세 신고</h3>
+          <p class="tight">매도한 해의 다음 해 5월 1일~31일 신고·납부. 연간 실현손익 합산 − 250만 원 공제 × 22%. 위 3번 탭 계산기로 대략의 세액을 확인할 수 있습니다.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>이 사이트가 지키는 4가지 규칙</h3>
+        <ol class="steps">
+          <li>
+            <div class="steps-text"><b>계좌개설 제휴·소개 링크 없음</b>
+              <span class="steps-sub">금융소비자보호법 제22조는 금융상품판매업자 등이 아닌 자의 금융상품 광고를 금지합니다. 이 사이트는 특정 증권사 가입 권유·광고를 하지 않고, 각 증권사 공식 수수료 안내 페이지 링크만 표시합니다.</span>
+            </div>
+          </li>
+          <li>
+            <div class="steps-text"><b>종목 추천·매매 지시 없음</b>
+              <span class="steps-sub">종목, 매수·매도 시점, 목표가, 수익률을 안내하지 않습니다. 복기 도구도 수익 금액 대신 원칙 준수 여부만 기록합니다.</span>
+            </div>
+          </li>
+          <li>
+            <div class="steps-text"><b>개인 계좌 거래대금 수취·정산 없음</b>
+              <span class="steps-sub">전자금융거래법(법률 제21205호, 2026-12-17 시행)은 전자지급결제대행(PG)의 등록·자본금 요건과 정산자금 외부관리를 강화했습니다. 구매자→제작자 대금을 개인 계좌로 직접 받거나 정산을 대행·중개하지 않습니다.</span>
+            </div>
+          </li>
+          <li>
+            <div class="steps-text"><b>공식 자료·확인일 공개</b>
+              <span class="steps-sub">모든 수치는 출처 URL과 확인일(2026-12-26)을 함께 표기하고, 확인되지 않은 항목은 ‘공식 앱 확인 필요’로 남깁니다. 매월 첫째 주에 점검·갱신합니다.</span>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h3>맞춤 시트·자동화 도구를 의뢰할 때</h3>
+        <p class="body-text">이 사이트는 도구 제작·매칭을 직접 중개하거나 결제를 받지 않습니다. 제작 의뢰·거래가 필요하면 <strong>정식 플랫폼(예: 크몽, Fiverr, Whop, Gumroad 등)</strong>을 통해 결제·납품·환불 절차가 남는 방식만 이용하세요.</p>
+        <ul class="tight">
+          <li>결제는 반드시 플랫폼 내 결제만 사용합니다. 외부 메신저(텔레그램 등)로 옮겨 <b>개인 계좌 송금</b>을 요구하면 거절하세요.</li>
+          <li>요청 범위는 <b>비리딩 도구</b>(매매일지 시트, 복기 노션 템플릿, 계산기, 대시보드, 자동화 스크립트)로 한정합니다. 종목·매매 시점을 지시하는 신호·추천 용역은 요청하거나 중개하지 않습니다.</li>
+          <li>세무·법률 쟁점은 해당 전문가(세무사·변호사)에게 확인합니다. 이 사이트는 세무·법률 자문을 제공하지 않습니다.</li>
+          <li>결제 전에 범위·납기·수정 횟수·환불 규정을 문서(플랫폼 메시지)로 남기세요.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>공식 제휴 고지 규칙 (비금융 툴에만 한정)</h3>
+        <p class="body-text">증권사·예금·펀드·보험·대출 같은 <strong>금융상품은 제휴·광고 대상에서 제외</strong>합니다(금융소비자보호법 제22조). 비금융 SaaS·툴(매매일지 시트, 노션 템플릿, 지표, 자동화 등)에 제휴가 생길 때만 아래 규칙을 적용합니다.</p>
+        <ul class="tight">
+          <li><b>고지 문구 고정:</b> “이 링크를 통해 구매하시면 운영자가 제휴 수수료를 받을 수 있습니다. 가격·조건은 변동될 수 있습니다.”</li>
+          <li><b>같은 화면·같은 크기:</b> 제휴 링크 옆이나 바로 위에 본문과 같은 크기·색으로 표시하고, 숨김·축약하지 않습니다.</li>
+          <li><b>순위·평가에 영향 없음:</b> 목록 순서와 평가는 비용·기능 등 공개 기준으로만 정하며, 제휴 여부를 근거로 추천하지 않습니다.</li>
+          <li><b>가격·조건 함께 표기:</b> 표시·광고의 공정화에 관한 법률에 따라 유료·무료 여부, 기간, 포함 범위를 함께 적습니다.</li>
+          <li><b>금융상품 제외:</b> 금융상품 판매·중개로 이어지는 링크·코드·혜택을 받지 않습니다.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section-head section-head-sm">
+      <h3>2026년 12월에 확인한 핵심 포인트</h3>
+    </div>
+    <div class="keypoints" id="keypoints-list">
+      <article class="card kp-card">
+        <h4>2027년 1월 1일부터 해외주식 ‘현금·경품’ 이벤트 금지</h4>
+        <p>금융감독원·금융투자협회의 ‘증권업계 재산상 이익 제공 기준 강화 방안’(2026-10-28 발표, 금투협 규정 개정 후 2027-01-01 시행)에 따라 해외주식·레버리지·인버스 ETP·파생상품·신용공여에는 현금·상품권·경품(유관기관 수수료 대납 포함) 제공 이벤트가 전면 금지됩니다. 다만 매매·환전 수수료 할인·면제와 이자 감면은 ‘가격 인하’로 보아 계속 허용됩니다.</p>
+      </article>
+      <article class="card kp-card">
+        <h4>미국주식 매도 SEC Fee 0.00206% (변동 가능)</h4>
+        <p>2026-04-02 체결분부터 미국주식 매도 금액의 0.00206%(최소 $0.01, 증권사별로 최소액 차이)가 부과됩니다. 매수에는 붙지 않으며, 요율은 SEC가 수시로 바꿀 수 있어 주문 화면의 예상 비용을 기준으로 확인해야 합니다.</p>
+      </article>
+      <article class="card kp-card">
+        <h4>유관기관제비용 ‘별도’ vs ‘포함’을 구분해야 실제 부담이 보인다</h4>
+        <p>국내주식 KRX 유관기관제비용은 0.0036396%(거래소 0.0027209% + 예탁결제원 0.0009187%)입니다. 같은 ‘0.015%’처럼 보여도 키움증권은 0.015% + 0.0036396% = 실부담 0.0186396%로 별도이고, 미래에셋증권 다이렉트는 0.010% + 0.0036396% = 0.0136396%로 합산됩니다. 한국투자 뱅키스 0.0140527%, KB 0.0044792%(평생 우대), 삼성 0.0036396%(우대)는 유관기관 비용이 요율에 포함된 형태로 안내됩니다.</p>
+      </article>
+      <article class="card kp-card">
+        <h4>‘환전 95% 우대’는 기준 스프레드에 따라 실질 비용이 달라진다</h4>
+        <p>증권사 기본 스프레드는 보통 1% 안팎이지만 달러당 5원·1원처럼 원 단위로 고시하는 곳도 있어 우대율 숫자만으로는 비교할 수 없습니다. 스프레드 1% × (1 − 우대율) 또는 ‘달러당 N원’으로 환산해 같은 시점 실제 적용 환율로 비교해야 합니다. 토스증권처럼 정규시간 95%·시간 외 50%로 시간대에 따라 10배 차이나는 곳도 있습니다.</p>
+      </article>
+      <article class="card kp-card">
+        <h4>메리츠증권 Super365 무료 혜택은 2026-12-31 종료 예정</h4>
+        <p>국내주식 무료(유관기관 제비용 포함)는 2026-12-31 종료되며 2027-01-01부터 기본 0.009%, 선택 플랜에 따라 CORE 0.004%(월 5천만 원 이하)·PRO 0.006~0.004%·PRIME 0.006~0.004%(국내)가 적용됩니다. 미국주식 무료는 2026-01-04 이전 개설 계좌에만 2026-12-31까지 적용되었고, 2027년 기본 0.07%(소수점 포함)·환전 90% 우대, CORE는 월 5천만 원 이하 0.01%·월 500만 원 이하 환전 99% 우대로 안내됩니다.</p>
+      </article>
+      <article class="card kp-card">
+        <h4>‘모집 종료일’과 ‘우대 종료일’은 다르다</h4>
+        <p>2026년 안에 이벤트를 신청한 계좌는 2027년까지 우대가 이어질 수 있지만, 2027년에 새로 가입한 사람이 같은 혜택을 받는다는 뜻은 아닙니다. 비교표에서 모집 종료일과 혜택(우대) 종료일을 나눠 표기합니다.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ===================== 운영 참고: 결제 수수료·손익분기 (접이식) ===================== -->
+  <section class="pay-fold" aria-labelledby="pay-fold-title">
+    <details class="fold-card" id="payment-fold">
+      <summary>
+        <span class="fold-title" id="pay-fold-title">운영 참고 · Phase 1 → 2 결제 수수료·손익분기 비교 (직판 PG vs 외부 플랫폼)</span>
+        <span class="chev" aria-hidden="true">▾</span>
+      </summary>
+      <div class="fold-card-body">
+        <p class="body-text">이 사이트 운영자가 디지털 상품을 <strong>직접 판매</strong>할 때 쓰는 결제 채널의 수수료와 손익분기입니다. 모든 수수료율은 VAT 10% 포함 실효치이며, <strong>토스·리틀리 자체 PG 결제는 본인 상품 직판(<code>own_digital</code>) 전용</strong>입니다. <strong>타인(제작자)의 용역 대금을 대신 받아 정산(에스크로·중개)하면 미등록 전자지급결제대행(PG) 위험</strong>이 있으므로, 외부 제작자 매칭(<code>external_referral</code>)은 크몽·Fiverr 등 외부 플랫폼 또는 전문 지급대행 서비스를 통해서만 결제합니다(전자금융거래법 [시행 2026-12-17, 법률 제21205호]).</p>
+
+        <div class="table-scroll" tabindex="0" aria-label="결제 채널 수수료 비교표 (가로 스크롤)">
+          <table class="pay-table">
+            <thead>
+              <tr>
+                <th scope="col">결제 채널</th>
+                <th scope="col">고정비</th>
+                <th scope="col">변동 수수료 (VAT 포함)</th>
+                <th scope="col">5만 원 실수령</th>
+                <th scope="col">10만 원 실수령</th>
+                <th scope="col">손익분기<br><span class="hint">리틀리 기본 8.69% 대비</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Phase 1 · 리틀리 결제 링크</th>
+                <td>가입·월 <b>0원</b></td>
+                <td>기본 <b>8.69%</b> (5% + PG 2.9%)<br><span class="hint">누적 1천만↑ 7.59% · 1억↑ 6.49% · 10억↑ 5.39% · 30억↑ 4.29%</span></td>
+                <td class="num">45,655원 <span class="hint">(최저구간 47,855원)</span></td>
+                <td class="num">91,310원 <span class="hint">(최저구간 95,710원)</span></td>
+                <td class="num">기준선</td>
+              </tr>
+              <tr>
+                <th scope="row">Phase 2 · 토스페이먼츠 직접 가입</th>
+                <td>첫해 <b>363,000원</b><br><span class="hint">가입 22만 + 연 11만 (VAT 별도 → 36.3만)</span></td>
+                <td>카드 3.4% + 에스크로 0.2% = <b>3.96%</b></td>
+                <td class="num">48,020원</td>
+                <td class="num">96,040원</td>
+                <td class="num">약 <b>768만 원</b></td>
+              </tr>
+              <tr>
+                <th scope="row">Phase 2 · 포트원(PortOne) + 토스 패키지</th>
+                <td>연관리비 <b>121,000원</b><br><span class="hint">가입비 20~22만 원 면제 혜택 가능</span></td>
+                <td>토스 일반카드 3.20%(VAT 3.52%) + 에스크로 0.2% = <b>3.74%</b></td>
+                <td class="num">48,130원</td>
+                <td class="num">96,260원</td>
+                <td class="num">약 <b>244만 원</b><br><span class="hint">리틀리 최저구간(4.29%) 대비 2,200만 원</span></td>
+              </tr>
+              <tr>
+                <th scope="row">보조 채널 · 크몽 (70만 원 이하)</th>
+                <td>0원</td>
+                <td>16.4% + 3.3% + VAT 10% = <b>21.67%</b></td>
+                <td class="num">39,165원</td>
+                <td class="num">78,330원</td>
+                <td class="num">비교 기준선(외부 플랫폼)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <ul class="tight">
+          <li><b>리틀리:</b> 가입·월 0원, 기본 5% + PG 2.9%(VAT 포함 8.69%), 매주 금요일 자동 정산(하한 없음). 누적 거래액 구간별 4%/3%/2%/1% + PG 2.9%.</li>
+          <li><b>토스 직접:</b> 가입 22만 + 연 11만(VAT 별도, 첫해 36.3만), 카드 3.4% + 에스크로 0.2%(VAT 포함 3.96%), 평균 5일 이내 정산.</li>
+          <li><b>포트원 경유:</b> 가입비 면제 혜택 가능 + 토스 일반카드 3.20%(VAT 3.52%, 에스크로 포함 3.74%), 월 순거래액 5,000만 원 미만 포트원 무료(초과 시 월 10만 원). 연관리비만 기준 손익분기 약 <b>244만 원</b>으로 약 3배 단축됩니다. <span class="tag tag-warn">계약조건 변동 가능 — 실제 포트원 확인 필요</span></li>
+          <li><b>전환 기준:</b> 자체 토스(카드+에스크로 3.96%)는 리틀리 기본(8.69%)보다 건당 4.73%p 저렴하지만, 첫해 고정비 36.3만 원을 회수하려면 누적 거래액 약 768만 원이 필요합니다.</li>
+        </ul>
+
+        <div class="pay-calc" id="pay-calc">
+          <div class="field pay-calc-input">
+            <label for="in-payvolume">내 연 거래액으로 손익분기 계산 (원)</label>
+            <input id="in-payvolume" type="text" inputmode="numeric" value="10,000,000" autocomplete="off">
+          </div>
+          <div class="table-scroll" tabindex="0" aria-label="연 거래액 기준 결제 채널 비교">
+            <table class="pay-table">
+              <thead>
+                <tr><th scope="col">채널</th><th scope="col">첫해 비용</th><th scope="col">실효 수수료율</th><th scope="col">첫해 실수령</th><th scope="col">리틀리 기본 대비</th></tr>
+              </thead>
+              <tbody id="pay-calc-body"></tbody>
+            </table>
+          </div>
+          <p class="hint" id="pay-calc-note"></p>
+        </div>
+
+        <div class="notice notice-warn">
+          <strong>전자금융거래법(2026-12-17 시행) 주의.</strong> 자체 PG·에스크로는 <b>본인 상품 직판</b>에만 사용합니다. 다른 제작자의 용역 대금을 우리 계좌·PG로 받아 대신 정산하거나 에스크로를 대행하면 미등록 PG 영업에 해당할 수 있어, 외부 플랫폼 결제 또는 전문 지급대행 서비스를 이용해야 합니다. 이 표는 운영 참고 자료이며 투자·세무·법률 자문이 아닙니다.
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== 공통 출처/면책 ===================== -->
+  <section class="sources-section" aria-labelledby="sources-title">
+    <h2 id="sources-title">출처 및 확인일</h2>
+    <p class="hint" id="sources-meta">데이터 기준일 2026-12-26 · 매월 첫째 주 갱신 · 증권사 공지 변경 시 수시 반영</p>
+    <ol class="sources" id="sources-list"></ol>
+    <details class="fold" id="unverified-fold">
+      <summary>확인되지 않은 항목 (공식 앱 확인 필요) <span class="chev" aria-hidden="true">▾</span></summary>
+      <ul class="tight" id="unverified-list"></ul>
+    </details>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>주식비용 비교허브</strong> — 국내·미국주식 거래비용 비교, 해외주식 양도소득세 간편 계산, 매매 원칙 복기, 2027년 1월 규제 체크포인트.</p>
+    <p class="hint">이 페이지는 정보 제공 목적이며 투자 권유·세무 자문·법률 자문이 아닙니다. 투자 판단과 책임은 투자자 본인에게 있습니다. 특정 증권사와 제휴 관계가 없으며 계좌개설 소개 링크를 받지 않습니다. 외부 서버·추적 도구를 사용하지 않으며, 복기 기록은 사용자의 브라우저에만 저장됩니다.</p>
+    <p class="hint">수수료·환전 우대·이벤트 조건은 증권사 사정에 따라 수시로 변경됩니다. 거래 전 각 증권사 공식 앱·홈페이지에서 최신 조건을 확인하세요.</p>
+  </div>
+</footer>
+
+<noscript>
+  <div class="wrap"><div class="notice notice-warn">이 페이지의 계산기·비교표는 JavaScript를 사용합니다. 브라우저에서 JavaScript를 허용해 주세요. 5번 탭의 규제 요약과 안내는 JavaScript 없이도 볼 수 있습니다.</div></div>
+</noscript>
+
+<script src="data/brokers_2026_12.js"></script>
+<script src="calc.js"></script>
+<script src="filter_leading.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
