@@ -1,5 +1,7 @@
-# 주식비용 비교허브 — 정적 GitHub Pages
+# 주식메이트 — 정적 GitHub Pages
 User-agent: *
 Allow: /
+Disallow: /tests/
+Disallow: /tools/
 
-Sitemap: https://bodyengineerskr-sudo.github.io/stock-compare-hub/sitemap.xml
+Sitemap: https://jusikmate.kro.kr/sitemap.xml

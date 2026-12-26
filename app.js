@@ -1,4 +1,4 @@
-/* app.js — 주식비용 비교허브 UI (외부 서버/추적 없음, 순수 바닐라 JS) */
+/* app.js — 주식메이트 UI (외부 서버/추적 없음, 순수 바닐라 JS) */
 (function () {
   "use strict";
 
@@ -38,6 +38,11 @@
     includeTax: true,
     compareQuery: "",
     compareSort: "name",
+    // Phase 6: 10초 스타일 증권사 진단
+    quiz: { market: "domestic", scale: "mid", priority: "cost" },
+    // Phase 6: 3문항 도구 맞춤 매칭
+    wizard: { purpose: "review", budget: "free", tool: "sheets" },
+    lastWizDraft: "",
     taxProfitUsd: 5000,
     taxFxRate: FX_DEFAULT,
     payVolume: 10000000,
@@ -58,12 +63,15 @@
     },
     compoundFoldYears: null,
     lastCompoundMarkdown: "",
+    lastCompoundResult: null,
     // 8. 물타기·평단가 계산기
     avgdown: cloneJSON(C.AVGDOWN_DEFAULTS),
     lastAvgDownMarkdown: "",
+    lastAvgDownResult: null,
     // 9. 배당·월배당 계산기
     dividend: cloneJSON(C.DIVIDEND_DEFAULTS),
-    lastDividendMarkdown: ""
+    lastDividendMarkdown: "",
+    lastDividendResult: null
   };
 
   /* ---------------- helpers ---------------- */
@@ -280,43 +288,50 @@
     safeSet(STORAGE_DIVIDEND, JSON.stringify(state.dividend));
   }
 
-  /* ---------------- tabs ---------------- */
+  /* ---------------- tabs (Phase 6: 3×3 아이콘 메뉴 그리드) ---------------- */
   var TAB_IDS = ["cost", "compare", "tax", "review", "2027", "matching", "compound", "avgdown", "dividend"];
+  // 탭 키 → 주소 해시: 기존 #2027 호환 유지, 5번 타일은 #event
+  var TAB_HASH = { "cost": "cost", "compare": "compare", "tax": "tax", "review": "review", "2027": "event", "matching": "matching", "compound": "compound", "avgdown": "avgdown", "dividend": "dividend" };
+  function tabFromHash(raw) {
+    var h = String(raw || "").replace(/^#/, "").toLowerCase();
+    if (h === "event") return "2027";
+    if (TAB_IDS.indexOf(h) !== -1) return h;
+    return null;
+  }
+  function hashForTab(tab) { return TAB_HASH[tab] || tab; }
+  function scrollToEl(el, instant) {
+    if (!el) return;
+    var y = el.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - 12;
+    if (y < 0) y = 0;
+    y = Math.round(y);
+    if (instant) { try { window.scrollTo(0, y); } catch (e) { /* ignore */ } return; }
+    try { window.scrollTo({ top: y, behavior: "smooth" }); } catch (e2) { try { window.scrollTo(0, y); } catch (e3) { /* ignore */ } }
+  }
+  function scrollToPanel(tab, instant) { scrollToEl($("panel-" + tab), instant); }
   function setTab(tab, opts) {
     if (TAB_IDS.indexOf(tab) === -1) tab = "cost";
     state.tab = tab;
     var buttons = document.querySelectorAll(".tab");
-    var activeBtn = null;
     for (var i = 0; i < buttons.length; i++) {
       var b = buttons[i];
       var on = b.dataset.tab === tab;
       b.classList.toggle("is-active", on);
       b.setAttribute("aria-selected", on ? "true" : "false");
       b.tabIndex = on ? 0 : -1;
-      if (on) activeBtn = b;
     }
     for (var j = 0; j < TAB_IDS.length; j++) {
       var panel = $("panel-" + TAB_IDS[j]);
       if (panel) panel.hidden = TAB_IDS[j] !== tab;
     }
+    var targetHash = "#" + hashForTab(tab);
     if (history.replaceState) {
-      try { history.replaceState(null, "", "#" + tab); } catch (e) { /* file:// */ }
+      try { if (location.hash !== targetHash) history.replaceState(null, "", targetHash); } catch (e) { /* file:// */ }
     }
-    // 모바일: 활성 탭이 오른쪽 화면 밖에 있지 않도록 탭바 안에서 가운데로 이동
-    if (activeBtn && typeof activeBtn.scrollIntoView === "function") {
-      try {
-        activeBtn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-      } catch (e) {
-        try { activeBtn.scrollIntoView(); } catch (e2) { /* ignore */ }
-      }
-    }
-    // 탭 버튼을 눌렀을 때 페이지가 아래로 내려가 있으면 맨 위로
-    if (opts && opts.scrollTop) {
-      try {
-        if (window.scrollY > 120) window.scrollTo({ top: 0, behavior: "smooth" });
-      } catch (e3) {
-        try { if (window.scrollY > 120) window.scrollTo(0, 0); } catch (e4) { /* ignore */ }
-      }
+    // Phase 6: 타일·히어로 CTA 클릭 → 해당 패널 상단으로 부드럽게 스크롤
+    if (opts && opts.scrollPanel) scrollToPanel(tab, !!opts.instant);
+    // 이전 동작 호환: 맨 위로 이동 옵션
+    if (opts && opts.scrollTop && window.scrollY > 120) {
+      try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e5) { try { window.scrollTo(0, 0); } catch (e6) { /* ignore */ } }
     }
   }
   function updateTabsScrollHint() {
@@ -331,7 +346,9 @@
     var buttons = document.querySelectorAll(".tab");
     for (var i = 0; i < buttons.length; i++) {
       (function (btn, idx) {
-        btn.addEventListener("click", function () { setTab(btn.dataset.tab, { scrollTop: true }); });
+        btn.addEventListener("click", function () {
+          setTab(btn.dataset.tab, { scrollPanel: true });
+        });
         btn.addEventListener("keydown", function (ev) {
           var next = -1;
           if (ev.key === "ArrowRight") next = (idx + 1) % buttons.length;
@@ -341,21 +358,45 @@
           if (next >= 0) {
             ev.preventDefault();
             buttons[next].focus();
-            setTab(buttons[next].dataset.tab, { scrollTop: true });
+            setTab(buttons[next].dataset.tab, { scrollPanel: true });
           }
         });
       })(buttons[i], i);
     }
+    // 상단 띠배너 · 히어로 CTA · 브랜드 링크 (data-goto-tab)
+    var jumpers = document.querySelectorAll("[data-goto-tab]");
+    for (var k = 0; k < jumpers.length; k++) {
+      (function (el) {
+        el.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          setTab(el.getAttribute("data-goto-tab") || "cost", { scrollPanel: true });
+        });
+      })(jumpers[k]);
+    }
+    // 모바일 우하단 FAB: 메뉴 그리드로 / 맨 위로 (첫 화면의 메뉴 타일을 가리지 않도록 스크롤 후 표시)
+    var fabMenu = $("fab-menu"), fabTop = $("fab-top");
+    var fabStack = document.querySelector(".fab-stack");
+    function syncFab() {
+      if (!fabStack) return;
+      fabStack.classList.toggle("is-show", (window.pageYOffset || document.documentElement.scrollTop || 0) > 160);
+    }
+    window.addEventListener("scroll", syncFab, { passive: true });
+    syncFab();
+    if (fabMenu) fabMenu.addEventListener("click", function () { scrollToEl($("jm-menu") || $("jm-menu-title")); });
+    if (fabTop) fabTop.addEventListener("click", function () {
+      try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e7) { try { window.scrollTo(0, 0); } catch (e8) { /* ignore */ } }
+    });
     var tabsEl = document.querySelector(".tabs");
     if (tabsEl) tabsEl.addEventListener("scroll", updateTabsScrollHint, { passive: true });
     window.addEventListener("resize", updateTabsScrollHint);
-    var initial = (location.hash || "").replace("#", "");
-    setTab(TAB_IDS.indexOf(initial) !== -1 ? initial : "cost");
+    var initial = tabFromHash(location.hash);
+    setTab(initial || "cost");
+    if (initial) window.setTimeout(function () { scrollToPanel(initial, true); }, 40);
     updateTabsScrollHint();
-    // 같은 페이지에서 해시만 바뀌는 이동(#compound · #avgdown · #dividend 등)도 탭 전환
+    // 같은 페이지에서 해시만 바뀌는 이동(#compound · #avgdown · #dividend · #event · #2027)
     window.addEventListener("hashchange", function () {
-      var h = (location.hash || "").replace("#", "");
-      if (TAB_IDS.indexOf(h) !== -1) setTab(h);
+      var h = tabFromHash(location.hash);
+      if (h) setTab(h, { scrollPanel: true });
     });
   }
 
@@ -808,6 +849,178 @@
   }
 
   /* =========================================================
+   * 2-1. 10초 스타일 증권사 진단 (Phase 6 — 아정당형 원탭 칩)
+   * ========================================================= */
+  var QUIZ_SCALES = {
+    low: { label: "500만 이하", amountKRW: 1000000, trades: 2 },
+    mid: { label: "500~3천만", amountKRW: 5000000, trades: 4 },
+    high: { label: "3천만+", amountKRW: 10000000, trades: 6 }
+  };
+  var QUIZ_MARKETS = { domestic: "국내", us: "미국", mixed: "국내+미국 혼합" };
+  var QUIZ_PRIORITIES = { cost: "총비용 최저", fx: "환전 우대", app: "앱 편의·소수점" };
+
+  function quizBrokerUnverified(b, market) {
+    var out = [];
+    if (!b) return out;
+    function push(arr) { if (arr && arr.length) for (var i = 0; i < arr.length; i++) if (out.indexOf(arr[i]) === -1) out.push(arr[i]); }
+    if (market === "domestic" || market === "mixed") push(b.domestic && b.domestic.unverified);
+    if (market === "us" || market === "mixed") push(b.us && b.us.unverified);
+    push(b.fx && b.fx.unverified);
+    return out;
+  }
+
+  function quizCompute() {
+    var q = state.quiz;
+    var sc = QUIZ_SCALES[q.scale] || QUIZ_SCALES.mid;
+    var rows = [];
+    if (!data || !data.brokers) return { rows: rows, scale: sc };
+    var fxRate = FX_DEFAULT;
+    for (var i = 0; i < data.brokers.length; i++) {
+      var b = data.brokers[i];
+      if (b.in_calculator === false) continue;
+      var dom = null, us = null, total = 0;
+      if (q.market === "domestic" || q.market === "mixed") {
+        var tD = q.market === "mixed" ? Math.max(1, Math.round(sc.trades / 2)) : sc.trades;
+        dom = C.evaluateBroker(b, { market: "domestic", amountKRW: sc.amountKRW, tradesPerMonth: tD, scenario: "event", includeTax: true, fxRate: fxRate });
+        total += dom.monthly;
+      }
+      if (q.market === "us" || q.market === "mixed") {
+        var tU = q.market === "mixed" ? Math.max(1, Math.round(sc.trades / 2)) : sc.trades;
+        us = C.evaluateBroker(b, { market: "us", amountKRW: sc.amountKRW, tradesPerMonth: tU, scenario: "event", fxRate: fxRate, fxMode: "regular", includeFx: true });
+        total += us.monthly;
+      }
+      // 환전 우대 참고: 같은 금액을 미국주식으로 1회 왕복 환전한다고 가정한 스프레드 실부담
+      var fxRef = C.evaluateBroker(b, { market: "us", amountKRW: sc.amountKRW, tradesPerMonth: 0, scenario: "event", fxRate: fxRate, fxMode: "regular", includeFx: true });
+      var fxCost = fxRef.fxBuy + fxRef.fxSell;
+      var fxPct = sc.amountKRW > 0 ? (fxCost / sc.amountKRW) * 100 : 0;
+      var fracText = JSON.stringify(b.us || {}) + JSON.stringify(b.domestic || {});
+      rows.push({
+        broker: b, dom: dom, us: us, total: total, fxRef: fxRef, fxCost: fxCost, fxPct: fxPct,
+        frac: fracText.indexOf("소수점") !== -1
+      });
+    }
+    var pr = q.priority;
+    rows.sort(function (a, b2) {
+      if (pr === "fx") {
+        if (Math.abs(a.fxPct - b2.fxPct) > 0.00005) return a.fxPct - b2.fxPct;
+        if (Math.abs(a.total - b2.total) > 0.01) return a.total - b2.total;
+      } else if (pr === "app") {
+        if (a.frac !== b2.frac) return a.frac ? -1 : 1;
+        if (Math.abs(a.total - b2.total) > 0.01) return a.total - b2.total;
+      } else {
+        if (Math.abs(a.total - b2.total) > 0.01) return a.total - b2.total;
+      }
+      return a.broker.name.localeCompare(b2.broker.name, "ko");
+    });
+    return { rows: rows, scale: sc };
+  }
+
+  function quizBreakdown(row, market) {
+    var parts = [];
+    if (row.dom) {
+      parts.push("국내 위탁·유관 " + won(row.dom.brokerFee + row.dom.relatedFee) + " + 매도세 " + won(row.dom.tax) + " · 1회 왕복 " + won(row.dom.roundTrip));
+    }
+    if (row.us) {
+      parts.push("미국 수수료 " + won(row.us.brokerFee) + " + SEC " + won(row.us.secFee) + " + 환전 " + won(row.us.fxBuy + row.us.fxSell) + " · 1회 왕복 " + won(row.us.roundTrip));
+    }
+    if (row.dom && row.us) {
+      parts.push("월 합산: 국내 " + won(row.dom.monthly) + " + 미국 " + won(row.us.monthly));
+    }
+    return parts.join(" / ");
+  }
+
+  function quizReason(row, rank, q, tieCount) {
+    var b = row.broker;
+    var tie = tieCount > 1 ? " · 동일 실부담 " + tieCount + "곳 공동" : "";
+    if (q.priority === "fx") {
+      var pct = row.fxPct.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
+      return "미국주식 환전 왕복 실부담 약 " + pct + "% — " + b.fx.event_summary + " · 월 실부담 " + won(row.total) + tie;
+    }
+    if (q.priority === "app") {
+      return (row.frac ? "공개 자료에서 소수점 매매 안내 확인 · " : "소수점 안내 미확인(앱 내 확인) · ") + "월 실부담 " + won(row.total) + " — 앱 편의·소수점 기준 " + rank + "순위" + tie;
+    }
+    return "월 실부담 " + won(row.total) + " — " + (q.market === "domestic" ? "국내" : q.market === "us" ? "미국" : "국내+미국 합산") + " 7곳 중 " + rank + "순위" + tie;
+  }
+
+  function quizAssumptionText(q, sc) {
+    var half = Math.max(1, Math.round(sc.trades / 2));
+    var base = "계산 가정: " + (QUIZ_MARKETS[q.market] || "국내") + " · 1회 거래금액 " + won(sc.amountKRW) + " · ";
+    if (q.market === "mixed") base += "국내 월 " + half + "회 + 미국 월 " + half + "회 왕복 (월 약 " + won(sc.amountKRW * (half * 2)) + " 거래)";
+    else base += "월 " + sc.trades + "회 왕복 (월 약 " + won(sc.amountKRW * sc.trades) + " 거래)";
+    base += " · 우대 요율 적용 · 환율 " + comma(FX_DEFAULT) + "원/USD";
+    if (q.market !== "us") base += " · 국내 매도세 0.20% 포함";
+    if (q.priority === "fx") base += " · ‘환전 우대’는 미국주식 정규시간 환전 왕복 실부담 기준으로 정렬합니다.";
+    if (q.priority === "app") base += " · ‘앱 편의’는 주관적이라 공개 자료의 ‘소수점’ 안내 여부와 월 실부담만으로 정렬합니다(앱 UI·체결 편의는 앱 내 확인).";
+    return base;
+  }
+
+  function renderQuizCompare() {
+    if (!data) return;
+    var q = state.quiz;
+    var res = quizCompute();
+    state.lastQuizResult = res;
+    // 칩 활성 표시
+    var chips = document.querySelectorAll("#quiz-compare [data-quiz-market], #quiz-compare [data-quiz-scale], #quiz-compare [data-quiz-priority]");
+    for (var c = 0; c < chips.length; c++) {
+      var chip = chips[c];
+      var on = (chip.dataset.quizMarket !== undefined && chip.dataset.quizMarket === q.market) ||
+               (chip.dataset.quizScale !== undefined && chip.dataset.quizScale === q.scale) ||
+               (chip.dataset.quizPriority !== undefined && chip.dataset.quizPriority === q.priority);
+      chip.classList.toggle("is-active", on);
+      chip.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    setText("quiz-assumption", quizAssumptionText(q, res.scale));
+    var box = $("quiz-result");
+    if (!box) return;
+    clear(box);
+    var top = res.rows.slice(0, 3);
+    for (var i = 0; i < top.length; i++) {
+      (function (row, rank) {
+        var b = row.broker;
+        var tieCount = 0;
+        for (var t = 0; t < res.rows.length; t++) {
+          var o = res.rows[t];
+          if (q.priority === "fx" ? Math.abs(o.fxPct - row.fxPct) < 0.00005 : Math.abs(o.total - row.total) < 0.01) tieCount++;
+        }
+        var unv = quizBrokerUnverified(b, q.market);
+        var links = h("div", { class: "quiz-rank-links" });
+        var urls = b.official_urls || [];
+        if (urls.length) {
+          links.appendChild(h("a", { href: urls[0].url, target: "_blank", rel: "noopener noreferrer nofollow", text: "증권사 공식 안내 ↗" }));
+        }
+        if (unv.length) {
+          links.appendChild(h("span", { class: "tag tag-warn", title: unv[0], text: "앱 내 확인 " + unv.length + "건" }));
+        }
+        var card = h("article", { class: "quiz-rank" + (rank === 1 ? " is-top1" : ""), "data-quiz-broker": b.id }, [
+          h("span", { class: "quiz-rank-no", text: rank === 1 ? "TOP 1 · 최저 실부담" : "TOP " + rank }),
+          h("h4", { class: "quiz-rank-name", text: b.name }),
+          h("span", { class: "quiz-rank-app", text: b.app }),
+          h("span", { class: "quiz-rank-cost" }, [won(row.total), " ", h("small", { text: "/ 월 (우대 적용)" })]),
+          h("p", { class: "quiz-rank-reason", text: quizReason(row, rank, q, tieCount) }),
+          h("p", { class: "quiz-rank-break", text: quizBreakdown(row, q.market) }),
+          links
+        ]);
+        box.appendChild(card);
+      })(top[i], i + 1);
+    }
+  }
+
+  function initQuizCompare() {
+    var card = $("quiz-compare");
+    if (!card) return;
+    card.addEventListener("click", function (ev) {
+      var t = ev.target;
+      while (t && t !== card && (!t.getAttribute || (!t.getAttribute("data-quiz-market") && !t.getAttribute("data-quiz-scale") && !t.getAttribute("data-quiz-priority")))) t = t.parentNode;
+      if (!t || t === card) return;
+      if (t.getAttribute("data-quiz-market")) state.quiz.market = t.getAttribute("data-quiz-market");
+      if (t.getAttribute("data-quiz-scale")) state.quiz.scale = t.getAttribute("data-quiz-scale");
+      if (t.getAttribute("data-quiz-priority")) state.quiz.priority = t.getAttribute("data-quiz-priority");
+      renderQuizCompare();
+    });
+    renderQuizCompare();
+  }
+
+  /* =========================================================
    * 3. 양도소득세 계산기
    * ========================================================= */
   function renderTax() {
@@ -923,7 +1136,7 @@
           h("td", null, h("span", { class: "yn " + (e.stopKept ? "is-yes" : "is-no"), text: e.stopKept ? "예" : "아니오" })),
           h("td", { text: e.emotion + "/5 · " + C.emotionLabel(e.emotion) }),
           h("td", { class: "num", text: "1 : " + e.rr.toFixed(2) }),
-          h("td", { class: "rv-note-cell", text: e.note || "—" }),
+          h("td", { class: "rv-note-cell" }, h("span", { class: "rv-note-text", text: e.note || "—" })),
           h("td", null, h("button", {
             type: "button", class: "btn btn-small btn-danger", text: "삭제",
             "aria-label": (e.date || "") + " 기록 삭제",
@@ -1200,6 +1413,7 @@
       inflationPct: s.inflationPct, applyTax: s.applyTax
     });
     state.lastCompoundMarkdown = C.compoundToMarkdown(r);
+    state.lastCompoundResult = r;
 
     syncCompoundChips();
     syncSeg("[data-compounding]", "compounding", s.compounding);
@@ -1534,6 +1748,7 @@
     var a = state.avgdown;
     var r = C.avgDownCalc(avgDownInput());
     state.lastAvgDownMarkdown = C.avgDownToMarkdown(r);
+    state.lastAvgDownResult = r;
     var cur = r.currency;
     var price = function (v) { return C.formatPrice(v, cur); };
     var money = function (v) { return cur === "USD" ? C.formatUSD(v) : C.formatKRW(v); };
@@ -1908,6 +2123,7 @@
     var d = state.dividend;
     var r = C.dividendCalc(dividendInput());
     state.lastDividendMarkdown = C.dividendToMarkdown(r);
+    state.lastDividendResult = r;
 
     // ----- KPI 4장 -----
     var summary = $("dv-summary");
@@ -2372,8 +2588,7 @@
           var nn = $("cr-nickname");
           if (nn) nn.focus();
         } else if (action === "open-internal") {
-          setTab(btn.getAttribute("data-tab") || "cost");
-          try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+          setTab(btn.getAttribute("data-tab") || "cost", { scrollPanel: true });
         } else if (action === "outbound") {
           if (BE && BE.logToolClick) BE.logToolClick("tool", toolId, "partner_tool");
           renderKpiLocal();
@@ -2650,7 +2865,205 @@
     initSpecBuilder();
     initCreatorBuilder();
     initKpiLocal();
+    initMatchWizard();
     renderMarketplaceGrid();
+  }
+
+  /* =========================================================
+   * 6-1. 3문항 자동화·도구 맞춤 매칭 (Phase 6 — 숨고형 원탭 칩)
+   * ========================================================= */
+  var WIZ_PURPOSES = {
+    review: { label: "매매 복기·일지", categories: ["notion_journal", "sheets_excel"] },
+    automation: { label: "알림·자동화 봇", categories: ["automation_alert"] },
+    tax: { label: "세금·배당 시트", categories: ["tax_calc", "sheets_excel"] }
+  };
+  var WIZ_BUDGETS = {
+    free: { label: "무료 0원", maxUsd: 0, specBudget: "5만 원 미만" },
+    low: { label: "5~10만 원", maxUsd: 70, specBudget: "5~15만" },
+    mid: { label: "10~30만 원", maxUsd: 210, specBudget: "15~30만" }
+  };
+  var WIZ_TOOLS = {
+    sheets: { label: "엑셀·구글시트", safe: "엑셀·구글시트", categories: ["sheets_excel", "tax_calc"] },
+    notion: { label: "노션·Make", safe: "노션·Make", categories: ["notion_journal", "consulting", "automation_alert"] },
+    telegram: { label: "텔레그램·TradingView", safe: "TradingView 웹훅과 메신저 알림", categories: ["automation_alert", "tax_calc"] }
+  };
+  var WIZ_MEMO_BY_PURPOSE = {
+    review: "진입 근거 확인·손절 원칙 준수 체크리스트, 감정 점수(1~5), 계획 손익비를 한 화면에서 기록하고 월간 원칙 준수율을 자동 집계하는 매매 복기·일지 템플릿을 원합니다. 종목명·수익 금액은 기록하지 않으며, 종목 추천이나 매매 시점 안내는 필요 없습니다.",
+    automation: "사용자가 직접 지정한 조건(가격 알림, 공시·배당 일정 등)을 메신저 봇으로 중계하는 비리딩 알림 자동화를 원합니다. 중복 차단·쿨다운·실행 로그·재시도 기능이 포함되면 좋습니다. 종목 추천·매매 신호 생성은 제외합니다.",
+    tax: "해외주식 양도소득세(250만 원 공제·22%)와 증권사 수수료·환전 우대를 항목별로 비교하고, 배당금·원천징수(15.4%/15.0%)를 월별로 집계하는 세무·비용 정리 시트를 원합니다. 사용 환경은 스프레드시트나 노션을 생각하고 있습니다."
+  };
+
+  function wizBudgetFit(t, budgetKey) {
+    if (budgetKey === "free") return !!t.is_free;
+    if (t.is_free) return true;
+    var bud = WIZ_BUDGETS[budgetKey] || WIZ_BUDGETS.low;
+    return typeof t.price_min_usd === "number" && t.price_min_usd > 0 && t.price_min_usd <= bud.maxUsd;
+  }
+  function wizUsdToMan(usd) {
+    if (typeof usd !== "number") return "";
+    var man = (usd * FX_DEFAULT) / 10000;
+    return (man >= 10 ? man.toFixed(0) : man.toFixed(1).replace(/\.0$/, "")) + "만 원";
+  }
+  function wizCompute() {
+    var w = state.wizard;
+    var purpose = WIZ_PURPOSES[w.purpose] || WIZ_PURPOSES.review;
+    var tool = WIZ_TOOLS[w.tool] || WIZ_TOOLS.sheets;
+    var list = mktTools().filter(function (t) { return t.kind !== "recruiting_slot"; });
+    var rows = [];
+    for (var i = 0; i < list.length; i++) {
+      var t = list[i];
+      var score = 0, why = [];
+      if (purpose.categories.indexOf(t.category) !== -1) { score += 3; why.push("목적 ‘" + purpose.label + "’에 맞는 " + categoryLabel(t.category)); }
+      if (tool.categories.indexOf(t.category) !== -1) { score += 2; why.push("사용 도구 ‘" + tool.label + "’와 일치"); }
+      var fit = wizBudgetFit(t, w.budget);
+      if (fit) { score += 3; why.push(w.budget === "free" ? "무료 0원" : (t.is_free ? "무료 도구" : "예산 내(약 " + wizUsdToMan(t.price_min_usd) + ")")); }
+      rows.push({ tool: t, score: score, why: why, fit: fit });
+    }
+    rows.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      var fa = a.tool.is_free ? 0 : 1, fb = b.tool.is_free ? 0 : 1;
+      if (fa !== fb) return fa - fb;
+      var pa = typeof a.tool.price_min_usd === "number" ? a.tool.price_min_usd : 99999;
+      var pb = typeof b.tool.price_min_usd === "number" ? b.tool.price_min_usd : 99999;
+      if (pa !== pb) return pa - pb;
+      return String(a.tool.title).localeCompare(String(b.tool.title), "ko");
+    });
+    return rows;
+  }
+
+  function wizDraftFields(w, topTool) {
+    var purpose = WIZ_PURPOSES[w.purpose] || WIZ_PURPOSES.review;
+    var bud = WIZ_BUDGETS[w.budget] || WIZ_BUDGETS.free;
+    var tool = WIZ_TOOLS[w.tool] || WIZ_TOOLS.sheets;
+    var cat = topTool && topTool.category ? topTool.category : purpose.categories[0];
+    var memo = WIZ_MEMO_BY_PURPOSE[w.purpose] + " 사용 환경: " + tool.safe + ".";
+    if (topTool) memo += " 참고 상품: " + topTool.title + " (" + topTool.price_label + ").";
+    var platform = topTool && topTool.platform && topTool.platform !== "내장 도구" ? topTool.platform : "크몽";
+    return {
+      category: cat, categoryLabel: categoryLabel(cat), budget: bud.specBudget,
+      deadline: "1주", platform: platform, memo: memo, date: todayISO()
+    };
+  }
+
+  function renderMatchWizard() {
+    if (!marketplace) return;
+    var w = state.wizard;
+    var chips = document.querySelectorAll("#match-wizard [data-wiz-purpose], #match-wizard [data-wiz-budget], #match-wizard [data-wiz-tool]");
+    for (var c = 0; c < chips.length; c++) {
+      var chip = chips[c];
+      var on = (chip.getAttribute("data-wiz-purpose") !== null && chip.getAttribute("data-wiz-purpose") === w.purpose) ||
+               (chip.getAttribute("data-wiz-budget") !== null && chip.getAttribute("data-wiz-budget") === w.budget) ||
+               (chip.getAttribute("data-wiz-tool") !== null && chip.getAttribute("data-wiz-tool") === w.tool);
+      chip.classList.toggle("is-active", on);
+      chip.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    var rows = wizCompute();
+    var box = $("wiz-result");
+    if (box) {
+      clear(box);
+      var top = rows.slice(0, 3);
+      var noFreeFit = w.budget === "free" && !rows.some(function (r) {
+        if (!r.tool.is_free) return false;
+        if (r.tool.kind === "internal_tool" && w.purpose !== "automation") return true; // 내장 계산기(비용·양도세·복기 체크리스트)
+        return WIZ_PURPOSES[w.purpose].categories.indexOf(r.tool.category) !== -1;
+      });
+      if (noFreeFit) {
+        box.appendChild(h("p", { class: "quiz-assumption quiz-result-note", text: "무료 0원 조건에 맞는 ‘" + WIZ_PURPOSES[w.purpose].label + "’ 도구가 아직 없습니다. 무료 내장 계산기와 가까운 유료 대안을 가격과 함께 표시합니다." }));
+      }
+      for (var i = 0; i < top.length; i++) {
+        (function (row, rank) {
+          var t = row.tool;
+          var links = h("div", { class: "quiz-rank-links" });
+          if (t.kind === "internal_tool") {
+            links.appendChild(h("button", {
+              type: "button", class: "btn btn-small btn-primary", text: "계산기 열기 →",
+              "data-wiz-open-tab": t.internal_tab || "cost"
+            }));
+          } else if (t.url) {
+            links.appendChild(h("a", {
+              class: "btn btn-small btn-primary", href: t.url, target: "_blank", rel: "noopener noreferrer",
+              "data-action": "outbound", "data-tool-id": t.id,
+              text: (t.platform || "외부 플랫폼") + "에서 보기 ↗"
+            }));
+          }
+          links.appendChild(h("span", { class: "tag " + (row.fit ? "tag-good" : "tag-warn"), text: row.fit ? "예산 내" : "예산 범위 밖" }));
+          box.appendChild(h("article", { class: "quiz-rank wiz-rank" + (rank === 1 ? " is-top1" : ""), "data-wiz-tool-id": t.id }, [
+            h("span", { class: "quiz-rank-no", text: rank === 1 ? "추천 1순위" : "추천 " + rank + "순위" }),
+            h("h4", { class: "quiz-rank-name", text: t.title }),
+            h("span", { class: "quiz-rank-app", text: (t.platform || "내장 도구") + " · " + categoryLabel(t.category) + " · " + (t.disclosure_badge || "") }),
+            h("span", { class: "quiz-rank-cost", text: t.price_label || "가격 문의" }),
+            h("p", { class: "quiz-rank-reason", text: (row.why.length ? row.why.join(" · ") : "조건 일치 항목 없음 — 참고용") }),
+            h("p", { class: "quiz-rank-break", text: t.short_desc || "" }),
+            links
+          ]));
+        })(top[i], i + 1);
+      }
+    }
+    // 복붙용 의뢰서
+    var topTool = rows.length ? rows[0].tool : null;
+    var fields = wizDraftFields(w, topTool);
+    var v = MB.validateSpec(fields);
+    var out = $("wiz-draft");
+    var copyBtn = $("wiz-copy");
+    if (v.ok && v.filter.status !== "flagged") {
+      state.lastWizDraft = MB.buildSpecMarkdown(fields);
+      state.lastWizDraftFields = fields;
+      if (out) { out.textContent = state.lastWizDraft; out.classList.remove("is-blocked"); }
+      showFilterBox("wiz-filter", v.filter, "filter_leading.js 통과 · 복사 가능");
+    } else {
+      state.lastWizDraft = "";
+      if (out) { out.textContent = "의뢰서를 만들 수 없습니다: " + (v.errors[0] || "필터 차단"); out.classList.add("is-blocked"); }
+      showFilterBox("wiz-filter", v.filter);
+    }
+    if (copyBtn) copyBtn.disabled = !state.lastWizDraft;
+  }
+
+  function initMatchWizard() {
+    var card = $("match-wizard");
+    if (!card) return;
+    card.addEventListener("click", function (ev) {
+      var t = ev.target;
+      while (t && t !== card && (!t.getAttribute || (t.getAttribute("data-wiz-purpose") === null && t.getAttribute("data-wiz-budget") === null && t.getAttribute("data-wiz-tool") === null && t.getAttribute("data-wiz-open-tab") === null && t.getAttribute("data-action") === null))) t = t.parentNode;
+      if (!t || t === card) return;
+      if (t.getAttribute("data-wiz-purpose") !== null) { state.wizard.purpose = t.getAttribute("data-wiz-purpose"); renderMatchWizard(); return; }
+      if (t.getAttribute("data-wiz-budget") !== null) { state.wizard.budget = t.getAttribute("data-wiz-budget"); renderMatchWizard(); return; }
+      if (t.getAttribute("data-wiz-tool") !== null) { state.wizard.tool = t.getAttribute("data-wiz-tool"); renderMatchWizard(); return; }
+      if (t.getAttribute("data-wiz-open-tab") !== null) { setTab(t.getAttribute("data-wiz-open-tab") || "cost", { scrollPanel: true }); return; }
+      if (t.getAttribute("data-action") === "outbound") {
+        if (BE && BE.logToolClick) BE.logToolClick("tool", t.getAttribute("data-tool-id"), "partner_tool");
+        renderKpiLocal();
+      }
+    });
+    var copyBtn = $("wiz-copy");
+    if (copyBtn) copyBtn.addEventListener("click", function () {
+      if (!state.lastWizDraft) { setMsg("wiz-msg", "의뢰서가 생성되지 않았습니다. 문항을 다시 선택하세요."); return; }
+      copyText(state.lastWizDraft, function (ok) {
+        if (ok) {
+          copyBtn.textContent = "결과 복사 ✓";
+          copyBtn.classList.add("is-copied");
+          setMsg("wiz-msg", "의뢰서를 클립보드에 복사했습니다. 외부 플랫폼 의뢰 시 붙여넣어 사용하세요.");
+          if (copyBtn._wizTimer) clearTimeout(copyBtn._wizTimer);
+          copyBtn._wizTimer = setTimeout(function () { copyBtn.textContent = "결과 복사"; copyBtn.classList.remove("is-copied"); }, 2200);
+        } else {
+          setMsg("wiz-msg", "복사에 실패했습니다. 브라우저 권한을 확인하세요.");
+        }
+      }, null, $("wiz-draft"));
+    });
+    var openBuilder = $("wiz-open-builder");
+    if (openBuilder) openBuilder.addEventListener("click", function () {
+      var f = state.lastWizDraftFields || wizDraftFields(state.wizard, wizCompute()[0] ? wizCompute()[0].tool : null);
+      var map = { "spec-category": f.category, "spec-budget": f.budget, "spec-deadline": f.deadline, "spec-platform": f.platform, "spec-memo": f.memo };
+      for (var id in map) {
+        if (!Object.prototype.hasOwnProperty.call(map, id)) continue;
+        var el = $(id);
+        if (el) { el.value = map[id]; }
+      }
+      var memoEl = $("spec-memo");
+      if (memoEl) { try { memoEl.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) { /* ignore */ } }
+      var builder = $("spec-builder");
+      if (builder) builder.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    renderMatchWizard();
   }
 
   /* =========================================================
@@ -2716,7 +3129,7 @@
     var meta = $("sources-meta");
     if (meta) meta.textContent = "데이터 기준일 " + data.meta.as_of + " · 매월 첫째 주 갱신 · 증권사 공지 변경 시 수시 반영";
     var pill = $("asof-pill");
-    if (pill) pill.textContent = data.meta.as_of + " 확인 기준 · 무료·광고 없음";
+    if (pill) pill.textContent = data.meta.as_of + " 기준";
 
     var unv = $("unverified-list");
     if (unv) {
@@ -3110,6 +3523,182 @@
   }
 
   /* =========================================================
+   * Phase 6 — 1클릭 공유 카드 PNG (HTML5 Canvas 1080×1080, 100% 로컬)
+   * ========================================================= */
+  var SHARE_SIZE = 1080;
+  var SHARE_FONT = "'Noto Sans KR', 'Noto Sans CJK KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+  function shareRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function shareFont(ctx, weight, size) { ctx.font = weight + " " + size + "px " + SHARE_FONT; }
+  function shareFit(ctx, text, weight, size, maxW, minSize) {
+    var s = size;
+    while (s > (minSize || 24)) {
+      shareFont(ctx, weight, s);
+      if (ctx.measureText(text).width <= maxW) break;
+      s -= 2;
+    }
+    shareFont(ctx, weight, s);
+    return s;
+  }
+  function shareCardData(kind) {
+    if (kind === "compound" && state.lastCompoundResult) {
+      var r = state.lastCompoundResult;
+      var shown = r.applyTax ? r.afterTaxBalance : r.finalBalance;
+      return {
+        file: "jusikmate-compound", title: "복리·적립식 시뮬레이션",
+        sub: "초기 " + won(r.initial) + " + 월 " + won(r.monthly) + " · 연 " + r.annualRatePct.toFixed(1) + "% · " + r.years + "년 · " + (r.compounding === "monthly" ? "월 복리" : "연 복리"),
+        heroLabel: r.applyTax ? "최종 평가금액 (세후 추정)" : "최종 평가금액",
+        heroValue: won(shown),
+        heroSub: r.applyTax ? ("세전 " + won(r.finalBalance) + " − 양도세 " + won(r.tax)) : ("총 납입 원금의 ×" + r.multiple.toFixed(2) + "배 · 수익률 +" + r.profitPct.toFixed(1) + "%"),
+        stats: [
+          { label: "총 납입 원금", value: won(r.totalPrincipal) },
+          { label: "누적 복리 수익", value: won(r.totalProfit) },
+          { label: r.reflectInflation ? "물가 반영 실질가치" : "실질가치 (물가 미반영)", value: r.reflectInflation ? won(r.realValue) : won(r.finalBalance) }
+        ]
+      };
+    }
+    if (kind === "avgdown" && state.lastAvgDownResult) {
+      var a = state.lastAvgDownResult;
+      var extra = a.buys.length ? " · 추가 매수 " + a.buys.length + "회" : "";
+      return {
+        file: "jusikmate-avgdown", title: "물타기·평단가 계산",
+        sub: a.marketLabel + " · 기존 평단 " + C.formatPrice(a.avgPrice, a.currency) + " × " + C.formatQty(a.qty) + "주" + extra,
+        heroLabel: "새 평균단가", heroValue: C.formatPrice(a.newAvg, a.currency),
+        heroSub: "평단 변화 " + fmtSignedPct(a.avgChangePct) + " · 총 보유 " + C.formatQty(a.totalQty) + "주",
+        stats: [
+          { label: "실질 본전가", value: C.formatPrice(a.breakevenPrice, a.currency) },
+          { label: "본전 회복 필요", value: a.currentPrice > 0 ? fmtSignedPct(a.recoverToBreakevenPct) : "—" },
+          { label: "총 매수금", value: C.formatPrice(a.totalAmount, a.currency) }
+        ]
+      };
+    }
+    if (kind === "dividend" && state.lastDividendResult) {
+      var d = state.lastDividendResult;
+      return {
+        file: "jusikmate-dividend", title: "배당·월배당 시뮬레이션",
+        sub: "총 투자 원금 " + won(d.totalPrincipal) + " · 종목 " + d.holdings.length + "개 · 평균 세후 배당률 " + d.netYieldPct.toFixed(2) + "% (가정)",
+        heroLabel: "세후 월평균 배당금 (가정)", heroValue: won(d.totalNetMonthly),
+        heroSub: "세전 연 배당 " + won(d.totalGross) + " · 세후 연 배당 " + won(d.totalNet),
+        stats: [
+          { label: "원천징수 세액", value: won(d.totalTax) },
+          { label: "금융소득 판정", value: d.statusLabel },
+          { label: "1,000만 원까지 여유", value: won(d.headroom1) }
+        ]
+      };
+    }
+    return null;
+  }
+  function drawShareCard(kind) {
+    var d = shareCardData(kind);
+    if (!d) return null;
+    var c = document.createElement("canvas");
+    c.width = SHARE_SIZE; c.height = SHARE_SIZE;
+    var ctx = c.getContext("2d");
+    if (!ctx) return null;
+    var g = ctx.createLinearGradient(0, 0, SHARE_SIZE, SHARE_SIZE);
+    g.addColorStop(0, "#1B64DA"); g.addColorStop(1, "#0D47C8");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, SHARE_SIZE, SHARE_SIZE);
+    var rg = ctx.createRadialGradient(930, 110, 10, 930, 110, 540);
+    rg.addColorStop(0, "rgba(120,180,255,.42)"); rg.addColorStop(1, "rgba(120,180,255,0)");
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(930, 110, 540, 0, Math.PI * 2); ctx.fill();
+    ctx.textBaseline = "middle";
+    // 브랜드
+    shareRoundRect(ctx, 64, 56, 76, 76, 20); ctx.fillStyle = "#ffffff"; ctx.fill();
+    ctx.fillStyle = "#1B64DA"; ctx.font = "900 34px Arial, Helvetica, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("JM", 64 + 38, 56 + 40);
+    ctx.textAlign = "left"; ctx.fillStyle = "#ffffff"; shareFont(ctx, "900", 40);
+    ctx.fillText("주식메이트", 158, 56 + 39);
+    ctx.textAlign = "right"; ctx.fillStyle = "rgba(255,255,255,.86)"; shareFont(ctx, "600", 26);
+    ctx.fillText("2026-12-26 기준", 1080 - 64, 56 + 39);
+    // 제목 · 부제
+    ctx.textAlign = "left"; ctx.fillStyle = "#ffffff";
+    shareFit(ctx, d.title, "900", 68, 952, 40);
+    ctx.fillText(d.title, 64, 206);
+    ctx.fillStyle = "rgba(255,255,255,.88)";
+    shareFit(ctx, d.sub, "600", 28, 952, 20);
+    ctx.fillText(d.sub, 64, 276);
+    // 메인 카드
+    shareRoundRect(ctx, 64, 322, 952, 322, 40); ctx.fillStyle = "#ffffff"; ctx.fill();
+    ctx.fillStyle = "#5A6572"; shareFont(ctx, "700", 30);
+    ctx.fillText(d.heroLabel, 106, 376);
+    ctx.fillStyle = "#0D47C8";
+    shareFit(ctx, d.heroValue, "900", 96, 868, 44);
+    ctx.fillText(d.heroValue, 106, 470);
+    ctx.fillStyle = "#5A6572";
+    shareFit(ctx, d.heroSub, "600", 28, 868, 20);
+    ctx.fillText(d.heroSub, 106, 588);
+    // 통계 3칸
+    var bw = (952 - 48) / 3;
+    for (var i = 0; i < 3 && i < d.stats.length; i++) {
+      var x = 64 + i * (bw + 24), y = 674, bh = 162;
+      shareRoundRect(ctx, x, y, bw, bh, 28);
+      ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.30)"; ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.86)"; ctx.textAlign = "left";
+      shareFit(ctx, d.stats[i].label, "600", 24, bw - 40, 16);
+      ctx.fillText(d.stats[i].label, x + 24, y + 46);
+      ctx.fillStyle = "#ffffff";
+      shareFit(ctx, d.stats[i].value, "800", 38, bw - 40, 20);
+      ctx.fillText(d.stats[i].value, x + 24, y + 108);
+    }
+    // 워터마크 · 고지
+    ctx.textAlign = "left"; ctx.fillStyle = "#ffffff";
+    shareFit(ctx, "주식메이트 · jusikmate.kro.kr · 정보 제공 목적(가정치)", "800", 28, 952, 18);
+    ctx.fillText("주식메이트 · jusikmate.kro.kr · 정보 제공 목적(가정치)", 64, 928);
+    ctx.fillStyle = "rgba(255,255,255,.82)";
+    shareFit(ctx, "수익률/결과는 가정치이며 투자를 보장하지 않습니다", "500", 25, 952, 18);
+    ctx.fillText("수익률/결과는 가정치이며 투자를 보장하지 않습니다", 64, 986);
+    return c;
+  }
+  function downloadShareCard(kind) {
+    var canvas = drawShareCard(kind);
+    var d = shareCardData(kind);
+    if (!canvas || !d) return "";
+    var fname = d.file + "-" + todayISO() + ".png";
+    state.lastShareCanvas = canvas;
+    state.lastShareFile = fname;
+    function trigger(url, revoke) {
+      var a = document.createElement("a");
+      a.href = url; a.download = fname; a.rel = "noopener";
+      document.body.appendChild(a); a.click();
+      setTimeout(function () {
+        if (a.parentNode) a.parentNode.removeChild(a);
+        if (revoke) { try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ } }
+      }, 1500);
+    }
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (blob && window.URL && URL.createObjectURL) trigger(URL.createObjectURL(blob), true);
+        else trigger(canvas.toDataURL("image/png"), false);
+      }, "image/png");
+    } else {
+      trigger(canvas.toDataURL("image/png"), false);
+    }
+    return fname;
+  }
+  function initShareCards() {
+    var map = [["cp-share", "compound", "cp-share-msg"], ["ad-share", "avgdown", "ad-share-msg"], ["dv-share", "dividend", "dv-share-msg"]];
+    for (var i = 0; i < map.length; i++) {
+      (function (btnId, kind, msgId) {
+        var btn = $(btnId);
+        if (!btn) return;
+        btn.addEventListener("click", function () {
+          var fname = downloadShareCard(kind);
+          if (fname) setMsg(msgId, "공유 카드 PNG를 저장했습니다 · " + fname + " (1080×1080)");
+          else setMsg(msgId, "계산 결과를 불러온 뒤 다시 시도하세요.");
+        });
+      })(map[i][0], map[i][1], map[i][2]);
+    }
+  }
+
+  /* =========================================================
    * 초기화
    * ========================================================= */
   function init(dataObj, marketObj) {
@@ -3122,6 +3711,7 @@
     initTabs();
     initCalculator();
     initCompare();
+    initQuizCompare();
     initTax();
     initReview();
     initBackup();
@@ -3129,6 +3719,7 @@
     initCompound();
     initAvgDown();
     initDividend();
+    initShareCards();
     initPayCalc();
     renderCalculator();
     renderCompare();
