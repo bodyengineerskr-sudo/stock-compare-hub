@@ -13,6 +13,10 @@
   var STORAGE_COMPOUND = "stock_compare_hub_compound_v1";
   var STORAGE_AVGDOWN = "stock_compare_hub_avgdown_v1";
   var STORAGE_DIVIDEND = "stock_compare_hub_dividend_v1";
+  var BACKUP_APP = "stock-compare-hub";
+  var BACKUP_SCHEMA = "v1";
+  var BACKUP_MAX_BYTES = 2 * 1024 * 1024;
+  var BACKUP_LIMITS = { review: 5000, specs: 200 };
   var FX_DEFAULT = 1450;
   var COMPOUND_DEFAULTS = {
     initial: 10000000, monthly: 500000, ratePct: 7.0, years: 10,
@@ -2724,6 +2728,388 @@
   }
 
   /* =========================================================
+   * 로컬 JSON 백업 · 복원 (탭 4 · 서버 전송 없음)
+   * ========================================================= */
+  function isPlainObject(v) {
+    return !!v && typeof v === "object" && !Array.isArray(v);
+  }
+  function backupNumber(v, fallback, lo, hi, integer) {
+    var n = typeof v === "number" && isFinite(v) ? v : fallback;
+    n = Math.max(lo, Math.min(hi, n));
+    return integer ? Math.round(n) : n;
+  }
+  function backupString(v, maxLen) {
+    return typeof v === "string" ? v.slice(0, maxLen) : "";
+  }
+  function backupEnum(v, allowed, fallback) {
+    return allowed.indexOf(v) !== -1 ? v : fallback;
+  }
+  function normalizeBackupSettings(s) {
+    return {
+      market: backupEnum(s.market, ["us", "domestic"], state.market),
+      amountKRW: backupNumber(s.amountKRW, state.amountKRW, 1, 1e12, false),
+      trades: backupNumber(s.trades, state.trades, 1, 10000, true),
+      scenario: backupEnum(s.scenario, ["base", "event"], state.scenario),
+      fxMode: backupEnum(s.fxMode, ["offhours", "regular"], state.fxMode),
+      fxRate: backupNumber(s.fxRate, state.fxRate, 1, 100000, false),
+      includeFx: typeof s.includeFx === "boolean" ? s.includeFx : state.includeFx,
+      includeTax: typeof s.includeTax === "boolean" ? s.includeTax : state.includeTax,
+      compareSort: backupEnum(s.compareSort, ["name", "domestic_event", "domestic_base", "us_event", "us_base", "fx_event"], state.compareSort),
+      taxProfitUsd: backupNumber(s.taxProfitUsd, state.taxProfitUsd, -1e12, 1e12, false),
+      taxFxRate: backupNumber(s.taxFxRate, state.taxFxRate, 1, 100000, false),
+      payVolume: backupNumber(s.payVolume, state.payVolume, 0, 1e15, false)
+    };
+  }
+  function normalizeBackupReview(arr) {
+    var out = [];
+    var flaggedNotes = 0;
+    var seen = {};
+    var list = arr.slice(0, BACKUP_LIMITS.review);
+    for (var i = 0; i < list.length; i++) {
+      var e = C.sanitizeEntry(list[i]);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date)) e.date = "";
+      if (e.note) {
+        var check = F.check(e.note);
+        if (check.status === "flagged") { e.note = ""; flaggedNotes++; }
+      }
+      if (!e.id || seen[e.id]) e.id = uid();
+      seen[e.id] = true;
+      out.push(e);
+    }
+    return { entries: out, flaggedNotes: flaggedNotes };
+  }
+  function normalizeBackupSpecs(arr) {
+    var out = [];
+    var list = arr.slice(0, BACKUP_LIMITS.specs);
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
+      if (!isPlainObject(s)) continue;
+      out.push({
+        id: backupString(s.id, 60) || uid(),
+        created_at: /^\d{4}-\d{2}-\d{2}$/.test(s.created_at) ? s.created_at : "",
+        category: backupString(s.category, 40),
+        categoryLabel: backupString(s.categoryLabel, 60),
+        budget: backupString(s.budget, 60),
+        deadline: backupString(s.deadline, 60),
+        platform: backupString(s.platform, 60),
+        memo: backupString(s.memo, 1000),
+        markdown: backupString(s.markdown, 20000)
+      });
+    }
+    return out;
+  }
+  function normalizeBackupCompound(c) {
+    return {
+      initial: backupNumber(c.initial, COMPOUND_DEFAULTS.initial, 0, 1e15, false),
+      monthly: backupNumber(c.monthly, COMPOUND_DEFAULTS.monthly, 0, 1e15, false),
+      ratePct: backupNumber(c.ratePct, COMPOUND_DEFAULTS.ratePct, 0, 30, false),
+      years: backupNumber(c.years, COMPOUND_DEFAULTS.years, 1, 40, true),
+      compounding: backupEnum(c.compounding, ["monthly", "annual"], COMPOUND_DEFAULTS.compounding),
+      reflectInflation: typeof c.reflectInflation === "boolean" ? c.reflectInflation : COMPOUND_DEFAULTS.reflectInflation,
+      inflationPct: backupNumber(c.inflationPct, COMPOUND_DEFAULTS.inflationPct, 0, 10, false),
+      applyTax: typeof c.applyTax === "boolean" ? c.applyTax : COMPOUND_DEFAULTS.applyTax
+    };
+  }
+  function normalizeBackupAvgdown(a) {
+    var presetId = C.AVGDOWN_PRESETS[a.market] ? a.market : "kospi";
+    var preset = C.AVGDOWN_PRESETS[presetId];
+    var buys = [];
+    if (Array.isArray(a.buys)) {
+      for (var i = 0; i < Math.min(C.AVGDOWN_MAX_BUYS, a.buys.length); i++) {
+        var b = isPlainObject(a.buys[i]) ? a.buys[i] : {};
+        buys.push({
+          price: backupNumber(b.price, 0, 0, 1e9, false),
+          qty: backupNumber(b.qty, 0, 0, 1e12, false)
+        });
+      }
+    }
+    if (!buys.length) buys = [{ price: 0, qty: 0 }];
+    return {
+      market: presetId,
+      feePct: backupNumber(a.feePct, preset.feePct, 0, 10, false),
+      taxPct: backupNumber(a.taxPct, preset.taxPct, 0, 10, false),
+      includeFee: typeof a.includeFee === "boolean" ? a.includeFee : true,
+      avgPrice: backupNumber(a.avgPrice, C.AVGDOWN_DEFAULTS.avgPrice, 0, 1e9, false),
+      qty: backupNumber(a.qty, C.AVGDOWN_DEFAULTS.qty, 0, 1e12, false),
+      buys: buys,
+      currentPrice: backupNumber(a.currentPrice, 0, 0, 1e9, false),
+      targetAvg: backupNumber(a.targetAvg, 0, 0, 1e9, false)
+    };
+  }
+  function normalizeBackupDividend(d) {
+    var list = [];
+    if (Array.isArray(d.holdings)) {
+      for (var i = 0; i < Math.min(C.DIVIDEND_MAX_HOLDINGS, d.holdings.length); i++) {
+        var hh = isPlainObject(d.holdings[i]) ? d.holdings[i] : {};
+        list.push({
+          name: backupString(hh.name, 40),
+          kind: C.DIVIDEND_KINDS[hh.kind] ? hh.kind : "kr",
+          principal: backupNumber(hh.principal, 0, 0, 1e15, false),
+          yieldPct: backupNumber(hh.yieldPct, 0, 0, 50, false),
+          freq: C.DIVIDEND_FREQS[hh.freq] ? hh.freq : "quarterly",
+          customRatePct: backupNumber(hh.customRatePct, 15.4, 0, 100, false)
+        });
+      }
+    }
+    if (!list.length) list = cloneJSON(C.DIVIDEND_DEFAULTS.holdings);
+    return {
+      fxRate: backupNumber(d.fxRate, C.DIVIDEND_DEFAULTS.fxRate, 1, 100000, false),
+      extraIncome: backupNumber(d.extraIncome, 0, 0, 1e15, false),
+      targetMonthly: backupNumber(d.targetMonthly, C.DIVIDEND_DEFAULTS.targetMonthly, 0, 1e12, false),
+      holdings: list
+    };
+  }
+
+  function buildBackupPayload() {
+    return {
+      schema: BACKUP_SCHEMA,
+      app: BACKUP_APP,
+      exportedAt: new Date().toISOString(),
+      data: {
+        settings: {
+          market: state.market, amountKRW: state.amountKRW, trades: state.trades,
+          scenario: state.scenario, fxMode: state.fxMode, fxRate: state.fxRate,
+          includeFx: state.includeFx, includeTax: state.includeTax,
+          compareSort: state.compareSort, taxProfitUsd: state.taxProfitUsd,
+          taxFxRate: state.taxFxRate, payVolume: state.payVolume
+        },
+        review: state.reviewEntries,
+        specs: state.savedSpecs,
+        compound: state.compound,
+        avgdown: state.avgdown,
+        dividend: state.dividend
+      }
+    };
+  }
+
+  var backupToastTimer = null;
+  function showBackupToast(text, isError) {
+    var el = $("backup-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "backup-toast";
+      el.className = "copy-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    el.classList.toggle("is-error", !!isError);
+    el.classList.add("is-show");
+    if (backupToastTimer) clearTimeout(backupToastTimer);
+    backupToastTimer = setTimeout(function () { el.classList.remove("is-show"); }, 2800);
+  }
+  function showBackupStatus(text, isError) {
+    var msg = $("backup-msg");
+    if (msg) {
+      msg.textContent = text || "";
+      msg.classList.toggle("is-error", !!isError);
+      msg.classList.toggle("is-good", !isError && !!text);
+    }
+    if (text) showBackupToast(text, isError);
+  }
+
+  function exportBackup() {
+    var payload = buildBackupPayload();
+    var json = JSON.stringify(payload, null, 2);
+    var blob = new Blob([json], { type: "application/json;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "stock-compare-hub-backup-" + todayISO() + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ } }, 1000);
+    showBackupStatus("백업 파일을 내려받았습니다. (복기 " + state.reviewEntries.length + "건 · 의뢰 초안 " + state.savedSpecs.length + "건)", false);
+  }
+
+  function validateAndNormalizeBackup(obj) {
+    if (!isPlainObject(obj)) return { ok: false, error: "백업 파일 형식이 올바르지 않습니다." };
+    if (obj.app !== BACKUP_APP) return { ok: false, error: "이 사이트의 백업 파일이 아닙니다." };
+    if (obj.schema !== BACKUP_SCHEMA) return { ok: false, error: "지원하지 않는 백업 버전입니다. (schema v1 필요)" };
+    if (!isPlainObject(obj.data)) return { ok: false, error: "백업 데이터가 비어 있거나 손상되었습니다." };
+    var src = obj.data;
+    var out = { settings: null, review: null, specs: null, compound: null, avgdown: null, dividend: null };
+    var flaggedNotes = 0;
+    if (src.settings !== undefined) {
+      if (!isPlainObject(src.settings)) return { ok: false, error: "설정 데이터 형식이 올바르지 않습니다." };
+      out.settings = normalizeBackupSettings(src.settings);
+    }
+    if (src.review !== undefined) {
+      if (!Array.isArray(src.review)) return { ok: false, error: "복기 기록 데이터 형식이 올바르지 않습니다." };
+      var nr = normalizeBackupReview(src.review);
+      out.review = nr.entries;
+      flaggedNotes = nr.flaggedNotes;
+    }
+    if (src.specs !== undefined) {
+      if (!Array.isArray(src.specs)) return { ok: false, error: "의뢰 초안 데이터 형식이 올바르지 않습니다." };
+      out.specs = normalizeBackupSpecs(src.specs);
+    }
+    if (src.compound !== undefined) {
+      if (!isPlainObject(src.compound)) return { ok: false, error: "복리 데이터 형식이 올바르지 않습니다." };
+      out.compound = normalizeBackupCompound(src.compound);
+    }
+    if (src.avgdown !== undefined) {
+      if (!isPlainObject(src.avgdown)) return { ok: false, error: "물타기 데이터 형식이 올바르지 않습니다." };
+      out.avgdown = normalizeBackupAvgdown(src.avgdown);
+    }
+    if (src.dividend !== undefined) {
+      if (!isPlainObject(src.dividend)) return { ok: false, error: "배당 데이터 형식이 올바르지 않습니다." };
+      out.dividend = normalizeBackupDividend(src.dividend);
+    }
+    if (!out.settings && !out.review && !out.specs && !out.compound && !out.avgdown && !out.dividend) {
+      return { ok: false, error: "복원할 데이터 키가 없습니다." };
+    }
+    return { ok: true, data: out, flaggedNotes: flaggedNotes };
+  }
+
+  function syncSettingsInputs() {
+    var amountEl = $("in-amount");
+    var tradesEl = $("in-trades");
+    var fxEl = $("in-fx");
+    if (amountEl) amountEl.value = comma(state.amountKRW);
+    if (tradesEl) tradesEl.value = String(state.trades);
+    if (fxEl) fxEl.value = String(state.fxRate);
+    var fxInc = $("in-fxinclude");
+    if (fxInc) fxInc.checked = state.includeFx;
+    var taxInc = $("in-taxinclude");
+    if (taxInc) taxInc.checked = state.includeTax;
+    syncSeg("[data-market]", "market", state.market);
+    syncSeg("[data-scenario]", "scenario", state.scenario);
+    syncSeg("[data-fxmode]", "fxMode", state.fxMode);
+    var profitEl = $("in-profit");
+    if (profitEl) profitEl.value = String(state.taxProfitUsd);
+    var taxFxEl = $("in-taxfx");
+    if (taxFxEl) taxFxEl.value = String(state.taxFxRate);
+    var sortEl = $("cmp-sort");
+    if (sortEl) sortEl.value = state.compareSort;
+    var payEl = $("in-payvolume");
+    if (payEl) payEl.value = comma(state.payVolume);
+  }
+  function syncCompoundInputsFromState() {
+    var c = state.compound;
+    var initialEl = $("cp-initial"), monthlyEl = $("cp-monthly"), rateEl = $("cp-rate"), yearsEl = $("cp-years"), inflEl = $("cp-infl");
+    if (initialEl) initialEl.value = comma(c.initial);
+    if (monthlyEl) monthlyEl.value = comma(c.monthly);
+    if (rateEl) rateEl.value = String(c.ratePct);
+    if (yearsEl) yearsEl.value = String(c.years);
+    if (inflEl) { inflEl.value = String(c.inflationPct); inflEl.disabled = !c.reflectInflation; }
+    var inflToggle = $("cp-infl-toggle");
+    if (inflToggle) inflToggle.checked = c.reflectInflation;
+    var taxToggle = $("cp-tax-toggle");
+    if (taxToggle) taxToggle.checked = c.applyTax;
+  }
+
+  function applyBackupData(d) {
+    if (d.settings) {
+      var st = d.settings;
+      state.market = st.market; state.amountKRW = st.amountKRW; state.trades = st.trades;
+      state.scenario = st.scenario; state.fxMode = st.fxMode; state.fxRate = st.fxRate;
+      state.includeFx = st.includeFx; state.includeTax = st.includeTax;
+      state.compareSort = st.compareSort; state.taxProfitUsd = st.taxProfitUsd;
+      state.taxFxRate = st.taxFxRate; state.payVolume = st.payVolume;
+      saveSettings();
+      syncSettingsInputs();
+      renderCalculator();
+      renderCompare();
+      renderTax();
+      renderPayCalc();
+    }
+    if (d.review) {
+      state.reviewEntries = d.review;
+      saveReview();
+      renderReviewStats();
+      renderReviewTable();
+    }
+    if (d.specs) {
+      state.savedSpecs = d.specs;
+      saveSpecs();
+      renderSavedSpecs();
+      renderKpiLocal();
+    }
+    if (d.compound) {
+      var c = state.compound;
+      c.initial = d.compound.initial; c.monthly = d.compound.monthly; c.ratePct = d.compound.ratePct;
+      c.years = d.compound.years; c.compounding = d.compound.compounding;
+      c.reflectInflation = d.compound.reflectInflation; c.inflationPct = d.compound.inflationPct;
+      c.applyTax = d.compound.applyTax;
+      saveCompound();
+      syncCompoundInputsFromState();
+      renderCompound();
+    }
+    if (d.avgdown) {
+      var a = state.avgdown;
+      a.market = d.avgdown.market; a.feePct = d.avgdown.feePct; a.taxPct = d.avgdown.taxPct;
+      a.includeFee = d.avgdown.includeFee; a.avgPrice = d.avgdown.avgPrice; a.qty = d.avgdown.qty;
+      a.buys = cloneJSON(d.avgdown.buys); a.currentPrice = d.avgdown.currentPrice; a.targetAvg = d.avgdown.targetAvg;
+      saveAvgDown();
+      syncAvgDownInputs();
+      renderAvgDown();
+    }
+    if (d.dividend) {
+      var dv = state.dividend;
+      dv.fxRate = d.dividend.fxRate; dv.extraIncome = d.dividend.extraIncome;
+      dv.targetMonthly = d.dividend.targetMonthly; dv.holdings = cloneJSON(d.dividend.holdings);
+      saveDividend();
+      syncDividendInputs();
+      renderDividend();
+    }
+  }
+
+  function processBackupText(text) {
+    if (typeof text !== "string" || !text.trim()) {
+      showBackupStatus("빈 파일입니다. 백업 JSON 파일을 선택해 주세요.", true);
+      return;
+    }
+    var obj;
+    try { obj = JSON.parse(text); } catch (e) {
+      showBackupStatus("손상된 JSON 파일입니다. 백업 파일을 다시 내려받아 주세요.", true);
+      return;
+    }
+    var v = validateAndNormalizeBackup(obj);
+    if (!v.ok) { showBackupStatus(v.error, true); return; }
+    var summary = "복기 " + (v.data.review ? v.data.review.length : 0) + "건 · 의뢰 초안 " + (v.data.specs ? v.data.specs.length : 0) + "건";
+    if (typeof window.confirm === "function" && !window.confirm("현재 이 브라우저에 저장된 복기 기록·계산기 입력값을 백업 파일 내용으로 바꿉니다. 계속할까요?")) {
+      showBackupStatus("백업 불러오기를 취소했습니다.", false);
+      return;
+    }
+    try { applyBackupData(v.data); } catch (e2) { showBackupStatus("백업을 적용하는 중 문제가 발생했습니다.", true); return; }
+    var after = "백업을 불러왔습니다. (" + summary + ")";
+    if (v.flaggedNotes > 0) after += " · 금칙어 메모 " + v.flaggedNotes + "건 제거";
+    showBackupStatus(after, false);
+  }
+
+  function handleBackupFile(file) {
+    if (!file) return;
+    if (file.size > BACKUP_MAX_BYTES) {
+      showBackupStatus("파일이 너무 큽니다. 2MB 이하의 백업 JSON만 불러올 수 있습니다.", true);
+      return;
+    }
+    if (typeof file.text === "function") {
+      file.text().then(function (txt) { processBackupText(txt); }, function () {
+        showBackupStatus("파일을 읽지 못했습니다.", true);
+      });
+    } else {
+      var reader = new FileReader();
+      reader.onload = function () { processBackupText(String(reader.result || "")); };
+      reader.onerror = function () { showBackupStatus("파일을 읽지 못했습니다.", true); };
+      reader.readAsText(file);
+    }
+  }
+
+  function initBackup() {
+    var exportBtn = $("backup-export");
+    var importInput = $("backup-import");
+    if (exportBtn) exportBtn.addEventListener("click", exportBackup);
+    if (importInput) importInput.addEventListener("change", function () {
+      var file = importInput.files && importInput.files[0];
+      handleBackupFile(file);
+      importInput.value = "";
+    });
+  }
+
+  /* =========================================================
    * 초기화
    * ========================================================= */
   function init(dataObj, marketObj) {
@@ -2738,6 +3124,7 @@
     initCompare();
     initTax();
     initReview();
+    initBackup();
     initMatching();
     initCompound();
     initAvgDown();
