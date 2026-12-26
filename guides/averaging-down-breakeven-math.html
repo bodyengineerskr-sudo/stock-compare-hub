@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>물타기 계산기·평단가·본전 회복 상승률 가이드 (2026 증권거래세 0.20%) | 주식비용 비교허브</title>
+<meta name="description" content="물타기(추가 매수) 후 새 평단가와 2026년 증권거래세(코스피 0.05% + 농어촌특별세 0.15% = 0.20%, 코스닥 0.20%, 국내 ETF 0%)·매수 수수료를 반영한 실질 본전가, 하락폭 대비 본전 회복 필요 상승률의 비대칭(-50%→+100%)을 calc.js로 검증한 예시로 정리했습니다. 순수 수학 계산이며 투자 권유가 아닙니다.">
+<meta name="keywords" content="물타기 계산기, 평단가 계산, 2026 증권거래세 0.20%, 본전 회복 상승률, 실질 본전가, 물타기 평단가 공식, 코스피 거래세 0.05%, 농어촌특별세 0.15%, 코스닥 0.20%, 국내 ETF 거래세 0%">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<link rel="canonical" href="https://bodyengineerskr-sudo.github.io/stock-compare-hub/guides/averaging-down-breakeven-math.html">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="주식비용 비교허브">
+<meta property="og:title" content="물타기 계산기·평단가·본전 회복 상승률 가이드 (2026 증권거래세 0.20%)">
+<meta property="og:description" content="새 평단가 공식, 2026년 증권거래세 0.20%(코스피 0.05%+농특세 0.15%·코스닥 0.20%·ETF 0%), 실질 본전가와 -50%→+100% 비대칭을 calc.js로 검증.">
+<meta property="og:url" content="https://bodyengineerskr-sudo.github.io/stock-compare-hub/guides/averaging-down-breakeven-math.html">
+<meta property="og:image" content="https://bodyengineerskr-sudo.github.io/stock-compare-hub/assets/og-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="물타기 계산기·평단가·본전 회복 상승률 가이드">
+<meta name="twitter:description" content="물타기 후 평단가는 내려가도 본전 회복 상승률은 더 큽니다. 2026 거래세 0.20%와 실질 본전가 계산 예시.">
+<meta name="twitter:image" content="https://bodyengineerskr-sudo.github.io/stock-compare-hub/assets/og-card.png">
+<link rel="stylesheet" href="../styles.css?v=20261226p5">
+<link rel="stylesheet" href="guide.css?v=20261226p5">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/guides/averaging-down-breakeven-math.html#article",
+      "headline": "물타기 계산기·평단가·실질 본전가 계산 가이드",
+      "description": "물타기(추가 매수) 후 새 평단가와 2026년 증권거래세(코스피 0.20%, 코스닥 0.20%, 국내 ETF 0%)·매수 수수료를 반영한 실질 본전가, 하락률 대비 본전 회복 상승률의 비대칭, 목표 평단가 역산을 정리한 가이드. 순수 수학 계산이며 투자 권유가 아닙니다.",
+      "inLanguage": "ko-KR",
+      "datePublished": "2026-12-26",
+      "dateModified": "2026-12-26",
+      "isAccessibleForFree": true,
+      "author": { "@type": "Organization", "name": "주식비용 비교허브", "url": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/" },
+      "publisher": { "@type": "Organization", "name": "주식비용 비교허브", "url": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/" },
+      "mainEntityOfPage": { "@type": "WebPage", "@id": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/guides/averaging-down-breakeven-math.html" },
+      "about": ["물타기 계산기", "평단가 계산", "2026 증권거래세 0.20%", "본전 회복 상승률"]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "주식비용 비교허브", "item": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/" },
+        { "@type": "ListItem", "position": 2, "name": "가이드", "item": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/guides/averaging-down-breakeven-math.html" },
+        { "@type": "ListItem", "position": 3, "name": "물타기 계산기·평단가·본전 회복 상승률 가이드", "item": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/guides/averaging-down-breakeven-math.html" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/guides/averaging-down-breakeven-math.html#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "물타기를 하면 정말 본전이 빨라지나요?",
+          "acceptedAnswer": { "@type": "Answer", "text": "평단가는 낮아지지만 총 투입 원금과 손실 노출이 함께 커집니다. 예를 들어 10,000원 × 100주에 8,000원 × 100주를 추가하면 순수 평단은 9,000원으로 내려가고 현재가 8,000원 기준 순수 평단까지 회복 필요 상승률은 12.50%입니다. 추가 매수하지 않았다면 25.00%가 필요했습니다. 다만 이는 순수 수학 비교이며 매수 추천이 아닙니다." }
+        },
+        {
+          "@type": "Question",
+          "name": "실질 본전가와 평균단가는 왜 다른가요?",
+          "acceptedAnswer": { "@type": "Answer", "text": "매수 수수료와 매도 세금 때문입니다. 예시(코스피·수수료 0.015%·매도세 0.20%)에서 순수 평단은 9,000원이지만, 실질 본전가는 9,020.74원으로 0.23% 높습니다. 이 가격에 팔아야 수수료와 세금까지 본전입니다." }
+        },
+        {
+          "@type": "Question",
+          "name": "2026년 증권거래세는 얼마인가요?",
+          "acceptedAnswer": { "@type": "Answer", "text": "코스피는 증권거래세 0.05%와 농어촌특별세 0.15%를 합한 0.20%, 코스닥은 0.20%(농어촌특별세 없음), 국내 상장 ETF는 0%입니다. 2026-01-01 시행 증권거래세법 시행령 탄력세율 기준이며, 세법 개정에 따라 달라질 수 있습니다." }
+        },
+        {
+          "@type": "Question",
+          "name": "손실이 -50%면 본전까지 얼마나 올라야 하나요?",
+          "acceptedAnswer": { "@type": "Answer", "text": "100%입니다. 하락률 d%에서 본전까지 필요 상승률은 1/(1-d) - 1입니다. -10%는 +11.11%, -20%는 +25.00%, -30%는 +42.86%, -50%는 +100.00%, -70%는 +233.33%, -90%는 +900.00%입니다." }
+        },
+        {
+          "@type": "Question",
+          "name": "목표 평단가까지 필요한 수량은 어떻게 계산하나요?",
+          "acceptedAnswer": { "@type": "Answer", "text": "필요 수량 = 기존 수량 × (기존 평단 - 목표 평단) ÷ (목표 평단 - 현재가)입니다. 기존 평단 10,000원 × 100주, 현재가 8,000원, 목표 평단 8,500원이면 100 × (10,000 - 8,500) ÷ (8,500 - 8,000) = 300주, 필요 금액은 2,400,000원입니다." }
+        },
+        {
+          "@type": "Question",
+          "name": "미국 주식 물타기도 계산되나요?",
+          "acceptedAnswer": { "@type": "Answer", "text": "네. 미국 주식 프리셋(USD)은 매수 수수료 0.07% 편도, 매도 세율 0%를 기본값으로 두고 있습니다. SEC Fee, 환전 스프레드, 유관기관제비용 등은 수수료율에 직접 더해 입력하세요. 예시로 $100 × 10주에 $80 × 10주를 추가하면 순수 평단 $90, 실질 본전가 $90.1261입니다." }
+        },
+        {
+          "@type": "Question",
+          "name": "계산 결과가 매수 추천이나 물타기 권유인가요?",
+          "acceptedAnswer": { "@type": "Answer", "text": "아니요. 입력한 가정치로 계산한 순수 수학 결과입니다. 물타기는 손실을 확정하지 않는 대신 투입 원금과 손실 노출을 키우는 행동이며, 투자 판단과 책임은 본인에게 있습니다." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문 바로가기</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <div class="brand-text">
+        <p class="brand-name">주식비용 비교허브</p>
+        <p class="brand-tag">가이드 — 물타기·평단가·본전 회복 상승률</p>
+      </div>
+    </div>
+    <a class="legal-back" href="../index.html">← 계산기로 돌아가기</a>
+  </div>
+</header>
+
+<main id="main" class="wrap guide-main">
+
+  <nav class="guide-crumb" aria-label="현재 위치">
+    <a href="../index.html">주식비용 비교허브 홈</a>
+    <span class="sep" aria-hidden="true">›</span>
+    <span>가이드</span>
+    <span class="sep" aria-hidden="true">›</span>
+    <span aria-current="page">물타기 계산기·평단가·본전 회복 상승률</span>
+  </nav>
+
+  <header class="guide-hero">
+    <span class="guide-kicker">GUIDE 05 · 물타기·거래세</span>
+    <h1>물타기 계산기·평단가·실질 본전가 계산 가이드</h1>
+    <p class="lede">추가 매수(물타기)는 평단가를 낮추지만, 본전까지 필요한 상승률은 하락률보다 항상 큽니다. 이 가이드는 <strong>새 평단가 공식</strong>, <strong>2026년 증권거래세</strong>(코스피 0.05% + 농어촌특별세 0.15% = 0.20%, 코스닥 0.20%, 국내 ETF 0%)와 매수 수수료를 반영한 <strong>실질 본전가</strong>, 목표 평단가 역산을 8번 탭 물타기 계산기(<code>calc.js</code>의 <code>avgDownCalc</code>)로 검증한 예시로 정리합니다.</p>
+    <p class="guide-meta"><span>2026-12-26 기준 · 정보 제공 목적 · 제휴 링크 없음 · 투자 권유 아님</span></p>
+  </header>
+
+  <nav class="legal-toc guide-toc" aria-label="이 가이드 목차">
+    <a href="#formula">평단가·본전가 공식 3줄</a>
+    <a href="#tax2026">2026년 매도 세금</a>
+    <a href="#asym">하락률 vs 본전 회복률</a>
+    <a href="#example">계산 예시·목표 평단</a>
+    <a href="#check">계산기로 확인·1분 계산</a>
+    <a href="#faq">자주 묻는 질문</a>
+    <a href="#sources">출처</a>
+  </nav>
+
+  <section class="card legal-section guide-section" id="formula">
+    <h2>평단가·실질 본전가 공식은 세 줄입니다</h2>
+    <p>새 평단가는 기존 보유분과 추가 매수분의 총 매수금을 총 수량으로 나눈 값입니다. 여기에 매수 수수료와 매도 세금을 더하면, 그 가격에 팔아야 손익분기(±0)가 되는 <strong>실질 본전가</strong>가 됩니다.</p>
+    <div class="formula">
+      실질 본전가 = 총 매수금 × (1 + 매수 수수료율) ÷ [총 수량 × (1 − 매수 수수료율 − 매도 세율)]
+      <span class="formula-sub">총 매수금 = 기존 평단 × 보유 수량 + 추가 매수 단가 × 수량 합 · 총 수량 = 기존 수량 + 추가 수량</span>
+    </div>
+    <div class="stat-row">
+      <div class="guide-stat is-info">
+        <span class="k">새 평단가 (순수)</span>
+        <span class="v">(기존 + 추가) ÷ 수량</span>
+        <span class="s">수수료·세금을 반영하지 않은 평균 매입 단가</span>
+      </div>
+      <div class="guide-stat is-warn">
+        <span class="k">실질 본전가</span>
+        <span class="v">수수료·매도세 포함</span>
+        <span class="s">이 가격에 매도해야 수수료·세금까지 본전</span>
+      </div>
+      <div class="guide-stat">
+        <span class="k">본전 회복 필요 상승률</span>
+        <span class="v">본전가 ÷ 현재가 − 1</span>
+        <span class="s">현재가에서 본전까지 올라야 하는 비율</span>
+      </div>
+      <div class="guide-stat">
+        <span class="k">목표 평단가 역산</span>
+        <span class="v">필요 수량 공식</span>
+        <span class="s">기존 수량 × (기존 평단 − 목표) ÷ (목표 − 현재가)</span>
+      </div>
+    </div>
+
+    <h3>계산 순서</h3>
+    <ol class="steps">
+      <li>
+        <div class="steps-text"><b>새 평단가 (순수)</b>
+          <span class="steps-sub">예: (10,000원 × 100주 + 8,000원 × 100주) ÷ 200주 = 9,000원. 기존 평단 대비 −10.00%입니다.</span>
+        </div>
+      </li>
+      <li>
+        <div class="steps-text"><b>총 투입 원금</b>
+          <span class="steps-sub">총 매수금 1,800,000원 + 매수 수수료 270원(0.015% 편도) = 1,800,270원</span>
+        </div>
+      </li>
+      <li>
+        <div class="steps-text"><b>실질 본전가</b>
+          <span class="steps-sub">1,800,270원 ÷ [200주 × (1 − 0.00015 − 0.002)] = 1,800,270원 ÷ 199.57 = 9,020.74원 (순수 평단 대비 +0.23%)</span>
+        </div>
+      </li>
+    </ol>
+    <p class="table-note">수수료율·세율은 편도 % 단순 가정입니다. 유관기관제비용, 최소 수수료, 환전 스프레드, SEC Fee 등은 계산기에 직접 더해 입력하세요.</p>
+  </section>
+
+  <section class="card legal-section guide-section" id="tax2026">
+    <h2>2026년 국내 매도 세금 — 0.20% · 0.20% · 0%</h2>
+    <p>2026년 1월 1일 시행 기준으로 유가증권시장(코스피)의 증권거래세 탄력세율은 1만분의 5(0.05%)이고, 여기에 농어촌특별세 0.15%가 더해져 합계 0.20%입니다. 코스닥은 1만분의 20(0.20%)이고, 국내 상장 ETF는 증권거래세·농어촌특별세가 모두 0%입니다.</p>
+    <div class="table-scroll" tabindex="0" aria-label="2026년 시장별 매도 세금 표 (가로 스크롤)">
+      <table class="guide-table">
+        <thead>
+          <tr><th scope="col">시장</th><th scope="col" class="num">매도 세금</th><th scope="col">구성</th><th scope="col">비고</th></tr>
+        </thead>
+        <tbody>
+          <tr class="is-ref"><th scope="row">코스피 (유가증권시장)</th><td class="num">0.20%</td><td>증권거래세 0.05% + 농어촌특별세 0.15%</td><td>탄력세율 1만분의 5 + 농특세</td></tr>
+          <tr><th scope="row">코스닥</th><td class="num">0.20%</td><td>증권거래세 0.20%</td><td>농어촌특별세 없음</td></tr>
+          <tr><th scope="row">코넥스 (참고)</th><td class="num">0.10%</td><td>증권거래세 0.10%</td><td>탄력세율 1만분의 10</td></tr>
+          <tr><th scope="row">국내 상장 ETF</th><td class="num">0%</td><td>증권거래세·농어촌특별세 없음</td><td>운용사 보수·매매 수수료는 별도</td></tr>
+          <tr><th scope="row">미국 주식 (프리셋 참고)</th><td class="num">0% (기본값)</td><td>매도 세율 기본 0%</td><td>SEC Fee·환전 스프레드 등은 별도</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">근거: 증권거래세법 시행령 제5조 탄력세율(대통령령 제36001호, 2025-12-31 공포 · 2026-01-01 시행, 2026-01-02 시행 대통령령 제35947호 타법개정으로 조문 정비). 세율은 법령 개정에 따라 달라질 수 있으므로 거래 전 국세청·증권사 안내를 확인하세요.</p>
+    <div class="callout">
+      <strong>물타기 계산 예시의 기본값</strong>은 코스피(매수 수수료 0.015% 편도 · 매도 세금 0.20%), 국내 ETF(수수료 0.015% · 세금 0%), 미국 주식(수수료 0.07% · 세금 0%)입니다. 증권사 실제 수수료가 다르면 직접 수정하세요.
+    </div>
+  </section>
+
+  <section class="card legal-section guide-section" id="asym">
+    <h2>하락률과 본전 회복 상승률은 비대칭입니다</h2>
+    <p>50% 잃으면 본전까지 50%가 아니라 100%가 필요합니다. 하락률 d%에서 본전까지 필요한 상승률은 <code>1 ÷ (1 − d) − 1</code>입니다. 분모가 1보다 작아질수록 필요 상승률은 급격히 커집니다.</p>
+    <div class="table-scroll" tabindex="0" aria-label="하락률별 본전 회복 필요 상승률 표 (가로 스크롤)">
+      <table class="guide-table">
+        <thead>
+          <tr><th scope="col" class="num">하락률</th><th scope="col" class="num">본전까지 필요 상승률</th><th scope="col">계산</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row" class="num">−10%</th><td class="num">+11.11% (약 +11.1%)</td><td>1 ÷ 0.90 − 1</td></tr>
+          <tr><th scope="row" class="num">−20%</th><td class="num">+25.00%</td><td>1 ÷ 0.80 − 1</td></tr>
+          <tr><th scope="row" class="num">−30%</th><td class="num">+42.86% (약 +42.9%)</td><td>1 ÷ 0.70 − 1</td></tr>
+          <tr class="is-ref"><th scope="row" class="num">−50%</th><td class="num">+100.00%</td><td>1 ÷ 0.50 − 1</td></tr>
+          <tr><th scope="row" class="num">−70%</th><td class="num">+233.33% (약 +233.3%)</td><td>1 ÷ 0.30 − 1</td></tr>
+          <tr><th scope="row" class="num">−90%</th><td class="num">+900.00%</td><td>1 ÷ 0.10 − 1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">수수료·세금을 반영하지 않은 순수 가격 기준입니다. 실질 본전가 기준이면 여기에 매수 수수료·매도 세금만큼 더 필요합니다(예시 A: 순수 평단 +12.50% → 실질 본전가 +12.76%).</p>
+  </section>
+
+  <section class="card legal-section guide-section" id="example">
+    <h2>계산 예시 — 코스피 1차 물타기</h2>
+    <p>아래 값은 이 사이트 8번 탭 물타기 계산기(<code>calc.js</code>의 <code>avgDownCalc</code>)로 계산한 값입니다. 시장 프리셋은 코스피, 매수 수수료율 0.015%(편도), 매도 세율 0.20%, 수수료·세금 반영 기준입니다.</p>
+
+    <h3>예시 A — 기존 평단 10,000원 × 100주 · 1차 8,000원 × 100주 · 현재가 8,000원</h3>
+    <ol class="steps">
+      <li>
+        <div class="steps-text"><b>새 평단가 (순수)</b>
+          <span class="steps-sub">(1,000,000원 + 800,000원) ÷ 200주 = 9,000원 · 기존 평단 대비 −10.00%</span>
+        </div>
+      </li>
+      <li>
+        <div class="steps-text"><b>총 투입 원금</b>
+          <span class="steps-sub">총 매수금 1,800,000원 + 매수 수수료 270원 = 1,800,270원</span>
+        </div>
+      </li>
+      <li>
+        <div class="steps-text"><b>실질 본전가</b>
+          <span class="steps-sub">1,800,270원 ÷ (200주 × 0.99785) = 9,020.74원 · 순수 평단 9,000원 대비 +0.23%</span>
+        </div>
+      </li>
+      <li>
+        <div class="steps-text"><b>현재가 8,000원 기준</b>
+          <span class="steps-sub">평가금 1,600,000원 · 평가손익 −200,000원 · 손익률 −11.11% · 본전 회복 필요 상승률 +12.76% (순수 평단까지 +12.50%) · 하락폭 11.11%</span>
+        </div>
+      </li>
+    </ol>
+    <div class="callout">
+      <strong>수수료·세금을 빼면 본전가는 9,000원입니다.</strong> 코스피 매도 세금 0.20%와 매수 수수료 0.015%가 더해져 실질 본전가는 9,020.74원, 본전 회복 필요 상승률은 +12.50%에서 +12.76%로 0.26%p 높아집니다.
+    </div>
+
+    <h3>예시 비교 — 시장·차수별 한눈에 보기</h3>
+    <div class="table-scroll" tabindex="0" aria-label="물타기·본전가 계산 예시 표 (가로 스크롤)">
+      <table class="guide-table wide">
+        <thead>
+          <tr><th scope="col">구분</th><th scope="col">시장·세율</th><th scope="col">매수 구성</th><th scope="col" class="num">새 평단가(순수)</th><th scope="col" class="num">실질 본전가</th><th scope="col" class="num">현재가 기준 회복 필요</th></tr>
+        </thead>
+        <tbody>
+          <tr class="is-ref"><th scope="row">A. 코스피 1차</th><td>코스피 · 세금 0.20%</td><td>10,000×100 + 8,000×100</td><td class="num">9,000원</td><td class="num">9,020.74원</td><td class="num">+12.76% (현재가 8,000원)</td></tr>
+          <tr><th scope="row">B. 코스피 3차</th><td>코스피 · 세금 0.20%</td><td>10,000×100 + 8,000×100 + 7,000×100 + 6,000×100</td><td class="num">7,750원</td><td class="num">7,767.86원</td><td class="num">+29.46% (현재가 6,000원)</td></tr>
+          <tr><th scope="row">C. 국내 ETF 1차</th><td>국내 ETF · 세금 0%</td><td>10,000×100 + 8,000×100</td><td class="num">9,000원</td><td class="num">9,002.70원</td><td class="num">+12.53% (현재가 8,000원)</td></tr>
+          <tr><th scope="row">D. 수수료 미반영</th><td>코스피 · 반영 안 함</td><td>10,000×100 + 8,000×100</td><td class="num">9,000원</td><td class="num">9,000원</td><td class="num">+12.50% (현재가 8,000원)</td></tr>
+          <tr><th scope="row">E. 미국 주식 1차</th><td>미국 · 수수료 0.07% · 세금 0%</td><td>$100×10 + $80×10</td><td class="num">$90.00</td><td class="num">$90.13</td><td class="num">+12.66% (현재가 $80)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">모든 행은 수수료·세금 반영(예시 D 제외), 편도 수수료율 0.015%(미국 0.07%) 기준입니다. 실질 본전가 = 총 매수금 × (1 + 매수 수수료율) ÷ [총 수량 × (1 − 매수 수수료율 − 매도 세율)]. 실질 본전가·평단은 소수 둘째 자리까지 반올림해 적었고, 계산기 화면의 가격 표시는 원 단위 반올림입니다(9,020.74원 → 9,021원, 7,767.86원 → 7,768원, $90.13은 formatUSD 표시).</p>
+
+    <h3>예시 B — 3차까지 추가 매수한 누적 표 (현재가 6,000원)</h3>
+    <div class="table-scroll" tabindex="0" aria-label="3차 물타기 차수별 누적 표 (가로 스크롤)">
+      <table class="guide-table">
+        <thead>
+          <tr><th scope="col">차수</th><th scope="col" class="num">단가</th><th scope="col" class="num">수량</th><th scope="col" class="num">누적 수량</th><th scope="col" class="num">누적 평단(순수)</th><th scope="col" class="num">평가손익률</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">기존 보유</th><td class="num">10,000원</td><td class="num">100주</td><td class="num">100주</td><td class="num">10,000원</td><td class="num">−40.00%</td></tr>
+          <tr><th scope="row">1차</th><td class="num">8,000원</td><td class="num">100주</td><td class="num">200주</td><td class="num">9,000원</td><td class="num">−33.33%</td></tr>
+          <tr><th scope="row">2차</th><td class="num">7,000원</td><td class="num">100주</td><td class="num">300주</td><td class="num">8,333.33원</td><td class="num">−28.00%</td></tr>
+          <tr class="is-ref"><th scope="row">3차</th><td class="num">6,000원</td><td class="num">100주</td><td class="num">400주</td><td class="num">7,750원</td><td class="num">−22.58%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">3차까지의 총 매수금은 3,100,000원, 매수 수수료 465원을 더한 총 투입 원금은 3,100,465원입니다. 현재가 6,000원 기준 평가금 2,400,000원 · 평가손익 −700,000원 · 본전 회복 필요 상승률 +29.46% · 하락폭 22.58%입니다.</p>
+
+    <h3>목표 평단가 역산 — 8,500원까지</h3>
+    <ol class="steps">
+      <li>
+        <div class="steps-text"><b>필요 수량 공식</b>
+          <span class="steps-sub">기존 수량 × (기존 평단 − 목표 평단) ÷ (목표 평단 − 현재가)</span>
+        </div>
+      </li>
+      <li>
+        <div class="steps-text"><b>대입</b>
+          <span class="steps-sub">100주 × (10,000원 − 8,500원) ÷ (8,500원 − 8,000원) = 100 × 1,500 ÷ 500 = 300주</span>
+        </div>
+      </li>
+      <li>
+        <div class="steps-text"><b>필요 금액</b>
+          <span class="steps-sub">300주 × 8,000원 = 2,400,000원 (매수 수수료 가정 360원 · 수수료 제외 순수 평단 기준)</span>
+        </div>
+      </li>
+    </ol>
+    <p class="table-note">목표 평단은 현재가보다 높아야 역산됩니다. 현재가 이하라면 계산기가 "도달 불가"로 안내합니다. 순수 평단 기준이므로 수수료·세금까지 본전이 되는 가격은 목표보다 조금 높아집니다.</p>
+  </section>
+
+  <section class="card legal-section guide-section" id="check">
+    <h2>내 숫자로 1분 만에 확인하기</h2>
+    <ol class="steps">
+      <li>
+        <div class="steps-text"><b>8번 탭 물타기·평단가 계산기 열기</b>
+          <span class="steps-sub">시장 프리셋(코스피·코스닥·국내 ETF·미국 주식)을 고르면 2026년 세율과 수수료 가정이 자동으로 채워집니다.</span>
+        </div>
+      </li>
+      <li>
+        <div class="steps-text"><b>기존 보유·추가 매수·현재가 입력</b>
+          <span class="steps-sub">추가 매수는 최대 5회차까지 입력할 수 있습니다. 현재가를 비우면 마지막 추가 매수 단가를 현재가로 사용합니다.</span>
+        </div>
+      </li>
+      <li>
+        <div class="steps-text"><b>실질 본전가와 비대칭 확인</b>
+          <span class="steps-sub">요약 카드의 실질 본전가·본전 회복 필요 상승률, 평단 위치 맵, 하락폭 vs 본전 회복 필요 상승률 바, 차수별 누적 표를 함께 확인합니다.</span>
+        </div>
+      </li>
+    </ol>
+    <div class="notice notice-warn" role="note">
+      <strong>이 가이드와 계산기는 정보 제공용 순수 수학 계산이며 투자 권유·세무 자문이 아닙니다.</strong> 세율·수수료는 변동될 수 있으니 실제 거래·신고 전 증권사·국세청 안내를 확인하세요. 투자 판단과 책임은 본인에게 있습니다.
+    </div>
+    <div class="cta-row">
+      <a class="cta-btn cta-btn-primary" href="../index.html#avgdown">물타기·평단가 계산기 (탭 8) →</a>
+      <a class="cta-btn" href="../index.html#tax">양도소득세 계산기 (탭 3) →</a>
+      <a class="cta-btn" href="../index.html#cost">실질 총비용 계산기 (탭 1) →</a>
+      <a class="cta-btn" href="../index.html#compound">복리 계산기 (탭 7) →</a>
+    </div>
+  </section>
+
+  <section class="card legal-section guide-section" id="faq">
+    <h2>자주 묻는 질문</h2>
+    <div class="faq-list">
+      <details class="faq-item" open>
+        <summary>물타기를 하면 정말 본전이 빨라지나요?<span class="chev" aria-hidden="true">▾</span></summary>
+        <p class="faq-a">평단가는 낮아지지만 총 투입 원금과 손실 노출이 함께 커집니다. 예를 들어 10,000원 × 100주에 8,000원 × 100주를 추가하면 순수 평단은 9,000원으로 내려가고 현재가 8,000원 기준 순수 평단까지 회복 필요 상승률은 12.50%입니다. 추가 매수하지 않았다면 25.00%가 필요했습니다. 다만 이는 순수 수학 비교이며 매수 추천이 아닙니다.</p>
+      </details>
+      <details class="faq-item">
+        <summary>실질 본전가와 평균단가는 왜 다른가요?<span class="chev" aria-hidden="true">▾</span></summary>
+        <p class="faq-a">매수 수수료와 매도 세금 때문입니다. 예시(코스피·수수료 0.015%·매도세 0.20%)에서 순수 평단은 9,000원이지만, 실질 본전가는 9,020.74원으로 0.23% 높습니다. 이 가격에 팔아야 수수료와 세금까지 본전입니다.</p>
+      </details>
+      <details class="faq-item">
+        <summary>2026년 증권거래세는 얼마인가요?<span class="chev" aria-hidden="true">▾</span></summary>
+        <p class="faq-a">코스피는 증권거래세 0.05%와 농어촌특별세 0.15%를 합한 0.20%, 코스닥은 0.20%(농어촌특별세 없음), 국내 상장 ETF는 0%입니다. 2026-01-01 시행 증권거래세법 시행령 탄력세율 기준이며, 세법 개정에 따라 달라질 수 있습니다.</p>
+      </details>
+      <details class="faq-item">
+        <summary>손실이 -50%면 본전까지 얼마나 올라야 하나요?<span class="chev" aria-hidden="true">▾</span></summary>
+        <p class="faq-a">100%입니다. 하락률 d%에서 본전까지 필요 상승률은 1/(1-d) - 1입니다. -10%는 +11.11%, -20%는 +25.00%, -30%는 +42.86%, -50%는 +100.00%, -70%는 +233.33%, -90%는 +900.00%입니다.</p>
+      </details>
+      <details class="faq-item">
+        <summary>목표 평단가까지 필요한 수량은 어떻게 계산하나요?<span class="chev" aria-hidden="true">▾</span></summary>
+        <p class="faq-a">필요 수량 = 기존 수량 × (기존 평단 - 목표 평단) ÷ (목표 평단 - 현재가)입니다. 기존 평단 10,000원 × 100주, 현재가 8,000원, 목표 평단 8,500원이면 100 × (10,000 - 8,500) ÷ (8,500 - 8,000) = 300주, 필요 금액은 2,400,000원입니다.</p>
+      </details>
+      <details class="faq-item">
+        <summary>미국 주식 물타기도 계산되나요?<span class="chev" aria-hidden="true">▾</span></summary>
+        <p class="faq-a">네. 미국 주식 프리셋(USD)은 매수 수수료 0.07% 편도, 매도 세율 0%를 기본값으로 두고 있습니다. SEC Fee, 환전 스프레드, 유관기관제비용 등은 수수료율에 직접 더해 입력하세요. 예시로 $100 × 10주에 $80 × 10주를 추가하면 순수 평단 $90, 실질 본전가 $90.1261입니다.</p>
+      </details>
+      <details class="faq-item">
+        <summary>계산 결과가 매수 추천이나 물타기 권유인가요?<span class="chev" aria-hidden="true">▾</span></summary>
+        <p class="faq-a">아니요. 입력한 가정치로 계산한 순수 수학 결과입니다. 물타기는 손실을 확정하지 않는 대신 투입 원금과 손실 노출을 키우는 행동이며, 투자 판단과 책임은 본인에게 있습니다.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="card legal-section guide-section" id="sources">
+    <h2>출처 및 확인일</h2>
+    <p class="lede-sm">아래 자료를 2026-12-26에 확인했습니다. 세율·수수료는 법령·증권사 정책 개정에 따라 달라질 수 있습니다.</p>
+    <ul class="guide-src">
+      <li><a href="https://www.law.go.kr" target="_blank" rel="noopener noreferrer">국가법령정보센터 — 증권거래세법 시행령 제5조(탄력세율) · 대통령령 제36001호(2026-01-01 시행) · 제35947호(2026-01-02 시행 타법개정)</a></li>
+      <li><a href="https://www.nts.go.kr" target="_blank" rel="noopener noreferrer">국세청 — 증권거래세·양도소득세 안내</a></li>
+      <li><a href="https://blog.kbsec.com/%ea%b5%ad%eb%82%b4%ec%a3%bc%ec%8b%9d/%eb%a7%a4%eb%a7%a4-%ec%88%98%ec%88%98%eb%a3%8c-%ec%a6%9d%ea%b6%8c%ea%b1%b0%eb%9e%98%ec%84%b8-%ea%b3%84%ec%82%b0/" target="_blank" rel="noopener noreferrer">KB증권 공식 블로그 — 국내주식 매매 수수료·거래세 (2026-12-18)</a></li>
+      <li>계산 예시: 이 사이트 <code>calc.js</code>의 <code>avgDownCalc()</code>로 2026-12-26 재계산 (코스피 프리셋 · 수수료 0.015% · 매도세 0.20%)</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>주식비용 비교허브</strong> — 국내·미국주식 거래비용 비교, 해외주식 양도소득세 간편 계산, 매매 원칙 복기, 2027년 1월 규제 체크포인트.</p>
+    <p class="hint">이 가이드는 정보 제공 목적이며 투자 권유·세무 자문·법률 자문이 아닙니다. 특정 증권사와 제휴 관계가 없으며 계좌개설 소개 링크를 받지 않습니다.</p>
+    <nav class="guide-nav" aria-label="가이드 모음">
+      <a href="../index.html"><span>주식비용 비교허브 홈</span><span class="sub">실질 총비용 계산기 · 증권사 비교표 · 양도세 계산기</span></a>
+      <a href="2027-overseas-stock-event-ban.html"><span>2027년 1월 해외주식 현금·경품 이벤트 금지 총정리</span><span class="sub">GUIDE 01 · 2027-01-01 시행</span></a>
+      <a href="fx-95-percent-discount-trap.html"><span>환전 95% 우대의 함정</span><span class="sub">GUIDE 02 · 기본 스프레드와 실질 비용 계산법</span></a>
+      <a href="us-stock-capital-gains-tax-250.html"><span>해외주식 양도소득세 250만 원 공제·손익통산</span><span class="sub">GUIDE 03 · 22% 계산 예시</span></a>
+      <a href="compound-rule-72-real-value.html"><span>복리 계산기·72법칙·물가상승률 실질가치</span><span class="sub">GUIDE 04 · 적립식 복리 10·20·30년</span></a>
+      <a href="dividend-tax-20m-health-insurance.html"><span>배당금 계산기·배당소득세·금융소득 경계선</span><span class="sub">GUIDE 06 · 15.4%·15.0%·1,000만·2,000만</span></a>
+      <a href="../legal.html"><span>법적 고지·신뢰센터</span><span class="sub">면책 · 금소법 제22조 · 전금법 · 비리딩 기준</span></a>
+    </nav>
+    <p class="hint">2026-12-26 기준 · 정보 제공 목적 · 제휴 링크 없음</p>
+  </div>
+</footer>
+</body>
+</html>
