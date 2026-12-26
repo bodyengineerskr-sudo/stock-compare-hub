@@ -427,7 +427,7 @@
     // segmented controls + amount chips active state
     syncSeg("[data-market]", "market", state.market);
     syncSeg("[data-scenario]", "scenario", state.scenario);
-    syncSeg("[data-fxmode]", "fxMode", state.fxMode);
+    syncSeg("[data-fxmode]", "fxmode", state.fxMode);
     var amountChips = document.querySelectorAll("#calc-form .chip[data-amount]");
     for (var ac = 0; ac < amountChips.length; ac++) {
       amountChips[ac].classList.toggle("is-active", Number(amountChips[ac].dataset.amount) === state.amountKRW);
@@ -3393,7 +3393,7 @@
     if (taxInc) taxInc.checked = state.includeTax;
     syncSeg("[data-market]", "market", state.market);
     syncSeg("[data-scenario]", "scenario", state.scenario);
-    syncSeg("[data-fxmode]", "fxMode", state.fxMode);
+    syncSeg("[data-fxmode]", "fxmode", state.fxMode);
     var profitEl = $("in-profit");
     if (profitEl) profitEl.value = String(state.taxProfitUsd);
     var taxFxEl = $("in-taxfx");
@@ -3702,6 +3702,380 @@
   }
 
   /* =========================================================
+   * Phase 8 — 1클릭 결과 공유 링크 + 연말 양도세 마감 자동 스위치 띠배너
+   * ========================================================= */
+  var TAX_DEADLINE_CUTOFF_MS = Date.parse("2026-12-30T09:50:00+09:00");
+  var SHARE_TABS = ["cost", "tax", "compound", "avgdown", "dividend"];
+  var SHARE_MAX_BUYS = 5;
+
+  // 순수 함수: 현재 시각(ms)이 마감 시각 전이면 "deadline", 같거나 이후면 "default".
+  function topNoticeVariant(nowMs) {
+    var t = typeof nowMs === "number" && isFinite(nowMs) ? nowMs : Date.now();
+    return t < TAX_DEADLINE_CUTOFF_MS ? "deadline" : "default";
+  }
+
+  // 띠배너 문구 템플릿(신뢰된 상수 · 사용자 입력 없음)
+  var TOP_NOTICE_DEADLINE = {
+    bolt: "⏰",
+    html: "미국주식 양도세 마감 12/29(화) · <b>12/30 오전 9:50 전후</b>",
+    href: "guides/2026-us-stock-tax-deadline-dec29.html",
+    gotoTab: null
+  };
+  var TOP_NOTICE_DEFAULT = {
+    bolt: "⚡",
+    html: "2027-01 해외주식 현금·경품<span class=\"hide-mobile\"> 이벤트</span> 금지 · <b><span class=\"hide-mobile\">내 수수료·양도세 </span>10초 점검</b>",
+    href: "#event",
+    gotoTab: "2027"
+  };
+
+  function applyTopNoticeVariant(variant) {
+    var v = variant === "deadline" ? "deadline" : "default";
+    var def = v === "deadline" ? TOP_NOTICE_DEADLINE : TOP_NOTICE_DEFAULT;
+    var bar = $("top-notice");
+    var link = $("top-notice-link");
+    var textEl = $("top-notice-text");
+    var bolt = $("top-notice-bolt");
+    if (bar) bar.setAttribute("data-variant", v);
+    if (link) {
+      link.setAttribute("href", def.href);
+      if (def.gotoTab) link.setAttribute("data-goto-tab", def.gotoTab);
+      else link.removeAttribute("data-goto-tab");
+    }
+    if (textEl) textEl.innerHTML = def.html;
+    if (bolt) bolt.textContent = def.bolt;
+  }
+
+  function initTopNotice() {
+    var now = Date.now();
+    applyTopNoticeVariant(topNoticeVariant(now));
+    // 페이지를 열어 둔 채 마감 시각을 넘겨도 자동으로 기본 문구로 전환
+    if (now < TAX_DEADLINE_CUTOFF_MS) {
+      var wait = TAX_DEADLINE_CUTOFF_MS - now + 1000;
+      if (wait > 0 && wait < 2147483000) {
+        window.setTimeout(function () { applyTopNoticeVariant(topNoticeVariant(Date.now())); }, wait);
+      }
+    }
+  }
+
+  /* ---------- 공유 링크 생성 (현재 입력값만, 깔끔한 파라미터) ---------- */
+  function shareBaseUrl() {
+    var loc = window.location;
+    if (loc.protocol === "http:" || loc.protocol === "https:") {
+      return loc.origin + loc.pathname;
+    }
+    // file:// 처럼 origin이 "null"인 환경은 현재 주소에서 쿼리·해시만 제거
+    return String(loc.href).split("#")[0].split("?")[0];
+  }
+
+  function shareNumText(v) {
+    if (typeof v !== "number" || !isFinite(v)) return "0";
+    return String(Math.round(v * 100) / 100);
+  }
+
+  function shareCleanName(v) {
+    return String(v === null || v === undefined ? "" : v)
+      .replace(/[<>|;@\u0000-\u001f\u007f]/g, " ")
+      .replace(/\s+/g, " ").trim().slice(0, 40);
+  }
+
+  function shareParamsFor(tab) {
+    var p = [];
+    function add(k, v) { p.push([k, String(v)]); }
+    if (tab === "cost") {
+      add("m", state.market === "domestic" ? "domestic" : "us");
+      add("amt", shareNumText(state.amountKRW));
+      add("tr", state.trades);
+      add("sc", state.scenario === "base" ? "base" : "event");
+      add("fxm", state.fxMode === "offhours" ? "offhours" : "regular");
+      add("fx", shareNumText(state.fxRate));
+      add("fxi", state.includeFx ? "1" : "0");
+      add("tx", state.includeTax ? "1" : "0");
+    } else if (tab === "tax") {
+      add("p", shareNumText(state.taxProfitUsd));
+      add("fx", shareNumText(state.taxFxRate));
+    } else if (tab === "compound") {
+      var c = state.compound;
+      add("ci", shareNumText(c.initial));
+      add("cm", shareNumText(c.monthly));
+      add("r", shareNumText(c.ratePct));
+      add("y", c.years);
+      add("cc", c.compounding === "annual" ? "annual" : "monthly");
+      add("ii", c.reflectInflation ? "1" : "0");
+      add("ip", shareNumText(c.inflationPct));
+      add("tt", c.applyTax ? "1" : "0");
+    } else if (tab === "avgdown") {
+      var a = state.avgdown;
+      add("mk", C.AVGDOWN_PRESETS[a.market] ? a.market : "kospi");
+      add("fee", shareNumText(a.feePct));
+      add("tax", shareNumText(a.taxPct));
+      add("avg", shareNumText(a.avgPrice));
+      add("qty", shareNumText(a.qty));
+      add("cur", shareNumText(a.currentPrice));
+      add("tgt", shareNumText(a.targetAvg));
+      add("inc", a.includeFee ? "1" : "0");
+      var buys = [];
+      for (var i = 0; i < a.buys.length && i < SHARE_MAX_BUYS; i++) {
+        buys.push(shareNumText(a.buys[i].price) + ":" + shareNumText(a.buys[i].qty));
+      }
+      add("buy", buys.join(","));
+    } else if (tab === "dividend") {
+      var d = state.dividend;
+      add("fx", shareNumText(d.fxRate));
+      add("ei", shareNumText(d.extraIncome));
+      add("tm", shareNumText(d.targetMonthly));
+      var rows = [];
+      for (var j = 0; j < d.holdings.length && j < C.DIVIDEND_MAX_HOLDINGS; j++) {
+        var hd = d.holdings[j];
+        rows.push([
+          C.DIVIDEND_KINDS[hd.kind] ? hd.kind : "kr",
+          shareNumText(hd.principal),
+          shareNumText(hd.yieldPct),
+          C.DIVIDEND_FREQS[hd.freq] ? hd.freq : "quarterly",
+          shareNumText(hd.customRatePct),
+          shareCleanName(hd.name)
+        ].join("|"));
+      }
+      add("h", rows.join(";"));
+    }
+    return p;
+  }
+
+  function buildShareUrl(tab) {
+    var t = SHARE_TABS.indexOf(tab) === -1 ? "cost" : tab;
+    var pairs = shareParamsFor(t);
+    var parts = [];
+    for (var i = 0; i < pairs.length; i++) {
+      parts.push(encodeURIComponent(pairs[i][0]) + "=" + encodeURIComponent(pairs[i][1]));
+    }
+    return shareBaseUrl() + "?" + parts.join("&") + "#" + hashForTab(t);
+  }
+
+  /* ---------- 공유 링크 파싱 (화이트리스트 검증 · 숫자 범위 클램핑 · XSS 원천 차단) ---------- */
+  var SHARE_NUM_RE = /^-?[0-9]{1,15}(\.[0-9]{1,4})?$/;
+
+  function shareParseNum(sp, key, lo, hi) {
+    if (!sp.has(key)) return null;
+    var raw = sp.get(key);
+    if (typeof raw !== "string" || !SHARE_NUM_RE.test(raw)) return null;
+    var v = Number(raw);
+    if (!isFinite(v)) return null;
+    if (v < lo) v = lo;
+    if (v > hi) v = hi;
+    return v;
+  }
+  function shareParseInt(sp, key, lo, hi) {
+    var v = shareParseNum(sp, key, lo, hi);
+    return v === null ? null : Math.round(v);
+  }
+  function shareParseEnum(sp, key, allowed) {
+    if (!sp.has(key)) return null;
+    var raw = sp.get(key);
+    return allowed.indexOf(raw) !== -1 ? raw : null;
+  }
+  function shareParseBool(sp, key) {
+    if (!sp.has(key)) return null;
+    var raw = sp.get(key);
+    if (raw === "1") return true;
+    if (raw === "0") return false;
+    return null;
+  }
+  function shareClampStr(raw, lo, hi, dflt) {
+    if (typeof raw !== "string" || !SHARE_NUM_RE.test(raw)) return dflt;
+    var v = Number(raw);
+    if (!isFinite(v)) return dflt;
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function applyShareParams(tab, sp) {
+    var v;
+    if (tab === "cost") {
+      v = shareParseEnum(sp, "m", ["us", "domestic"]); if (v !== null) state.market = v;
+      v = shareParseInt(sp, "amt", 1, 1e12); if (v !== null) state.amountKRW = v;
+      v = shareParseInt(sp, "tr", 1, 500); if (v !== null) state.trades = v;
+      v = shareParseEnum(sp, "sc", ["event", "base"]); if (v !== null) state.scenario = v;
+      v = shareParseEnum(sp, "fxm", ["regular", "offhours"]); if (v !== null) state.fxMode = v;
+      v = shareParseNum(sp, "fx", 500, 3000); if (v !== null) state.fxRate = v;
+      v = shareParseBool(sp, "fxi"); if (v !== null) state.includeFx = v;
+      v = shareParseBool(sp, "tx"); if (v !== null) state.includeTax = v;
+      return;
+    }
+    if (tab === "tax") {
+      v = shareParseNum(sp, "p", -1e9, 1e9); if (v !== null) state.taxProfitUsd = v;
+      v = shareParseNum(sp, "fx", 500, 3000); if (v !== null) state.taxFxRate = v;
+      return;
+    }
+    if (tab === "compound") {
+      var c = state.compound;
+      v = shareParseInt(sp, "ci", 0, 1e12); if (v !== null) c.initial = v;
+      v = shareParseInt(sp, "cm", 0, 1e12); if (v !== null) c.monthly = v;
+      v = shareParseNum(sp, "r", 0, 30); if (v !== null) c.ratePct = v;
+      v = shareParseInt(sp, "y", 1, 40); if (v !== null) c.years = v;
+      v = shareParseEnum(sp, "cc", ["monthly", "annual"]); if (v !== null) c.compounding = v;
+      v = shareParseBool(sp, "ii"); if (v !== null) c.reflectInflation = v;
+      v = shareParseNum(sp, "ip", 0, 10); if (v !== null) c.inflationPct = v;
+      v = shareParseBool(sp, "tt"); if (v !== null) c.applyTax = v;
+      return;
+    }
+    if (tab === "avgdown") {
+      var a = state.avgdown;
+      v = shareParseEnum(sp, "mk", ["kospi", "kosdaq", "etf", "us"]); if (v !== null) a.market = v;
+      v = shareParseNum(sp, "fee", 0, 10); if (v !== null) a.feePct = v;
+      v = shareParseNum(sp, "tax", 0, 10); if (v !== null) a.taxPct = v;
+      v = shareParseNum(sp, "avg", 0, 1e9); if (v !== null) a.avgPrice = v;
+      v = shareParseNum(sp, "qty", 0, 1e12); if (v !== null) a.qty = v;
+      v = shareParseNum(sp, "cur", 0, 1e9); if (v !== null) a.currentPrice = v;
+      v = shareParseNum(sp, "tgt", 0, 1e9); if (v !== null) a.targetAvg = v;
+      v = shareParseBool(sp, "inc"); if (v !== null) a.includeFee = v;
+      if (sp.has("buy")) {
+        var rawBuys = sp.get("buy");
+        if (typeof rawBuys === "string" && rawBuys.length <= 500) {
+          var segs = rawBuys.split(",").slice(0, SHARE_MAX_BUYS);
+          var buys = [];
+          for (var i = 0; i < segs.length; i++) {
+            var kv = segs[i].split(":");
+            if (kv.length !== 2) continue;
+            buys.push({
+              price: shareClampStr(kv[0], 0, 1e9, 0),
+              qty: shareClampStr(kv[1], 0, 1e12, 0)
+            });
+          }
+          if (buys.length) a.buys = buys;
+        }
+      }
+      return;
+    }
+    if (tab === "dividend") {
+      var d = state.dividend;
+      v = shareParseInt(sp, "fx", 1, 100000); if (v !== null) d.fxRate = v;
+      v = shareParseInt(sp, "ei", 0, 1e15); if (v !== null) d.extraIncome = v;
+      v = shareParseInt(sp, "tm", 0, 1e12); if (v !== null) d.targetMonthly = v;
+      if (sp.has("h")) {
+        var rawH = sp.get("h");
+        if (typeof rawH === "string" && rawH.length > 0 && rawH.length <= 4000) {
+          var items = rawH.split(";").slice(0, C.DIVIDEND_MAX_HOLDINGS);
+          var list = [];
+          for (var k = 0; k < items.length; k++) {
+            var f = items[k].split("|");
+            if (f.length < 5) continue;
+            list.push({
+              name: shareCleanName(f.length > 5 ? f.slice(5).join(" ") : ""),
+              kind: C.DIVIDEND_KINDS[f[0]] ? f[0] : "kr",
+              principal: shareClampStr(f[1], 0, 1e15, 0),
+              yieldPct: shareClampStr(f[2], 0, 50, 0),
+              freq: C.DIVIDEND_FREQS[f[3]] ? f[3] : "quarterly",
+              customRatePct: shareClampStr(f[4], 0, 100, 15.4)
+            });
+          }
+          if (list.length) d.holdings = list;
+        }
+      }
+    }
+  }
+
+  function parseShareParams() {
+    var q = String(window.location.search || "");
+    if (q.length < 2) return null;
+    var tab = tabFromHash(window.location.hash);
+    if (!tab || SHARE_TABS.indexOf(tab) === -1) return null;
+    var sp;
+    try { sp = new URLSearchParams(q); } catch (e) { return null; }
+    try { applyShareParams(tab, sp); } catch (e2) { /* 잘못된 파라미터는 조용히 무시 */ }
+    return tab;
+  }
+
+  /* ---------- 결과 복사(탭 1·3은 새로 추가) · 링크 복사 버튼 ---------- */
+  function costResultMarkdown() {
+    var results = C.evaluateAll(data, calcInput());
+    var L = [];
+    L.push("## 주식메이트 실질 총비용 계산 결과");
+    L.push("");
+    L.push("- 시장: " + marketLabel(state.market) + " · 1회 거래금액: " + won(state.amountKRW) + " · 월 " + state.trades + "회 왕복");
+    L.push("- 요율 기준: " + scenarioLabel(state.scenario));
+    if (state.market === "us") {
+      L.push("- 환전: " + (state.fxMode === "offhours" ? "시간 외·주말" : "정규시간") + " · 환율 " + comma(state.fxRate) + "원/USD · 환전 스프레드 " + (state.includeFx ? "포함" : "미포함"));
+    } else {
+      L.push("- 매도 세금 0.20% " + (state.includeTax ? "포함" : "미포함"));
+    }
+    L.push("");
+    L.push("| 순위 | 증권사 | 1회 왕복 | 월간 | 연간 |");
+    L.push("|---|---|---:|---:|---:|");
+    for (var i = 0; i < results.length; i++) {
+      L.push("| " + (i + 1) + " | " + results[i].name + " | " + won(results[i].roundTrip) + " | " + won(results[i].monthly) + " | " + won(results[i].annual) + " |");
+    }
+    L.push("");
+    L.push("> 데이터 기준일 2026-12-26 · 단순 비교용 추정치이며 실제 청구액은 증권사·체결 조건에 따라 다를 수 있습니다. 투자 권유·세무 자문이 아닙니다.");
+    return L.join("\n");
+  }
+
+  function taxResultMarkdown() {
+    var r = C.capitalGainsTax(state.taxProfitUsd, state.taxFxRate);
+    var L = [];
+    L.push("## 주식메이트 미국주식 양도소득세 간편 계산 결과");
+    L.push("");
+    L.push("- 연간 해외주식 실현손익: $" + r.profitUsd.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " × " + comma(r.fxRate) + "원 = " + won(r.profitKRW));
+    L.push("- 기본공제 적용: " + won(r.deductionUsed) + " (연 250만 원 한도)");
+    L.push("- 과세표준: " + won(r.taxable));
+    L.push("- 추정 세액 (22%): " + won(r.tax) + " (국세 20% " + won(r.nationalTax) + " + 지방소득세 2% " + won(r.localTax) + ")");
+    L.push("- 세후 손익: " + won(r.afterTaxKRW) + " · 실효세율: " + pctText(r.effectiveRatePct, 2));
+    L.push("");
+    L.push("> 단순 참고 추정치이며 세무 자문이 아닙니다. 실제 세액은 거래별 환율·손익통산·신고 시점에 따라 달라질 수 있습니다.");
+    return L.join("\n");
+  }
+
+  function initShareLinks() {
+    var btns = document.querySelectorAll(".jm-share-link-btn");
+    for (var i = 0; i < btns.length; i++) {
+      (function (btn) {
+        btn.addEventListener("click", function () {
+          var tab = btn.getAttribute("data-share-tab") || "cost";
+          var url = buildShareUrl(tab);
+          var msgId = btn.getAttribute("data-share-msg") || "";
+          copyText(url, function (ok) {
+            if (ok) {
+              if (btn.dataset.flashTimer) { try { clearTimeout(Number(btn.dataset.flashTimer)); } catch (e0) { /* ignore */ } }
+              btn.textContent = "링크 복사 ✓";
+              btn.classList.add("is-copied");
+              btn.dataset.flashTimer = String(setTimeout(function () {
+                btn.textContent = btn.dataset.origLabel || "링크 복사";
+                btn.classList.remove("is-copied");
+                delete btn.dataset.flashTimer;
+              }, 2000));
+            }
+            if (msgId) setMsg(msgId, ok ? "공유 링크를 복사했습니다. 붙여넣으면 지금 입력값 그대로 열립니다." : "복사에 실패했습니다. 열린 창의 링크를 직접 복사해 주세요.");
+          }, btn);
+        });
+      })(btns[i]);
+    }
+    var costCopy = $("cost-copy");
+    if (costCopy) {
+      costCopy.addEventListener("click", function () {
+        copyText(costResultMarkdown(), function (ok) {
+          setMsg("cost-copy-msg", ok ? "결과 요약을 마크다운으로 복사했습니다." : "복사에 실패했습니다. 브라우저 클립보드 권한을 확인하세요.");
+        }, this);
+      });
+    }
+    var taxCopy = $("tax-copy");
+    if (taxCopy) {
+      taxCopy.addEventListener("click", function () {
+        copyText(taxResultMarkdown(), function (ok) {
+          setMsg("tax-copy-msg", ok ? "계산 요약을 마크다운으로 복사했습니다." : "복사에 실패했습니다. 브라우저 클립보드 권한을 확인하세요.");
+        }, this);
+      });
+    }
+  }
+
+  // 테스트용 읽기 전용 공개(내부 상태 오버라이드 아님): 순수 함수와 컷오프 시각
+  try {
+    if (window.Object && Object.freeze) {
+      window.JMPhase8 = Object.freeze({
+        topNoticeCutoffMs: TAX_DEADLINE_CUTOFF_MS,
+        topNoticeVariant: topNoticeVariant,
+        buildShareUrl: buildShareUrl
+      });
+    }
+  } catch (eExpose) { /* ignore */ }
+
+  /* =========================================================
    * 초기화
    * ========================================================= */
   function init(dataObj, marketObj) {
@@ -3711,6 +4085,8 @@
     loadCompound();
     loadAvgDown();
     loadDividend();
+    parseShareParams();
+    initTopNotice();
     initTabs();
     initCalculator();
     initCompare();
@@ -3723,6 +4099,7 @@
     initAvgDown();
     initDividend();
     initShareCards();
+    initShareLinks();
     initPayCalc();
     renderCalculator();
     renderCompare();

@@ -1235,3 +1235,31 @@ details[open] > summary .chev { transform: rotate(180deg); }
 @media (max-width: 640px) {
   .jm-slim-note { padding: 8px 12px; font-size: 12px; }
 }
+
+/* ==========================================================================
+   Phase 8 — 1클릭 결과 공유 링크 · 연말 양도세 마감 자동 스위치 띠배너
+   ========================================================================== */
+
+/* 상단 띠배너: 변형(data-variant)별 스타일 — 문구·링크는 app.js initTopNotice가 전환 */
+
+/* 마감 임박(D-day) 변형: 붉은 강조 + 골드 하이라이트 */
+.top-notice[data-variant="deadline"] { background: linear-gradient(90deg, #8E1B12 0%, #B02A1B 100%); }
+.top-notice[data-variant="deadline"] .top-notice-bolt { font-size: 15px; }
+.top-notice[data-variant="deadline"] .top-notice-in { letter-spacing: -0.01em; }
+.top-notice[data-variant="deadline"] .top-notice-text b { color: #FFE16A; font-weight: 800; }
+
+/* 결과 복사 옆 '링크 복사' 버튼 */
+.jm-share-link-btn { white-space: nowrap; }
+.jm-share-link-card .card-actions { flex-wrap: wrap; margin-top: 8px; }
+.jm-share-link-card .card-head .hint { margin-top: 2px; }
+.jm-share-link-card .hint[role="status"] { margin-top: 4px; }
+.jm-share-link-card .hint[role="status"]:empty { display: none; }
+
+@media (max-width: 560px) {
+  .top-notice[data-variant="deadline"] .top-notice-in { font-size: 12px; gap: 5px; letter-spacing: -0.02em; }
+  .top-notice[data-variant="deadline"] .top-notice-bolt { font-size: 14px; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .top-notice[data-variant="deadline"] { background: linear-gradient(90deg, #6E150E 0%, #8E2117 100%); }
+}
