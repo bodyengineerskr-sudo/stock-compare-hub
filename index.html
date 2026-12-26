@@ -15,8 +15,8 @@
 <script>try{if(localStorage.getItem('jm_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <link rel="canonical" href="https://jusikmate.kro.kr/">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="icon" type="image/png" href="assets/favicon-64.png?v=20261227p9">
-<link rel="manifest" href="manifest.json?v=20261227p9">
+<link rel="icon" type="image/png" href="assets/favicon-64.png?v=20261227p10">
+<link rel="manifest" href="manifest.json?v=20261227p10">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <!-- Google tag (gtag.js) — GA4 방문·이벤트 익명 통계 (G-KHJTLCZCTM 1개만) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-KHJTLCZCTM"></script>
@@ -37,7 +37,7 @@
 <meta name="twitter:title" content="주식메이트 — 주식 수수료 비교 계산기 2026 (실질 총비용·환전·양도세·매매 복기)">
 <meta name="twitter:description" content="증권사 7곳 실부담 비용 계산, 해외주식 양도세, 매매 원칙 복기, 2027년 1월 규제 변경 포인트.">
 <meta name="twitter:image" content="https://jusikmate.kro.kr/assets/og-card.png">
-<link rel="stylesheet" href="styles.css?v=20261227p9">
+<link rel="stylesheet" href="styles.css?v=20261227p10">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -128,7 +128,7 @@
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="#cost" data-goto-tab="cost" aria-label="주식메이트 홈">
-<img src="assets/icon-192.png?v=20261227p9" alt="주식메이트 로고" class="jm-logo-img" width="32" height="32">
+<img src="assets/icon-192.png?v=20261227p10" alt="주식메이트 로고" class="jm-logo-img" width="32" height="32">
       <span class="brand-text">
         <span class="brand-name">주식메이트</span>
       </span>
@@ -1499,10 +1499,28 @@
     </div>
   </section>
 
+  <!-- ===================== Phase 10 — 자체 디지털 상품 1호 쇼케이스 (유료 상품 · 광고 포함 별도 표기) ===================== -->
+  <section class="own-sheet-showcase" id="own-sheet-showcase" aria-labelledby="oss-title">
+    <div class="oss-media">
+      <img src="assets/sheet_preview_thumb.jpg?v=20261227p10" alt="올인원 투자 관리 시트 v1.0 대시보드 미리보기 — 6개 시트와 자동 계산 KPI" width="960" height="675" loading="lazy" decoding="async">
+    </div>
+    <div class="oss-body">
+      <span class="oss-badge">유료 상품 · 정보 제공용 · 광고 포함</span>
+      <h2 class="oss-title" id="oss-title">올인원 투자 관리 시트 v1.0 (런칭 특가 9,900원)</h2>
+      <p class="oss-price"><span class="oss-now">9,900원</span><s class="oss-was">19,000원</s><span class="oss-off">48%↓</span></p>
+      <p class="oss-sum">수수료 7곳·양도세 250만 원·매매일지·물타기·배당·복리 — 수식 774개 · 에러 0건 · Excel/Google Sheets</p>
+      <div class="oss-actions">
+        <a class="btn btn-primary oss-cta" id="own-sheet-cta" href="https://litt.ly/jusikmate" target="_blank" rel="noopener noreferrer sponsored" data-cta="home_showcase">리틀리에서 자세히 보기 →</a>
+      </div>
+      <p class="hint oss-disclaimer">투자 권유·세무 자문 아님 · [SAMPLE] 허구 예시 포함 · 제휴/유료 도구는 별도 표기</p>
+    </div>
+  </section>
+
 </main>
 
 <footer class="site-footer">
   <div class="wrap">
+    <p class="footer-pwa"><button type="button" class="pwa-install-btn" id="pwa-install-btn" aria-label="주식메이트를 홈 화면에 앱처럼 설치">📲 앱처럼 설치</button><span class="hint">홈 화면에 추가하면 계산기를 앱처럼 바로 열 수 있어요.</span></p>
     <p><strong>주식메이트</strong> — 국내·미국주식 거래비용 비교, 해외주식 양도소득세 간편 계산, 매매 원칙 복기, 2027년 1월 규제 체크포인트.</p>
     <p class="hint">이 페이지는 정보 제공 목적이며 투자 권유·세무 자문·법률 자문이 아닙니다. 투자 판단과 책임은 투자자 본인에게 있습니다. 증권사 계좌개설 제휴 링크는 포함하지 않으며, 유료·제휴 도구는 별도 표기합니다. 이메일 알림·문의는 Supabase에 안전하게 저장되며, 그 밖의 복기 기록·임시 요청서는 사용자의 브라우저에만 저장됩니다. 광고·추적 픽셀은 사용하지 않으며, 방문 통계는 GA4 익명 집계만 사용합니다.</p>
     <p class="footer-links"><a href="legal.html"><strong>법적 고지·신뢰센터</strong></a> — 서비스 면책, 금융소비자보호법 제22조, 전자금융거래법(법률 제21205호), 비리딩 콘텐츠 차단 기준, 개인정보처리방침, 비금융 제휴 고지 원칙.</p>
@@ -1562,17 +1580,20 @@
   </div>
 </div>
 
+<!-- Phase 10: PWA 설치 안내 토스트 (beforeinstallprompt 미지원 브라우저 · 1줄 안내) -->
+<div class="pwa-toast" id="pwa-toast" role="status" aria-live="polite" hidden></div>
+
 <noscript>
   <div class="wrap"><div class="notice notice-warn">이 페이지의 계산기·비교표는 JavaScript를 사용합니다. 브라우저에서 JavaScript를 허용해 주세요. 5번 탭의 규제 요약과 안내는 JavaScript 없이도 볼 수 있습니다.</div></div>
 </noscript>
 
-<script src="data/brokers_2026_12.js?v=20261227p9"></script>
-<script src="data/marketplace_tools.js?v=20261227p9"></script>
-<script src="config.js?v=20261227p9"></script>
-<script src="calc.js?v=20261227p9"></script>
-<script src="filter_leading.js?v=20261227p9"></script>
-<script src="matching_builder.js?v=20261227p9"></script>
-<script src="supabase_client.js?v=20261227p9"></script>
-<script src="app.js?v=20261227p9"></script>
+<script src="data/brokers_2026_12.js?v=20261227p10"></script>
+<script src="data/marketplace_tools.js?v=20261227p10"></script>
+<script src="config.js?v=20261227p10"></script>
+<script src="calc.js?v=20261227p10"></script>
+<script src="filter_leading.js?v=20261227p10"></script>
+<script src="matching_builder.js?v=20261227p10"></script>
+<script src="supabase_client.js?v=20261227p10"></script>
+<script src="app.js?v=20261227p10"></script>
 </body>
 </html>

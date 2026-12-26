@@ -2597,6 +2597,7 @@
           setTab(btn.getAttribute("data-tab") || "cost", { scrollPanel: true });
         } else if (action === "outbound") {
           if (BE && BE.logToolClick) BE.logToolClick("tool", toolId, "partner_tool");
+          if (toolId === "own_littly_jusikmate_sheet") trackSheetCtaClick("tab6");
           renderKpiLocal();
         }
       });
@@ -3039,6 +3040,7 @@
       if (t.getAttribute("data-wiz-open-tab") !== null) { setTab(t.getAttribute("data-wiz-open-tab") || "cost", { scrollPanel: true }); return; }
       if (t.getAttribute("data-action") === "outbound") {
         if (BE && BE.logToolClick) BE.logToolClick("tool", t.getAttribute("data-tool-id"), "partner_tool");
+        if (t.getAttribute("data-tool-id") === "own_littly_jusikmate_sheet") trackSheetCtaClick("tab6");
         renderKpiLocal();
       }
     });
@@ -4091,6 +4093,93 @@
     } catch (eTrack) { /* ignore */ }
   }
 
+  /* =========================================================
+   * Phase 10 — 홈 유료 시트 쇼케이스 CTA GA4 · PWA '앱처럼 설치' 칩
+   * ========================================================= */
+  var PWA_DEFERRED_PROMPT = null;
+  var PWA_TOAST_MS = 4000;
+
+  /** 올인원 시트 CTA 클릭 GA4 이벤트 — 홈 쇼케이스(location=home_showcase) · 탭 6(location=tab6) */
+  function trackSheetCtaClick(location) {
+    trackEvent("sheet_cta_click", { location: location === "tab6" ? "tab6" : "home_showcase" });
+  }
+
+  function initSheetShowcase() {
+    var cta = $("own-sheet-cta");
+    if (!cta) return;
+    cta.addEventListener("click", function () {
+      trackSheetCtaClick(cta.getAttribute("data-cta") || "home_showcase");
+    });
+  }
+
+  function pwaIsStandalone() {
+    try {
+      if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+      if (window.navigator.standalone === true) return true;
+    } catch (ePwa) { /* ignore */ }
+    return false;
+  }
+
+  function pwaIsIOS() {
+    var ua = (window.navigator && window.navigator.userAgent) || "";
+    if (/iPad|iPhone|iPod/.test(ua)) return true;
+    // iPadOS 13+ 는 데스크톱 UA 를 보내므로 터치 포인트로 구분
+    return /Macintosh/.test(ua) && typeof document !== "undefined" && "ontouchend" in document;
+  }
+
+  function initPwaInstall() {
+    var btn = $("pwa-install-btn");
+    var toast = $("pwa-toast");
+    var toastTimer = null;
+    var standalone = pwaIsStandalone();
+
+    function showToast(msg) {
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.hidden = false;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toast.hidden = true; }, PWA_TOAST_MS);
+    }
+
+    // 이미 standalone 모드(홈 화면에서 연 앱)면 자동 숨김
+    if (standalone && btn) btn.hidden = true;
+
+    window.addEventListener("beforeinstallprompt", function (ev) {
+      // 크롬 기본 미니배너 대신 우리 칩(#pwa-install-btn)에서 네이티브 설치 팝업을 띄운다.
+      if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+      PWA_DEFERRED_PROMPT = ev;
+      if (btn && !standalone) btn.hidden = false;
+    });
+
+    window.addEventListener("appinstalled", function () {
+      PWA_DEFERRED_PROMPT = null;
+      if (btn) btn.hidden = true;
+      if (toast) toast.hidden = true;
+    });
+
+    if (!btn || standalone) return;
+
+    btn.addEventListener("click", function () {
+      if (PWA_DEFERRED_PROMPT) {
+        var deferred = PWA_DEFERRED_PROMPT;
+        trackEvent("pwa_install_click", { mode: "native" });
+        try { deferred.prompt(); } catch (ePrompt) { /* ignore */ }
+        if (deferred.userChoice && typeof deferred.userChoice.then === "function") {
+          deferred.userChoice.then(function (choice) {
+            PWA_DEFERRED_PROMPT = null;
+            if (choice && choice.outcome === "accepted") btn.hidden = true;
+          })["catch"](function () { PWA_DEFERRED_PROMPT = null; });
+        } else {
+          PWA_DEFERRED_PROMPT = null;
+        }
+        return;
+      }
+      // beforeinstallprompt 미지원(iOS Safari 등) → 1줄 안내 토스트
+      trackEvent("pwa_install_click", { mode: "guide", platform: pwaIsIOS() ? "ios" : "other" });
+      showToast(pwaIsIOS() ? "Safari 공유 버튼 → '홈 화면에 추가'" : "브라우저 메뉴에서 '홈 화면에 추가'를 선택하세요");
+    });
+  }
+
   function themeIsDark() {
     return document.documentElement.getAttribute("data-theme") === "dark";
   }
@@ -4400,6 +4489,11 @@
         validLeadEmail: validLeadEmail,
         trackEvent: trackEvent
       });
+      window.JMPhase10 = Object.freeze({
+        trackSheetCtaClick: trackSheetCtaClick,
+        pwaIsStandalone: pwaIsStandalone,
+        pwaIsIOS: pwaIsIOS
+      });
     }
   } catch (eExpose) { /* ignore */ }
 
@@ -4448,6 +4542,8 @@
 
   function start() {
     initTheme();
+    initSheetShowcase();
+    initPwaInstall();
     // JSON(정본)을 우선 시도하고, file:// 처럼 fetch가 막힌 환경에서는 내장 데이터 래퍼를 사용한다.
     var useEmbedded = function () {
       if (window.BROKERS_DATA) init(window.BROKERS_DATA, window.MARKETPLACE_DATA || null);
