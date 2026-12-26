@@ -485,6 +485,81 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .site-footer { border-top: 1px solid var(--line); margin-top: 24px; padding-block: 20px 34px; font-size: 13px; color: var(--muted); background: var(--surface); }
 .site-footer p { margin: 0 0 6px; line-height: 1.65; }
 
+/* ---------- 6. 도구 제작·매칭 ---------- */
+.mkt-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.backend-badge {
+  margin: 0 0 0 auto; align-self: flex-end;
+  font-size: 12px; font-weight: 700; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px;
+  background: var(--surface); white-space: nowrap;
+}
+.backend-badge.is-live { color: var(--good); border-color: var(--good); background: var(--good-soft); }
+.mkt-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.mkt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.mkt-card { display: flex; flex-direction: column; gap: 8px; }
+.mkt-card.is-recruiting { border-style: dashed; border-color: var(--warn-line); }
+.mkt-card.is-internal { border-color: var(--brand); }
+.mkt-card-top { display: flex; flex-wrap: wrap; gap: 6px; }
+.mkt-title { margin: 0; font-size: 15.5px; line-height: 1.4; }
+.mkt-desc { margin: 0; font-size: 13.5px; line-height: 1.65; color: var(--muted); }
+.mkt-price { margin: 0; font-size: 14px; }
+.mkt-price strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+.mkt-disclosure { margin: 0; }
+.mkt-actions { margin-top: auto; padding-top: 4px; display: flex; flex-wrap: wrap; gap: 8px; }
+.mkt-actions .btn { text-decoration: none; display: inline-flex; align-items: center; }
+.tag-good { background: var(--good-soft); color: var(--good); }
+.tag-recruit { background: var(--warn-soft); color: var(--warn); }
+.tag-own { background: var(--brand-soft); color: var(--brand-2); }
+
+.builder-card { display: flex; flex-direction: column; gap: 12px; }
+.builder-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.builder-output-card { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); padding: 12px; min-width: 0; }
+.builder-output-card .card-head { margin-bottom: 6px; }
+.builder-output {
+  margin: 0; padding: 12px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--line);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px; line-height: 1.6; color: var(--text);
+  white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+  max-height: 360px; overflow-y: auto; min-width: 0;
+}
+.builder-output.is-blocked { color: var(--bad); border-color: var(--bad-line); background: var(--bad-soft); }
+.saved-specs { border-top: 1px dashed var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.saved-specs .card-head { margin-bottom: 0; }
+.saved-spec-item {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2);
+  padding: 8px 10px; font-size: 12.5px;
+}
+.saved-spec-item .saved-meta { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.qa-list { display: flex; flex-direction: column; gap: 8px; }
+.qa-item { background: var(--surface-2); }
+.qa-item p { padding: 0 2px 10px; }
+.kpi-local { border-top: 1px dashed var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.kpi-local h4 { margin: 0; font-size: 14px; }
+.footer-links { font-size: 13px; }
+
+/* ---------- legal.html (법적 고지·신뢰센터) ---------- */
+.legal-main { display: flex; flex-direction: column; gap: 16px; padding-block: 18px 44px; }
+.legal-hero h1 { font-size: clamp(22px, 4vw, 30px); margin: 0 0 6px; }
+.legal-meta { margin: 0; font-size: 12.5px; color: var(--muted); }
+.legal-toc { display: flex; flex-wrap: wrap; gap: 6px; }
+.legal-toc a {
+  display: inline-flex; align-items: center; min-height: 36px;
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px;
+  background: var(--surface-2); font-size: 12.5px; font-weight: 700; text-decoration: none;
+}
+.legal-toc a:hover { border-color: var(--brand); }
+.legal-section { scroll-margin-top: 110px; }
+.legal-section h2 { font-size: clamp(18px, 2.8vw, 22px); margin: 0 0 10px; }
+.legal-section h3 { margin: 14px 0 6px; font-size: 15px; }
+.legal-section p, .legal-section li { font-size: 13.5px; line-height: 1.7; }
+.legal-section p + p { margin-top: 8px; }
+.legal-section .tight { margin-top: 8px; }
+.legal-back { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.legal-table { min-width: 620px; }
+.legal-footnote { font-size: 12.5px; color: var(--muted); }
+
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
   .calc-layout, .tax-layout, .review-layout { grid-template-columns: 1fr; }
@@ -498,8 +573,11 @@ details[open] > summary .chev { transform: rotate(180deg); }
   .tl-item { grid-template-columns: 1fr; gap: 4px; }
   .stat-value { font-size: 18px; }
   .card { padding: 14px; }
-  .compare-cards, .keypoints, .grid-2 { grid-template-columns: 1fr; }
+  .compare-cards, .keypoints, .grid-2, .mkt-grid { grid-template-columns: 1fr; }
   .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .backend-badge { margin-left: 0; white-space: normal; }
+  .builder-grid { grid-template-columns: 1fr; }
+  .mkt-toolbar .search-field { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; }

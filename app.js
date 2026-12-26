@@ -4,12 +4,16 @@
 
   var C = window.CompareCalc;
   var F = window.LeadingFilter;
+  var MB = window.MatchingBuilder;
+  var BE = window.StockHubBackend;
 
   var STORAGE_SETTINGS = "stock_compare_hub_settings_v1";
   var STORAGE_REVIEW = "stock_compare_hub_review_v1";
+  var STORAGE_SPECS = "stock_compare_hub_specs_v1";
   var FX_DEFAULT = 1450;
 
   var data = null;
+  var marketplace = null;
 
   var state = {
     tab: "cost",
@@ -26,7 +30,14 @@
     taxProfitUsd: 5000,
     taxFxRate: FX_DEFAULT,
     payVolume: 10000000,
-    reviewEntries: []
+    reviewEntries: [],
+    // 6. 도구 제작·매칭
+    mktQuery: "",
+    mktCategory: "all",
+    mktSort: "recommended",
+    savedSpecs: [],
+    lastSpecMarkdown: "",
+    lastCreatorMarkdown: ""
   };
 
   /* ---------------- helpers ---------------- */
@@ -146,9 +157,20 @@
   function saveReview() {
     safeSet(STORAGE_REVIEW, JSON.stringify(state.reviewEntries));
   }
+  function loadSpecs() {
+    var raw = safeGet(STORAGE_SPECS);
+    if (!raw) return [];
+    try {
+      var arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function saveSpecs() {
+    safeSet(STORAGE_SPECS, JSON.stringify(state.savedSpecs));
+  }
 
   /* ---------------- tabs ---------------- */
-  var TAB_IDS = ["cost", "compare", "tax", "review", "2027"];
+  var TAB_IDS = ["cost", "compare", "tax", "review", "2027", "matching"];
   function setTab(tab) {
     if (TAB_IDS.indexOf(tab) === -1) tab = "cost";
     state.tab = tab;
@@ -921,6 +943,454 @@
   }
 
   /* =========================================================
+   * 6. 도구 제작·매칭 (디렉토리 + 견적 요청서 빌더 + 입점 신청서 빌더)
+   * ========================================================= */
+  function categoryLabel(id) {
+    if (!marketplace || !marketplace.categories) return id || "";
+    for (var i = 0; i < marketplace.categories.length; i++) {
+      if (marketplace.categories[i].id === id) return marketplace.categories[i].label;
+    }
+    return id || "";
+  }
+
+  function mktTools() {
+    return (marketplace && Array.isArray(marketplace.tools)) ? marketplace.tools : [];
+  }
+
+  function closestAction(el, root) {
+    while (el && el !== root) {
+      if (el.getAttribute && el.getAttribute("data-action")) return el;
+      el = el.parentNode;
+    }
+    return null;
+  }
+
+  function renderPills() {
+    var wrap = $("mkt-pills");
+    if (!wrap) return;
+    clear(wrap);
+    var cats = [{ id: "all", label: "전체" }].concat((marketplace && marketplace.categories) || []);
+    for (var i = 0; i < cats.length; i++) {
+      (function (c) {
+        wrap.appendChild(h("button", {
+          type: "button",
+          class: "chip" + (state.mktCategory === c.id ? " is-active" : ""),
+          "data-cat": c.id,
+          "aria-pressed": state.mktCategory === c.id ? "true" : "false",
+          text: c.label
+        }));
+      })(cats[i]);
+    }
+  }
+
+  function mktPriceValue(t) {
+    if (t.is_free) return 0;
+    if (typeof t.price_min_usd === "number") return t.price_min_usd;
+    return null;
+  }
+
+  function renderMarketplaceGrid() {
+    var grid = $("mkt-grid");
+    if (!grid) return;
+    clear(grid);
+    var q = (state.mktQuery || "").trim().toLowerCase();
+    var list = mktTools().filter(function (t) {
+      if (state.mktCategory !== "all" && t.category !== state.mktCategory) return false;
+      if (!q) return true;
+      var hay = [t.title, t.short_desc, t.platform, categoryLabel(t.category), (t.tags || []).join(" "), t.disclosure_badge, t.price_label].join(" ").toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+
+    var kindOrder = { own_listing: 0, internal_tool: 1, recruiting_slot: 2 };
+    list = list.slice().sort(function (a, b) {
+      if (state.mktSort === "free") {
+        var fa = a.is_free ? 0 : 1, fb = b.is_free ? 0 : 1;
+        if (fa !== fb) return fa - fb;
+      } else if (state.mktSort === "price_asc") {
+        var pa = mktPriceValue(a), pb = mktPriceValue(b);
+        if (pa === null && pb !== null) return 1;
+        if (pb === null && pa !== null) return -1;
+        if (pa !== null && pb !== null && pa !== pb) return pa - pb;
+      }
+      var ka = kindOrder[a.kind] === undefined ? 9 : kindOrder[a.kind];
+      var kb = kindOrder[b.kind] === undefined ? 9 : kindOrder[b.kind];
+      if (ka !== kb) return ka - kb;
+      if (a.title === b.title) return 0;
+      return a.title < b.title ? -1 : 1;
+    });
+
+    var count = $("mkt-count");
+    if (count) {
+      count.textContent = "총 " + list.length + "개 표시 중 · 전체 " + mktTools().length + "개 (운영자 검증 상품 + 입점 모집 슬롯 + 무료 내장 도구)";
+    }
+
+    if (!list.length) {
+      grid.appendChild(h("p", { class: "hint", text: "조건에 맞는 도구가 없습니다. 검색어나 카테고리를 바꿔 보세요." }));
+      return;
+    }
+    for (var i = 0; i < list.length; i++) grid.appendChild(buildMktCard(list[i]));
+  }
+
+  function buildMktCard(t) {
+    var isRecruit = t.kind === "recruiting_slot";
+    var isInternal = t.kind === "internal_tool";
+    var cardCls = "card mkt-card" + (isRecruit ? " is-recruiting" : "") + (isInternal ? " is-internal" : "");
+
+    var priceSub = isRecruit ? "· 실제 제작자 확정 시 가격 확정" : (isInternal ? "· 이 사이트 내장" : "· 플랫폼 기준 결제 시점 가격");
+    var priceNode = h("p", { class: "mkt-price" }, [
+      h("strong", { text: t.price_label || "가격 문의" }), " ", h("span", { class: "hint", text: priceSub })
+    ]);
+
+    var badges = [
+      h("span", { class: "tag tag-info", text: categoryLabel(t.category) }),
+      h("span", { class: "tag " + (isRecruit ? "tag-recruit" : "tag-own"), text: t.disclosure_badge }),
+      h("span", { class: "tag " + (isRecruit ? "tag-recruit" : "tag-good"), text: t.settlement_badge })
+    ];
+
+    var actions = h("div", { class: "mkt-actions" });
+    if (isRecruit) {
+      actions.appendChild(h("button", {
+        type: "button", class: "btn btn-primary", text: "입점 신청서 작성하기 →",
+        "data-action": "goto-creator", "data-tool-id": t.id
+      }));
+    } else if (isInternal) {
+      actions.appendChild(h("button", {
+        type: "button", class: "btn btn-primary", text: "계산기 열기 →",
+        "data-action": "open-internal", "data-tab": t.internal_tab || "cost", "data-tool-id": t.id
+      }));
+    } else {
+      actions.appendChild(h("a", {
+        class: "btn btn-primary",
+        href: t.url, target: "_blank", rel: "noopener noreferrer",
+        "data-action": "outbound", "data-tool-id": t.id,
+        text: (t.platform || "외부 플랫폼") + "에서 보기 ↗"
+      }));
+    }
+
+    return h("article", { class: cardCls, "data-tool-id": t.id, "data-kind": t.kind, "data-category": t.category }, [
+      h("div", { class: "mkt-card-top" }, badges),
+      h("h3", { class: "mkt-title", text: t.title }),
+      h("p", { class: "mkt-desc", text: t.short_desc }),
+      priceNode,
+      h("p", { class: "hint mkt-disclosure", text: (t.affiliate_disclosure || "") + " · 확인일 " + (t.checked_on || "-") }),
+      actions
+    ]);
+  }
+
+  function initMktDirectory() {
+    var grid = $("mkt-grid");
+    var search = $("mkt-search");
+    var sort = $("mkt-sort");
+    var pills = $("mkt-pills");
+    renderPills();
+    if (pills) {
+      pills.addEventListener("click", function (ev) {
+        var t = ev.target;
+        if (!t || !t.getAttribute) return;
+        var cat = t.getAttribute("data-cat");
+        if (!cat) return;
+        state.mktCategory = cat;
+        renderPills();
+        renderMarketplaceGrid();
+      });
+    }
+    if (search) search.addEventListener("input", function () { state.mktQuery = search.value; renderMarketplaceGrid(); });
+    if (sort) sort.addEventListener("change", function () { state.mktSort = sort.value; renderMarketplaceGrid(); });
+
+    if (grid) {
+      grid.addEventListener("click", function (ev) {
+        var btn = closestAction(ev.target, grid);
+        if (!btn) return;
+        var action = btn.getAttribute("data-action");
+        var toolId = btn.getAttribute("data-tool-id");
+        if (action === "goto-creator") {
+          var cr = $("creator-builder");
+          if (cr && cr.scrollIntoView) cr.scrollIntoView({ behavior: "smooth", block: "start" });
+          var nn = $("cr-nickname");
+          if (nn) nn.focus();
+        } else if (action === "open-internal") {
+          setTab(btn.getAttribute("data-tab") || "cost");
+          try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+        } else if (action === "outbound") {
+          if (BE && BE.logToolClick) BE.logToolClick("tool", toolId, "partner_tool");
+          renderKpiLocal();
+        }
+      });
+    }
+  }
+
+  function showFilterBox(boxId, res, passText) {
+    var box = $(boxId);
+    if (!box) return;
+    clear(box);
+    box.classList.remove("is-flagged", "is-pass");
+    if (res && res.status === "flagged") {
+      box.classList.add("is-flagged");
+      box.appendChild(h("span", { class: "badge-flag", text: "flagged · 생성 차단" }));
+      box.appendChild(h("span", { class: "flag-reason", text: "탐지 사유: " + MB.summarizeFlags(res) }));
+      var ul = h("ul", { class: "flag-list" });
+      for (var i = 0; i < res.flags.length; i++) {
+        ul.appendChild(h("li", { text: res.flags[i].label + " — " + res.flags[i].matches.join(", ") }));
+      }
+      box.appendChild(ul);
+    } else {
+      box.classList.add("is-pass");
+      box.appendChild(h("span", { class: "badge-pass", text: "pass · " + (passText || "통과") }));
+    }
+  }
+
+  function specFields() {
+    return {
+      category: $("spec-category") ? $("spec-category").value : "",
+      categoryLabel: categoryLabel($("spec-category") ? $("spec-category").value : ""),
+      budget: $("spec-budget") ? $("spec-budget").value : "",
+      deadline: $("spec-deadline") ? $("spec-deadline").value : "",
+      platform: $("spec-platform") ? $("spec-platform").value : "",
+      memo: $("spec-memo") ? $("spec-memo").value : "",
+      date: todayISO()
+    };
+  }
+
+  function renderSpec() {
+    if (!MB) return;
+    var f = specFields();
+    var v = MB.validateSpec(f);
+    var flagged = v.filter.status === "flagged";
+    var copyBtn = $("spec-copy");
+    var saveBtn = $("spec-save");
+
+    if (flagged) showFilterBox("spec-filter", v.filter);
+    else showFilterBox("spec-filter", v.filter, v.ok ? "견적 요청서 생성 가능" : (v.errors[0] || "요구사항 메모를 입력하세요"));
+
+    var out = $("spec-output");
+    if (flagged) {
+      state.lastSpecMarkdown = "";
+      if (out) {
+        out.textContent = "⛔ flagged · 생성 차단 — 리딩·종목추천·목표가·수익 보장 문구 또는 개인 연락처가 감지되어 견적 요청서를 만들 수 없습니다. 위 탐지 사유를 수정하세요.";
+        out.classList.add("is-blocked");
+      }
+    } else if (f.memo.trim().length < 2) {
+      state.lastSpecMarkdown = "";
+      if (out) {
+        out.textContent = "요구사항 메모를 입력하면 복사 가능한 견적 요청서가 여기에 생성됩니다. (외부 서버 전송 없음)";
+        out.classList.remove("is-blocked");
+      }
+    } else {
+      var md = MB.buildSpecMarkdown(f);
+      state.lastSpecMarkdown = md;
+      if (out) { out.textContent = md; out.classList.remove("is-blocked"); }
+    }
+
+    if (copyBtn) copyBtn.disabled = !v.ok;
+    if (saveBtn) saveBtn.disabled = !v.ok;
+  }
+
+  function renderSavedSpecs() {
+    var wrap = $("spec-saved-list");
+    var count = $("spec-saved-count");
+    if (!wrap) return;
+    clear(wrap);
+    var arr = state.savedSpecs || [];
+    if (count) count.textContent = "(" + arr.length + "건 · 이 브라우저에만 저장)";
+    if (!arr.length) {
+      wrap.appendChild(h("p", { class: "hint", text: "아직 임시 저장한 의뢰가 없습니다. 요청서를 만든 뒤 ‘의뢰 목록에 임시 저장’을 누르면 여기에 쌓입니다. 실제 전송은 되지 않습니다." }));
+      return;
+    }
+    for (var i = 0; i < arr.length; i++) {
+      (function (s) {
+        wrap.appendChild(h("div", { class: "saved-spec-item" }, [
+          h("span", { class: "saved-meta", text: "[" + (s.created_at || "-") + "] " + (s.categoryLabel || s.category) + " · " + s.budget + " · " + s.deadline + " · " + s.platform }),
+          h("button", {
+            type: "button", class: "btn btn-small", text: "복사",
+            onclick: function () {
+              copyText(s.markdown || "", function (ok) {
+                setMsg("spec-msg", ok ? "임시 저장한 요청서를 복사했습니다." : "복사에 실패했습니다.");
+              });
+            }
+          }),
+          h("button", {
+            type: "button", class: "btn btn-small btn-danger", text: "삭제",
+            onclick: function () {
+              state.savedSpecs = state.savedSpecs.filter(function (x) { return x.id !== s.id; });
+              saveSpecs();
+              renderSavedSpecs();
+              setMsg("spec-msg", "임시 저장한 의뢰 1건을 삭제했습니다.");
+            }
+          })
+        ]));
+      })(arr[i]);
+    }
+  }
+
+  function initSpecBuilder() {
+    var ids = ["spec-category", "spec-budget", "spec-deadline", "spec-platform", "spec-memo"];
+    for (var i = 0; i < ids.length; i++) {
+      var el = $(ids[i]);
+      if (!el) continue;
+      el.addEventListener("input", renderSpec);
+      el.addEventListener("change", renderSpec);
+    }
+    var copyBtn = $("spec-copy");
+    if (copyBtn) copyBtn.addEventListener("click", function () {
+      var f = specFields();
+      var v = MB.validateSpec(f);
+      if (!v.ok) { renderSpec(); setMsg("spec-msg", v.errors[0] || "요청서를 생성할 수 없습니다."); return; }
+      copyText(state.lastSpecMarkdown, function (ok) {
+        setMsg("spec-msg", ok ? "견적 요청서 마크다운을 클립보드에 복사했습니다. 외부 플랫폼 의뢰 시 붙여넣어 사용하세요." : "복사에 실패했습니다. 브라우저 권한을 확인하세요.");
+      });
+    });
+    var saveBtn = $("spec-save");
+    if (saveBtn) saveBtn.addEventListener("click", function () {
+      var f = specFields();
+      var v = MB.validateSpec(f);
+      if (!v.ok) { renderSpec(); setMsg("spec-msg", v.errors[0] || "임시 저장할 수 없습니다."); return; }
+      state.savedSpecs.push({
+        id: uid(), created_at: f.date,
+        category: f.category, categoryLabel: f.categoryLabel,
+        budget: f.budget, deadline: f.deadline, platform: f.platform,
+        memo: f.memo.trim(), markdown: MB.buildSpecMarkdown(f)
+      });
+      saveSpecs();
+      if (BE && BE.recordMatchingRequest) BE.recordMatchingRequest();
+      renderSavedSpecs();
+      renderKpiLocal();
+      setMsg("spec-msg", "의뢰 목록에 임시 저장했습니다. (localStorage · 서버 전송 없음)");
+    });
+    state.savedSpecs = loadSpecs();
+    renderSavedSpecs();
+    renderSpec();
+  }
+
+  function creatorFields() {
+    return {
+      nickname: $("cr-nickname") ? $("cr-nickname").value : "",
+      category: $("cr-category") ? $("cr-category").value : "",
+      categoryLabel: categoryLabel($("cr-category") ? $("cr-category").value : ""),
+      platform: $("cr-platform") ? $("cr-platform").value : "",
+      portfolioUrl: $("cr-portfolio") ? $("cr-portfolio").value : "",
+      settleAck: $("cr-settle") ? $("cr-settle").checked : false,
+      bio: $("cr-bio") ? $("cr-bio").value : "",
+      date: todayISO()
+    };
+  }
+
+  function renderCreator() {
+    if (!MB) return;
+    var f = creatorFields();
+    var v = MB.validateCreator(f);
+    var bioLen = (f.bio || "").trim().length;
+    showFilterBox("cr-filter", v.filter, bioLen >= 5 ? "소개글 금칙어 없음" : "금칙어 없음 (소개글 5자 이상 입력)");
+
+    var urlBox = $("cr-url-status");
+    if (urlBox) {
+      clear(urlBox);
+      urlBox.classList.remove("is-flagged", "is-pass");
+      var rawUrl = (f.portfolioUrl || "").trim();
+      if (!rawUrl) {
+        urlBox.appendChild(h("span", { class: "hint", text: "https:// 로 시작하는 포트폴리오 URL만 허용합니다. (단축링크·오픈채팅·텔레그램 불가)" }));
+      } else if (v.url.ok) {
+        urlBox.classList.add("is-pass");
+        urlBox.appendChild(h("span", { class: "badge-pass", text: "pass · " + v.url.reason }));
+      } else {
+        urlBox.classList.add("is-flagged");
+        urlBox.appendChild(h("span", { class: "badge-flag", text: "flagged · URL 차단" }));
+        urlBox.appendChild(h("span", { class: "flag-reason", text: v.url.reason }));
+      }
+    }
+
+    var out = $("cr-output");
+    var copyBtn = $("cr-copy");
+    if (v.ok) {
+      var md = MB.buildCreatorApplicationMarkdown(f);
+      state.lastCreatorMarkdown = md;
+      if (out) { out.textContent = md; out.classList.remove("is-blocked"); }
+    } else {
+      state.lastCreatorMarkdown = "";
+      if (out) {
+        out.textContent = v.filter.status === "flagged"
+          ? "⛔ flagged · 생성 차단 — 리딩·종목추천·목표가·수익 보장 문구 또는 개인 연락처가 감지되어 입점 신청서를 만들 수 없습니다."
+          : "모든 항목을 정확히 입력하면 복사 가능한 입점 신청서가 여기에 생성됩니다.\n" + v.errors.map(function (e) { return "· " + e; }).join("\n");
+        out.classList.toggle("is-blocked", v.filter.status === "flagged" || v.url.code === "blocked" || v.url.code === "scheme");
+      }
+    }
+    if (copyBtn) copyBtn.disabled = !v.ok;
+  }
+
+  function initCreatorBuilder() {
+    var ids = ["cr-nickname", "cr-category", "cr-platform", "cr-portfolio", "cr-settle", "cr-bio"];
+    for (var i = 0; i < ids.length; i++) {
+      var el = $(ids[i]);
+      if (!el) continue;
+      el.addEventListener("input", renderCreator);
+      el.addEventListener("change", renderCreator);
+    }
+    var copyBtn = $("cr-copy");
+    if (copyBtn) copyBtn.addEventListener("click", function () {
+      var f = creatorFields();
+      var v = MB.validateCreator(f);
+      if (!v.ok) { renderCreator(); setMsg("cr-msg", v.errors[0] || "입점 신청서를 생성할 수 없습니다."); return; }
+      copyText(state.lastCreatorMarkdown, function (ok) {
+        setMsg("cr-msg", ok ? "입점 신청서 마크다운을 클립보드에 복사했습니다. 실제 입점 승인은 수동 검수 후 반영됩니다." : "복사에 실패했습니다. 브라우저 권한을 확인하세요.");
+      });
+    });
+    renderCreator();
+  }
+
+  function initBackendStatus() {
+    var el = $("backend-status");
+    if (!el || !BE) return;
+    var st = BE.status();
+    el.textContent = st.label;
+    el.classList.toggle("is-live", !!st.live);
+  }
+
+  function renderKpiLocal() {
+    var el = $("kpi-local-text");
+    if (!el || !BE) return;
+    var k = BE.getLocalKpi();
+    el.textContent = "도구 아웃바운드 클릭 " + k.tool_outbound_clicks + "회 · 견적 요청 저장 " + k.matching_requests + "건 — 이 브라우저에만 저장되며 서버로 전송되지 않습니다.";
+  }
+
+  function initKpiLocal() {
+    renderKpiLocal();
+    var btn = $("kpi-csv");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var csv = BE ? BE.kpiCsv(todayISO()) : "";
+      var ok = false;
+      try {
+        var blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "kpi_local_" + todayISO() + ".csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ } }, 1000);
+        ok = true;
+      } catch (e) { ok = false; }
+      setMsg("kpi-csv-msg", ok
+        ? "KPI 클릭 통계 CSV를 내려받기 시작했습니다. (kpi_tracker_mna.csv와 같은 17개 컬럼 · 로컬 익명 카운터)"
+        : "CSV 다운로드에 실패했습니다. 브라우저 다운로드 권한을 확인하세요.");
+    });
+  }
+
+  function initMatching() {
+    if (!marketplace) {
+      var grid = $("mkt-grid");
+      if (grid) grid.appendChild(h("p", { class: "hint", text: "도구 디렉토리 데이터를 불러오지 못했습니다. data/marketplace_tools.js 파일을 확인하세요." }));
+      return;
+    }
+    initBackendStatus();
+    initMktDirectory();
+    initSpecBuilder();
+    initCreatorBuilder();
+    initKpiLocal();
+    renderMarketplaceGrid();
+  }
+
+  /* =========================================================
    * 결제 채널 손익분기 계산 (접이식 섹션)
    * ========================================================= */
   function renderPayCalc() {
@@ -997,14 +1467,16 @@
   /* =========================================================
    * 초기화
    * ========================================================= */
-  function init(dataObj) {
+  function init(dataObj, marketObj) {
     data = dataObj;
+    marketplace = marketObj || window.MARKETPLACE_DATA || null;
     loadSettings();
     initTabs();
     initCalculator();
     initCompare();
     initTax();
     initReview();
+    initMatching();
     initPayCalc();
     renderCalculator();
     renderCompare();
@@ -1021,15 +1493,20 @@
   }
 
   function start() {
-    // JSON(정본)을 우선 시도하고, file:// 처럼 fetch가 막힌 환경에서는 data/brokers_2026_12.js 로더의 내장 데이터를 사용한다.
+    // JSON(정본)을 우선 시도하고, file:// 처럼 fetch가 막힌 환경에서는 내장 데이터 래퍼를 사용한다.
     var useEmbedded = function () {
-      if (window.BROKERS_DATA) init(window.BROKERS_DATA);
+      if (window.BROKERS_DATA) init(window.BROKERS_DATA, window.MARKETPLACE_DATA || null);
       else showLoadError();
     };
     if (typeof window.fetch === "function" && /^https?:/.test(location.protocol)) {
       window.fetch("data/brokers_2026_12.json", { cache: "no-store" })
         .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
-        .then(init)
+        .then(function (brokerData) {
+          return window.fetch("data/marketplace_tools.json", { cache: "no-store" })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; })
+            .then(function (mktData) { init(brokerData, mktData || window.MARKETPLACE_DATA || null); });
+        })
         .catch(useEmbedded);
     } else {
       useEmbedded();

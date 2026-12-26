@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>주식 수수료 비교 계산기 2026 — 국내·미국주식 실부담·환전 우대·양도세·매매 복기</title>
-<meta name="description" content="2026년 12월 기준 국내·미국주식 증권사 7곳의 수수료·유관기관제비용·환전 스프레드·SEC Fee를 합친 실질 총비용을 계산하고, 미국주식 양도소득세(250만 원 공제, 22%)와 매매 원칙 복기 체크리스트, 2027년 1월 규제 변경 포인트를 정리합니다. 특정 증권사 가입 권유·계좌개설 제휴 링크 없음.">
+<meta name="description" content="2026년 12월 기준 국내·미국주식 증권사 7곳의 수수료·유관기관제비용·환전 스프레드·SEC Fee를 합친 실질 총비용을 계산하고, 미국주식 양도소득세(250만 원 공제, 22%)와 매매 원칙 복기 체크리스트, 2027년 1월 규제 변경 포인트, 비리딩 도구 제작·매칭 디렉토리를 정리합니다. 특정 증권사 가입 권유·계좌개설 제휴 링크 없음.">
 <meta name="keywords" content="주식 수수료 비교, 증권사 수수료 계산기, 미국주식 환전 우대, 유관기관제비용, SEC Fee, 해외주식 양도소득세, 250만원 공제, 매매 복기">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
@@ -45,7 +45,10 @@
         "증권사 7곳 객관 비교표 (공식 홈페이지 링크만)",
         "미국주식 양도소득세 간편 계산기 (250만 원 기본공제, 지방소득세 포함 22%)",
         "매매 원칙 복기 체크리스트 (브라우저 저장, 마크다운 복사)",
-        "2027년 1월 해외주식 이벤트 규제 체크포인트"
+        "2027년 1월 해외주식 이벤트 규제 체크포인트",
+        "비리딩 도구 제작·매칭 디렉토리 (운영자 검증 상품·입점 모집 슬롯 구분)",
+        "맞춤 도구 견적 요청서 빌더·제작자 입점 신청서 빌더 (리딩 필터 실시간 차단)",
+        "법적 고지·신뢰센터 (legal.html)"
       ],
       "dateModified": "2026-12-26"
     },
@@ -111,6 +114,7 @@
       <button class="tab" role="tab" id="tab-btn-tax" aria-controls="panel-tax" aria-selected="false" tabindex="-1" data-tab="tax">3. 양도소득세 계산기</button>
       <button class="tab" role="tab" id="tab-btn-review" aria-controls="panel-review" aria-selected="false" tabindex="-1" data-tab="review">4. 매매 원칙 복기</button>
       <button class="tab" role="tab" id="tab-btn-2027" aria-controls="panel-2027" aria-selected="false" tabindex="-1" data-tab="2027">5. 2027년 1월 체크포인트</button>
+      <button class="tab" role="tab" id="tab-btn-matching" aria-controls="panel-matching" aria-selected="false" tabindex="-1" data-tab="matching">6. 도구 제작·매칭</button>
     </div>
   </nav>
 </header>
@@ -526,6 +530,187 @@
     </div>
   </section>
 
+  <!-- ===================== 6. 도구 제작·매칭 (비리딩 도구 디렉토리) ===================== -->
+  <section class="panel-view" id="panel-matching" role="tabpanel" aria-labelledby="tab-btn-matching" tabindex="0" hidden>
+    <div class="section-head">
+      <h2>도구 제작·매칭 <span class="tag tag-info">비리딩 도구 디렉토리</span></h2>
+      <p class="lede">매매일지·노션 템플릿·엑셀 대시보드·웹훅 알림·세무/비용 계산 등 <strong>비리딩 생산성 도구</strong>의 제작·매칭 디렉토리입니다. 이 사이트는 결제·정산을 직접 받지 않으며, 모든 거래는 <strong>외부 정식 플랫폼(Fiverr·Gumroad·크몽·Whop)에서 제작자와 직접</strong> 진행합니다. 개인 계좌 송금을 요구하지 않습니다.</p>
+    </div>
+
+    <div class="notice notice-info" role="note">
+      <strong>비리딩·비금융 도구만 등록·중개합니다.</strong> 종목 추천·매매 시점·목표가·수익 보장 문구가 들어간 의뢰·입점 신청은 <code>filter_leading.js</code> 필터가 실시간으로 차단(flagged)합니다. 증권사 계좌개설 제휴·추천 링크는 0건이며, 입점 모집 중 슬롯은 실제 제작자가 확정되지 않은 공고(허구 업체·후기·별점 없음)입니다.
+    </div>
+
+    <!-- 6-1. 디렉토리 검색·필터·정렬 -->
+    <div class="mkt-toolbar">
+      <div class="search-field">
+        <label for="mkt-search" class="sr-only">도구 검색</label>
+        <input id="mkt-search" type="search" placeholder="도구·플랫폼·키워드 검색 (예: 노션, 웹훅, 양도세)" autocomplete="off">
+      </div>
+      <div class="sort-field">
+        <label for="mkt-sort">정렬</label>
+        <select id="mkt-sort">
+          <option value="recommended">기본 (운영자 검증 우선)</option>
+          <option value="free">무료 우선</option>
+          <option value="price_asc">가격 낮은순</option>
+        </select>
+      </div>
+      <p class="backend-badge" id="backend-status" role="status" aria-live="polite">로컬 모드 (서버 미연결 · $0)</p>
+    </div>
+
+    <div class="mkt-pills" id="mkt-pills" role="group" aria-label="카테고리 필터"></div>
+    <p class="hint" id="mkt-count" role="status" aria-live="polite"></p>
+    <div class="mkt-grid" id="mkt-grid"></div>
+
+    <!-- 6-2. 맞춤 도구 견적 요청서 빌더 -->
+    <div class="card builder-card" id="spec-builder" role="group" aria-labelledby="spec-title">
+      <div class="card-head">
+        <h3 id="spec-title">📋 맞춤 도구 견적 요청서 빌더</h3>
+        <p class="hint">요건을 고르면 아래에 복사 가능한 마크다운 요청서가 자동 생성됩니다. 서버 전송 없이 이 브라우저에서만 만들어지며, 리딩·종목추천·목표가·수익 보장 문구나 개인 연락처가 들어오면 <strong>생성이 차단(flagged)</strong>됩니다.</p>
+      </div>
+      <div class="builder-grid">
+        <div class="field">
+          <label for="spec-category">필요 카테고리</label>
+          <select id="spec-category">
+            <option value="notion_journal">노션·매매일지</option>
+            <option value="sheets_excel">엑셀·구글시트</option>
+            <option value="automation_alert">알림·웹훅·자동화</option>
+            <option value="tax_calc">세무·비용 계산</option>
+            <option value="consulting">워크플로우 컨설팅</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="spec-budget">예산 범위</label>
+          <select id="spec-budget">
+            <option value="5만 원 미만">5만 원 미만</option>
+            <option value="5~15만">5~15만</option>
+            <option value="15~30만">15~30만</option>
+            <option value="30만+">30만+</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="spec-deadline">희망 납기</label>
+          <select id="spec-deadline">
+            <option value="3일">3일</option>
+            <option value="1주">1주</option>
+            <option value="2주">2주</option>
+            <option value="협의">협의</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="spec-platform">선호 결제 플랫폼 <span class="hint">개인 계좌 직접 송금 금지</span></label>
+          <select id="spec-platform">
+            <option value="크몽">크몽</option>
+            <option value="Fiverr">Fiverr</option>
+            <option value="Gumroad">Gumroad</option>
+            <option value="협의 (개인 계좌 직접 송금 금지)">협의 (개인 계좌 직접 송금 금지)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="spec-memo">요구사항 메모 · 리딩·금칙어 자동 검사</label>
+        <textarea id="spec-memo" rows="4" maxlength="600" placeholder="예: 노션 매매일지에 진입 근거·손절 원칙 체크리스트, 감정 점수, 계획 손익비 자동 집계"></textarea>
+        <div class="filter-status" id="spec-filter" role="status" aria-live="polite"></div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-primary" id="spec-copy">요청서 복사</button>
+        <button type="button" class="btn" id="spec-save">의뢰 목록에 임시 저장 (localStorage)</button>
+        <a class="btn" id="spec-go-fiverr" href="https://www.fiverr.com/" target="_blank" rel="noopener noreferrer">Fiverr로 의뢰하러 가기 ↗</a>
+        <a class="btn" id="spec-go-kmong" href="https://www.kmong.com/" target="_blank" rel="noopener noreferrer">크몽으로 의뢰하러 가기 ↗</a>
+      </div>
+      <p class="hint">크몽 상품 링크는 현재 <strong>승인 대기 중</strong>이라 크몽 홈페이지로 연결됩니다. 승인 후 직접 링크로 교체됩니다. · 외부 메신저로 옮겨 개인 계좌 송금을 요구하면 거절하세요.</p>
+      <p class="hint" id="spec-msg" role="status" aria-live="polite"></p>
+
+      <div class="builder-output-card">
+        <div class="card-head"><h4>생성된 견적 요청서 (Markdown)</h4></div>
+        <pre class="builder-output" id="spec-output" tabindex="0" aria-label="생성된 견적 요청서 마크다운"></pre>
+      </div>
+
+      <div class="saved-specs" id="spec-saved">
+        <div class="card-head"><h4>임시 저장한 의뢰 목록 <span class="hint" id="spec-saved-count"></span></h4></div>
+        <div id="spec-saved-list"></div>
+      </div>
+    </div>
+
+    <!-- 6-3. 중개 안전 Q&A -->
+    <div class="card" id="matching-qa">
+      <div class="card-head"><h3>자주 묻는 중개 안전 Q&amp;A</h3></div>
+      <div class="qa-list">
+        <details class="fold qa-item">
+          <summary>왜 개인 계좌 대신 플랫폼 결제인가요? <span class="chev" aria-hidden="true">▾</span></summary>
+          <p class="body-text">전자금융거래법(법률 제21205호, 2026-12-17 시행)은 제3자 간 용역 대금의 수취·정산 대행(미등록 PG)을 엄격히 규제합니다. 이 사이트는 제작자 대금을 대신 받거나 에스크로를 대행하지 않으며, Fiverr·크몽·Whop·Gumroad 같은 외부 플랫폼에서 구매자와 제작자가 직접 결제·정산합니다. 플랫폼 결제는 분쟁·환불 절차도 남습니다.</p>
+        </details>
+        <details class="fold qa-item">
+          <summary>리딩·매매봇 수익 보장 문구가 왜 차단되나요? <span class="chev" aria-hidden="true">▾</span></summary>
+          <p class="body-text">종목 추천·매매 시점 지시(유사투자자문)와 수익 보장 문구는 비리딩 원칙에 어긋납니다. 도구는 매매일지, 원칙 복기, 기록 자동화처럼 판단을 돕는 비리딩 생산성 도구로 한정하며, <code>filter_leading.js</code> 8개 규칙이 요청서·입점 신청 단계에서 실시간 차단(flagged)합니다.</p>
+        </details>
+        <details class="fold qa-item">
+          <summary>제작자는 어떻게 입점하나요? <span class="chev" aria-hidden="true">▾</span></summary>
+          <p class="body-text">아래 <strong>제작자 입점 신청서 빌더</strong>로 활동 닉네임·전문 분야·외부 결제 플랫폼·포트폴리오 URL(https://만)·소개글을 작성해 복사한 뒤 운영자에게 전달하면 됩니다. Phase 2 Supabase 연동 전까지는 로컬 생성·복사 방식이며, 실제 입점 승인은 수동 검수(비리딩·비금융 도구 확인, https 포트폴리오 확인) 후 반영됩니다. 정산은 제작자가 외부 플랫폼에서 직접 처리합니다.</p>
+        </details>
+      </div>
+    </div>
+
+    <!-- 6-4. 제작자 입점 신청서 빌더 -->
+    <div class="card builder-card" id="creator-builder" role="group" aria-labelledby="creator-title">
+      <div class="card-head">
+        <h3 id="creator-title">🧑‍💻 제작자 입점 신청서 빌더</h3>
+        <p class="hint">비리딩·비금융 도구를 만드는 외부 제작자 입점 신청입니다. 결제·정산은 제작자가 외부 플랫폼에서 직접 처리하며, 이 사이트는 소개·디렉토리 노출만 합니다.</p>
+      </div>
+      <div class="builder-grid">
+        <div class="field">
+          <label for="cr-nickname">활동 닉네임 <span class="hint">실명 금지</span></label>
+          <input id="cr-nickname" type="text" maxlength="24" autocomplete="off" placeholder="예: sheet_maker_01">
+          <span class="hint">실명·전화번호·이메일·계좌번호는 적지 마세요.</span>
+        </div>
+        <div class="field">
+          <label for="cr-category">전문 분야</label>
+          <select id="cr-category">
+            <option value="notion_journal">노션·매매일지</option>
+            <option value="sheets_excel">엑셀·구글시트</option>
+            <option value="automation_alert">알림·웹훅·자동화</option>
+            <option value="tax_calc">세무·비용 계산</option>
+            <option value="consulting">워크플로우 컨설팅</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cr-platform">주력 외부 결제 플랫폼</label>
+          <select id="cr-platform">
+            <option value="크몽">크몽</option>
+            <option value="Fiverr">Fiverr</option>
+            <option value="Whop">Whop</option>
+            <option value="Gumroad">Gumroad</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cr-portfolio">포트폴리오 URL <span class="hint">https://만 허용</span></label>
+          <input id="cr-portfolio" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="https://...">
+          <div class="filter-status" id="cr-url-status" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+      <label class="check" for="cr-settle">
+        <input type="checkbox" id="cr-settle">
+        <span>본인 정산은 외부 플랫폼(크몽·Fiverr·Whop·Gumroad)에서 직접 처리함을 이해했습니다. 이 사이트에 대금을 맡기거나 개인 계좌로 정산을 요청하지 않습니다.</span>
+      </label>
+      <div class="field">
+        <label for="cr-bio">소개글 · 리딩·금칙어 자동 검사</label>
+        <textarea id="cr-bio" rows="4" maxlength="500" placeholder="예: 노션 매매일지 템플릿 제작. 진입 근거·손절 원칙 체크리스트를 자동 집계하며 종목 추천은 다루지 않습니다."></textarea>
+        <div class="filter-status" id="cr-filter" role="status" aria-live="polite"></div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-primary" id="cr-copy">입점 신청서 복사</button>
+      </div>
+      <p class="hint" id="cr-msg" role="status" aria-live="polite"></p>
+      <div class="notice notice-warn">
+        <strong>안내:</strong> Phase 2 정식 DB 연동(Supabase) 전까지는 로컬 생성/복사 방식으로 동작하며, 실제 입점 승인은 수동 검수 후 반영됩니다. 이 신청서는 서버로 전송되지 않습니다.
+      </div>
+      <div class="builder-output-card">
+        <div class="card-head"><h4>생성된 입점 신청서 (Markdown)</h4></div>
+        <pre class="builder-output" id="cr-output" tabindex="0" aria-label="생성된 입점 신청서 마크다운"></pre>
+      </div>
+    </div>
+  </section>
+
   <!-- ===================== 운영 참고: 결제 수수료·손익분기 (접이식) ===================== -->
   <section class="pay-fold" aria-labelledby="pay-fold-title">
     <details class="fold-card" id="payment-fold">
@@ -608,6 +793,15 @@
           <p class="hint" id="pay-calc-note"></p>
         </div>
 
+        <div class="kpi-local" id="kpi-local">
+          <h4>로컬 KPI 클릭 카운터 (익명 · localStorage)</h4>
+          <p class="hint" id="kpi-local-text">도구 아웃바운드 클릭 0회 · 견적 요청 저장 0건 — 이 브라우저에만 저장되며 서버로 전송되지 않습니다.</p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-small" id="kpi-csv">KPI 클릭 통계 CSV 다운로드</button>
+          </div>
+          <p class="hint" id="kpi-csv-msg" role="status" aria-live="polite"></p>
+        </div>
+
         <div class="notice notice-warn">
           <strong>전자금융거래법(2026-12-17 시행) 주의.</strong> 자체 PG·에스크로는 <b>본인 상품 직판</b>에만 사용합니다. 다른 제작자의 용역 대금을 우리 계좌·PG로 받아 대신 정산하거나 에스크로를 대행하면 미등록 PG 영업에 해당할 수 있어, 외부 플랫폼 결제 또는 전문 지급대행 서비스를 이용해야 합니다. 이 표는 운영 참고 자료이며 투자·세무·법률 자문이 아닙니다.
         </div>
@@ -632,6 +826,7 @@
   <div class="wrap">
     <p><strong>주식비용 비교허브</strong> — 국내·미국주식 거래비용 비교, 해외주식 양도소득세 간편 계산, 매매 원칙 복기, 2027년 1월 규제 체크포인트.</p>
     <p class="hint">이 페이지는 정보 제공 목적이며 투자 권유·세무 자문·법률 자문이 아닙니다. 투자 판단과 책임은 투자자 본인에게 있습니다. 특정 증권사와 제휴 관계가 없으며 계좌개설 소개 링크를 받지 않습니다. 외부 서버·추적 도구를 사용하지 않으며, 복기 기록은 사용자의 브라우저에만 저장됩니다.</p>
+    <p class="footer-links"><a href="legal.html"><strong>법적 고지·신뢰센터</strong></a> — 서비스 면책, 금융소비자보호법 제22조, 전자금융거래법(법률 제21205호), 비리딩 콘텐츠 차단 기준, 개인정보처리방침, 비금융 제휴 고지 원칙.</p>
     <p class="hint">수수료·환전 우대·이벤트 조건은 증권사 사정에 따라 수시로 변경됩니다. 거래 전 각 증권사 공식 앱·홈페이지에서 최신 조건을 확인하세요.</p>
   </div>
 </footer>
@@ -641,8 +836,12 @@
 </noscript>
 
 <script src="data/brokers_2026_12.js"></script>
+<script src="data/marketplace_tools.js"></script>
+<script src="config.js"></script>
 <script src="calc.js"></script>
 <script src="filter_leading.js"></script>
+<script src="matching_builder.js"></script>
+<script src="supabase_client.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
