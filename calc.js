@@ -378,6 +378,180 @@
     return { baselineFee: base.fee, results: out };
   }
 
+  /* ---------- 복리·적립식 계산기 (가정치 기반 순수 수학 시뮬레이션) ----------
+   * · 입력한 수익률은 가정치일 뿐이며 실제 투자 성과를 약속하지 않는다.
+   * · 월 복리: 매월 말 적립 + 매월 이자 재투자 (월이율 = 연이율 ÷ 12)
+   * · 연 복리: 연말에 연이율로 이자 계산 + 그 해 적립금(월 적립금 × 12) 합산
+   * · 실질가치 = 평가금 ÷ (1 + 물가상승률)^연차 (명목 → 현재가치 환산)
+   * · 양도세 간이 차감 = max(0, 최종 평가익 − 250만 원) × 22% (참고 추정치)
+   */
+  var COMPOUND_DEFAULTS = {
+    initial: 10000000,
+    monthly: 500000,
+    annualRatePct: 7.0,
+    years: 10,
+    compounding: "monthly",
+    reflectInflation: true,
+    inflationPct: 2.5,
+    applyTax: false,
+    deductionKRW: 2500000,
+    taxRatePct: 22,
+  };
+
+  function compoundGrowth(params) {
+    var p = params || {};
+    var initial = clamp(num(p.initial, COMPOUND_DEFAULTS.initial), 0, 1e15);
+    var monthly = clamp(num(p.monthly, COMPOUND_DEFAULTS.monthly), 0, 1e15);
+    var ratePct = clamp(num(p.annualRatePct, COMPOUND_DEFAULTS.annualRatePct), 0, 30);
+    var years = Math.round(clamp(num(p.years, COMPOUND_DEFAULTS.years), 1, 40));
+    var mode = p.compounding === "annual" ? "annual" : "monthly";
+    var inflationPct = clamp(num(p.inflationPct, COMPOUND_DEFAULTS.inflationPct), 0, 20);
+    var reflectInflation = p.reflectInflation !== false;
+    var applyTax = p.applyTax === true;
+    var deductionKRW = Math.max(0, num(p.deductionKRW, COMPOUND_DEFAULTS.deductionKRW));
+    var taxRatePct = clamp(num(p.taxRatePct, COMPOUND_DEFAULTS.taxRatePct), 0, 100);
+
+    var r = ratePct / 100;
+    var rM = r / 12;
+    var infl = inflationPct / 100;
+    var months = years * 12;
+
+    var balance = initial;
+    var principal = initial;
+    var rows = [];
+    var crossingYear = null;
+
+    function pushRow(year, yearInterest) {
+      var profit = balance - principal;
+      var real = reflectInflation ? balance / Math.pow(1 + infl, year) : balance;
+      rows.push({
+        year: year,
+        principal: principal,
+        yearInterest: yearInterest,
+        profit: profit,
+        balance: balance,
+        realValue: real,
+        profitSharePct: balance > 0 ? (profit / balance) * 100 : 0,
+      });
+      if (crossingYear === null && principal > 0 && profit >= principal) crossingYear = year;
+    }
+
+    if (mode === "monthly") {
+      var yearInterest = 0;
+      for (var m = 1; m <= months; m++) {
+        var interest = balance * rM;
+        balance += interest + monthly;
+        principal += monthly;
+        yearInterest += interest;
+        if (m % 12 === 0) {
+          pushRow(m / 12, yearInterest);
+          yearInterest = 0;
+        }
+      }
+    } else {
+      for (var y = 1; y <= years; y++) {
+        var yi = balance * r;
+        balance += yi + monthly * 12;
+        principal += monthly * 12;
+        pushRow(y, yi);
+      }
+    }
+
+    var totalPrincipal = principal;
+    var finalBalance = balance;
+    var totalProfit = finalBalance - totalPrincipal;
+    var multiple = totalPrincipal > 0 ? finalBalance / totalPrincipal : 0;
+    var profitPct = totalPrincipal > 0 ? (totalProfit / totalPrincipal) * 100 : 0;
+
+    var deductionUsed = Math.min(Math.max(0, totalProfit), deductionKRW);
+    var taxable = Math.max(0, totalProfit - deductionKRW);
+    var tax = applyTax ? taxable * (taxRatePct / 100) : 0;
+    var afterTaxBalance = finalBalance - tax;
+    var afterTaxProfit = afterTaxBalance - totalPrincipal;
+
+    var inflationFactor = Math.pow(1 + infl, years);
+    var nominalForReal = applyTax ? afterTaxBalance : finalBalance;
+    var realValue = reflectInflation ? nominalForReal / inflationFactor : nominalForReal;
+    var realProfit = realValue - totalPrincipal;
+    var realDropPct = reflectInflation && nominalForReal > 0 ? (1 - 1 / inflationFactor) * 100 : 0;
+
+    return {
+      initial: initial,
+      monthly: monthly,
+      annualRatePct: ratePct,
+      years: years,
+      months: months,
+      compounding: mode,
+      reflectInflation: reflectInflation,
+      inflationPct: inflationPct,
+      inflationFactor: inflationFactor,
+      applyTax: applyTax,
+      deductionKRW: deductionKRW,
+      taxRatePct: taxRatePct,
+      totalPrincipal: totalPrincipal,
+      totalContributions: totalPrincipal - initial,
+      finalBalance: finalBalance,
+      totalProfit: totalProfit,
+      multiple: multiple,
+      profitPct: profitPct,
+      deductionUsed: deductionUsed,
+      taxable: taxable,
+      tax: tax,
+      afterTaxBalance: afterTaxBalance,
+      afterTaxProfit: afterTaxProfit,
+      realValue: realValue,
+      realProfit: realProfit,
+      realDropPct: realDropPct,
+      rule72Years: ratePct > 0 ? 72 / ratePct : null,
+      crossingYear: crossingYear,
+      firstYearInterest: rows.length ? rows[0].yearInterest : 0,
+      lastYearInterest: rows.length ? rows[rows.length - 1].yearInterest : 0,
+      rows: rows,
+    };
+  }
+
+  function compoundToMarkdown(res) {
+    if (!res || !res.rows) return "";
+    var r = res;
+    var L = [];
+    L.push("# 복리·적립식 시뮬레이션 결과");
+    L.push("");
+    L.push("> 입력한 수익률은 단순 가정치이며 실제 투자 수익을 보장하지 않습니다. 투자 판단과 책임은 본인에게 있습니다.");
+    L.push("");
+    L.push("## 입력 가정");
+    L.push("- 초기 투자금: " + formatKRW(r.initial));
+    L.push("- 월 적립금: " + formatKRW(r.monthly) + " (매월 말 적립)");
+    L.push("- 예상 연 수익률: " + r.annualRatePct.toFixed(1) + "% (가정치)");
+    L.push("- 투자 기간: " + r.years + "년 (" + r.months + "개월)");
+    L.push("- 복리 주기: " + (r.compounding === "monthly" ? "월 복리" : "연 복리"));
+    L.push("- 물가상승률: " + (r.reflectInflation ? "연 " + r.inflationPct.toFixed(1) + "% 반영" : "미반영"));
+    L.push("- 양도세 간이 차감: " + (r.applyTax ? "적용 (최종 평가익 − " + formatKRW(r.deductionKRW) + " 공제 × " + r.taxRatePct.toFixed(0) + "%, 참고 추정치)" : "미적용"));
+    L.push("");
+    L.push("## 요약");
+    L.push("| 항목 | 금액 | 비고 |");
+    L.push("|---|---:|---|");
+    L.push("| 최종 평가금액 | " + formatKRW(r.applyTax ? r.afterTaxBalance : r.finalBalance) + " | " + (r.applyTax ? "세전 " + formatKRW(r.finalBalance) + " − 양도세 " + formatKRW(r.tax) : (r.compounding === "monthly" ? "월 복리" : "연 복리")) + " |");
+    L.push("| 총 납입 원금 | " + formatKRW(r.totalPrincipal) + " | 초기 " + formatKRW(r.initial) + " + 월 " + formatKRW(r.monthly) + " × " + r.months + "개월 |");
+    L.push("| 누적 복리 수익 | " + formatKRW(r.totalProfit) + " | ×" + r.multiple.toFixed(2) + " 배 · 수익률 " + r.profitPct.toFixed(1) + "%" + (r.applyTax ? " · 세후 수익 " + formatKRW(r.afterTaxProfit) : "") + " |");
+    L.push("| " + (r.reflectInflation ? "물가 반영 실질가치" : "실질가치(물가 미반영)") + " | " + formatKRW(r.realValue) + " | " + (r.reflectInflation ? "연 물가 " + r.inflationPct.toFixed(1) + "% 가정 · 명목 대비 −" + r.realDropPct.toFixed(1) + "%" : "명목 평가금과 동일") + " |");
+    L.push("");
+    L.push("## 핵심 마일스톤");
+    L.push("- 72법칙 원금 2배 소요 기간: " + (r.rule72Years !== null ? "약 " + r.rule72Years.toFixed(1) + "년 (72 ÷ " + r.annualRatePct.toFixed(1) + "%)" : "수익률 0%"));
+    L.push("- 복리 수익이 원금을 추월하는 해: " + (r.crossingYear !== null ? r.crossingYear + "년차" : r.years + "년 기간 내 미도달"));
+    L.push("- " + r.years + "년차 한 해 복리 수익: " + formatKRW(r.lastYearInterest));
+    L.push("");
+    L.push("## 연도별 상세 (세전 기준)");
+    L.push("| 연차 | 누적 원금 | 연 수익(이자) | 총 평가금 | 실질가치 | 수익 비중 |");
+    L.push("|---:|---:|---:|---:|---:|---:|");
+    for (var i = 0; i < r.rows.length; i++) {
+      var row = r.rows[i];
+      L.push("| " + row.year + "년차 | " + formatKRW(row.principal) + " | " + formatKRW(row.yearInterest) + " | " + formatKRW(row.balance) + " | " + formatKRW(row.realValue) + " | " + row.profitSharePct.toFixed(1) + "% |");
+    }
+    L.push("");
+    L.push("※ 단순 가정치 기반 시뮬레이션이며 투자·세무 자문이 아닙니다.");
+    return L.join("\n");
+  }
+
   /* ---------- 숫자 서식 ---------- */
   function thousands(intStr) {
     return String(intStr).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -421,6 +595,9 @@
     netReceipt: netReceipt,
     breakEvenVolume: breakEvenVolume,
     paymentComparison: paymentComparison,
+    COMPOUND_DEFAULTS: COMPOUND_DEFAULTS,
+    compoundGrowth: compoundGrowth,
+    compoundToMarkdown: compoundToMarkdown,
     formatKRW: formatKRW,
     formatUSD: formatUSD,
     formatPct: formatPct,

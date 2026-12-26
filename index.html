@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>주식 수수료 비교 계산기 2026 — 국내·미국주식 실부담·환전 우대·양도세·매매 복기</title>
-<meta name="description" content="2026년 12월 기준 국내·미국주식 증권사 7곳의 수수료·유관기관제비용·환전 스프레드·SEC Fee를 합친 실질 총비용을 계산하고, 미국주식 양도소득세(250만 원 공제, 22%)와 매매 원칙 복기 체크리스트, 2027년 1월 규제 변경 포인트, 비리딩 도구 제작·매칭 디렉토리를 정리합니다. 특정 증권사 가입 권유·계좌개설 제휴 링크 없음.">
-<meta name="keywords" content="주식 수수료 비교, 증권사 수수료 계산기, 미국주식 환전 우대, 유관기관제비용, SEC Fee, 해외주식 양도소득세, 250만원 공제, 매매 복기">
+<title>주식 수수료 비교 계산기 2026 — 국내·미국주식 실부담·환전 우대·양도세·복리 계산기·매매 복기</title>
+<meta name="description" content="2026년 12월 기준 국내·미국주식 증권사 7곳의 수수료·유관기관제비용·환전 스프레드·SEC Fee를 합친 실질 총비용을 계산하고, 미국주식 양도소득세(250만 원 공제, 22%), 복리·적립식 계산기(월·연 복리, 물가 반영 실질가치, 72법칙), 매매 원칙 복기 체크리스트, 2027년 1월 규제 변경 포인트, 비리딩 도구 제작·매칭 디렉토리를 정리합니다. 특정 증권사 가입 권유·계좌개설 제휴 링크 없음.">
+<meta name="keywords" content="주식 수수료 비교, 증권사 수수료 계산기, 미국주식 환전 우대, 유관기관제비용, SEC Fee, 해외주식 양도소득세, 250만원 공제, 매매 복기, 복리 계산기, 적립식 복리 계산기, 72법칙, 물가상승률 실질가치">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -44,6 +44,7 @@
         "국내·미국주식 실질 총비용 계산기 (1회 왕복·월간·연간, 항목별 분해)",
         "증권사 7곳 객관 비교표 (공식 홈페이지 링크만)",
         "미국주식 양도소득세 간편 계산기 (250만 원 기본공제, 지방소득세 포함 22%)",
+        "복리·적립식 계산기 (월·연 복리, 물가상승률 반영 실질가치, 양도세 간이 차감, 연도별 성장 막대 차트)",
         "매매 원칙 복기 체크리스트 (브라우저 저장, 마크다운 복사)",
         "2027년 1월 해외주식 이벤트 규제 체크포인트",
         "비리딩 도구 제작·매칭 디렉토리 (운영자 검증 상품·입점 모집 슬롯 구분)",
@@ -108,13 +109,14 @@
     <p class="asof" id="asof-pill">2026-12-26 확인 기준</p>
   </div>
   <nav class="tabs-nav" aria-label="주요 메뉴">
-    <div class="wrap tabs" role="tablist" aria-label="계산기·비교표·세금·복기·2027 체크포인트">
+    <div class="wrap tabs" role="tablist" aria-label="계산기·비교표·세금·복기·2027 체크포인트·복리 계산기">
       <button class="tab is-active" role="tab" id="tab-btn-cost" aria-controls="panel-cost" aria-selected="true" data-tab="cost">1. 실질 총비용 계산기</button>
       <button class="tab" role="tab" id="tab-btn-compare" aria-controls="panel-compare" aria-selected="false" tabindex="-1" data-tab="compare">2. 증권사 7곳 비교표</button>
       <button class="tab" role="tab" id="tab-btn-tax" aria-controls="panel-tax" aria-selected="false" tabindex="-1" data-tab="tax">3. 양도소득세 계산기</button>
       <button class="tab" role="tab" id="tab-btn-review" aria-controls="panel-review" aria-selected="false" tabindex="-1" data-tab="review">4. 매매 원칙 복기</button>
       <button class="tab" role="tab" id="tab-btn-2027" aria-controls="panel-2027" aria-selected="false" tabindex="-1" data-tab="2027">5. 2027년 1월 체크포인트</button>
       <button class="tab" role="tab" id="tab-btn-matching" aria-controls="panel-matching" aria-selected="false" tabindex="-1" data-tab="matching">6. 도구 제작·매칭</button>
+      <button class="tab" role="tab" id="tab-btn-compound" aria-controls="panel-compound" aria-selected="false" tabindex="-1" data-tab="compound">7. 복리 계산기</button>
     </div>
   </nav>
 </header>
@@ -711,6 +713,160 @@
     </div>
   </section>
 
+  <!-- ===================== 7. 복리·적립식 계산기 ===================== -->
+  <section class="panel-view" id="panel-compound" role="tabpanel" aria-labelledby="tab-btn-compound" tabindex="0" hidden>
+    <div class="section-head">
+      <h2>복리·적립식 계산기 <span class="tag tag-info">가정치 시뮬레이션</span></h2>
+      <p class="lede">초기 투자금과 매월 적립금을 <strong>복리</strong>로 굴렸을 때의 <strong>연도별 원금·복리 수익</strong>을 계산합니다. 월 복리·연 복리 전환, 물가상승률을 반영한 <strong>실질가치(현재가치 환산)</strong>, 해외주식 양도세 간이 차감까지 한 화면에서 확인하세요.</p>
+    </div>
+
+    <div class="notice notice-info" role="note" id="cp-disclaimer">
+      <strong>단순 가정치 시뮬레이션입니다.</strong> 입력한 수익률은 단순 가정치이며 실제 투자 수익을 보장하지 않습니다. 투자 판단과 책임은 본인에게 있습니다.
+    </div>
+
+    <div class="compound-layout">
+      <form class="card compound-form" id="compound-form" novalidate aria-label="복리·적립식 계산 입력">
+        <div class="field">
+          <label for="cp-initial">초기 투자금 (원)</label>
+          <input id="cp-initial" name="initial" type="text" inputmode="numeric" value="10,000,000" autocomplete="off">
+          <div class="chips" aria-label="초기 투자금 빠른 선택">
+            <button type="button" class="chip" data-initial="1000000">100만</button>
+            <button type="button" class="chip" data-initial="5000000">500만</button>
+            <button type="button" class="chip" data-initial="10000000">1,000만</button>
+            <button type="button" class="chip" data-initial="50000000">5,000만</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="cp-monthly">월 적립금 (원)</label>
+          <input id="cp-monthly" name="monthly" type="text" inputmode="numeric" value="500,000" autocomplete="off">
+          <div class="chips" aria-label="월 적립금 빠른 선택">
+            <button type="button" class="chip" data-monthly="0">0</button>
+            <button type="button" class="chip" data-monthly="300000">30만</button>
+            <button type="button" class="chip" data-monthly="500000">50만</button>
+            <button type="button" class="chip" data-monthly="1000000">100만</button>
+          </div>
+          <span class="hint">매월 말에 적립한다고 가정합니다. 0원이면 거치식으로 계산합니다.</span>
+        </div>
+
+        <div class="field">
+          <label for="cp-rate">예상 연 수익률 (%) <span class="tag tag-warn">가정치 · 실수익 보장하지 않음</span></label>
+          <input id="cp-rate" name="rate" type="number" min="0" max="30" step="0.1" value="7" inputmode="decimal">
+          <div class="chips" aria-label="연 수익률 빠른 선택">
+            <button type="button" class="chip" data-rate="4">4%</button>
+            <button type="button" class="chip" data-rate="7">7%</button>
+            <button type="button" class="chip" data-rate="10">10%</button>
+            <button type="button" class="chip" data-rate="15">15%</button>
+          </div>
+          <span class="hint">0 ~ 30% 범위. 입력한 수익률은 단순 가정치이며 실제 수익률이 아닙니다.</span>
+        </div>
+
+        <div class="field">
+          <label for="cp-years">투자 기간 (년)</label>
+          <input id="cp-years" name="years" type="number" min="1" max="40" step="1" value="10" inputmode="numeric">
+          <div class="chips" aria-label="투자 기간 빠른 선택">
+            <button type="button" class="chip" data-years="5">5년</button>
+            <button type="button" class="chip" data-years="10">10년</button>
+            <button type="button" class="chip" data-years="20">20년</button>
+            <button type="button" class="chip" data-years="30">30년</button>
+          </div>
+          <span class="hint">1 ~ 40년 범위.</span>
+        </div>
+
+        <div class="field-group">
+          <span class="label" id="lbl-compounding">복리 주기</span>
+          <div class="seg seg-wide" role="group" aria-labelledby="lbl-compounding">
+            <button type="button" class="seg-btn is-active" data-compounding="monthly" aria-pressed="true">월 복리</button>
+            <button type="button" class="seg-btn" data-compounding="annual" aria-pressed="false">연 복리</button>
+          </div>
+          <span class="hint">월 복리 = 매월 이자를 재투자(월이율 = 연이율 ÷ 12) · 연 복리 = 1년 단위로 이자를 계산하고 그 해 적립금(월 적립금 × 12)을 합산</span>
+        </div>
+
+        <div class="field">
+          <label class="check" for="cp-infl-toggle">
+            <input type="checkbox" id="cp-infl-toggle" checked>
+            <span>물가상승률 반영 <span class="hint">(실질가치 = 현재가치 환산)</span></span>
+          </label>
+          <div class="cp-inline">
+            <label class="hint" for="cp-infl">연 물가상승률 (%)</label>
+            <input id="cp-infl" type="number" min="0" max="10" step="0.1" value="2.5" inputmode="decimal">
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="check" for="cp-tax-toggle">
+            <input type="checkbox" id="cp-tax-toggle">
+            <span>해외주식 양도세 간이 차감 <span class="hint">(최종 평가익 − 250만 원 공제) × 22% · 참고 추정치 · 세무 자문 아님</span></span>
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-small" id="cp-reset">초기값으로 되돌리기</button>
+        </div>
+        <p class="hint">입력값은 이 브라우저(<code>localStorage</code>)에만 저장되며 서버로 전송되지 않습니다.</p>
+      </form>
+
+      <div class="compound-results" aria-live="polite">
+        <div class="summary-grid" id="cp-summary"></div>
+
+        <div class="card chart-card">
+          <div class="card-head">
+            <h3>연도별 원금 · 복리 수익 성장</h3>
+            <p class="hint" id="cp-chart-sub"></p>
+          </div>
+          <ul class="legend" id="cp-legend" aria-hidden="true">
+            <li class="legend-item"><span class="legend-dot cp-dot-principal"></span>누적 원금</li>
+            <li class="legend-item"><span class="legend-dot cp-dot-profit"></span>누적 복리 수익</li>
+            <li class="legend-item cp-legend-real"><span class="legend-dot cp-dot-real"></span>실질가치 (물가 반영)</li>
+          </ul>
+          <div class="cp-chart" id="cp-chart" role="img" aria-label="연도별 누적 원금과 복리 수익을 쌓은 막대 차트"></div>
+        </div>
+
+        <div class="summary-grid" id="cp-milestones"></div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>연도별 상세</h3>
+            <p class="hint">연차별 누적 원금 · 연 수익(이자) · 총 평가금 · 실질가치 · 수익 비중을 표로 확인합니다.</p>
+            <div class="card-actions"><button type="button" class="btn btn-small" id="cp-copy">결과 복사</button></div>
+          </div>
+          <p class="hint" id="cp-copy-msg" role="status"></p>
+          <details class="fold cp-table-fold" id="cp-table-fold">
+            <summary>
+              <span id="cp-table-summary">연도별 상세 표</span>
+              <span class="chev" aria-hidden="true">▾</span>
+            </summary>
+            <div class="table-scroll" id="cp-table-wrap"></div>
+          </details>
+          <p class="hint" id="cp-table-note"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>복리 계산에 쓰인 공식</h3>
+        <ul class="tight">
+          <li><b>월 복리 적립식:</b> 평가금 = 초기금 × (1 + 월이율)<sup>개월</sup> + 월 적립금 × [((1 + 월이율)<sup>개월</sup> − 1) ÷ 월이율]. 월이율 = 연 수익률 ÷ 12, 적립금은 매월 말 납입.</li>
+          <li><b>연 복리 적립식:</b> 매년 말 평가금 = (연초 평가금 × (1 + 연 수익률)) + 그 해 적립금(월 적립금 × 12).</li>
+          <li><b>실질가치:</b> 평가금 ÷ (1 + 물가상승률)<sup>연차</sup> — 미래의 원화를 현재 구매력으로 환산한 값입니다.</li>
+          <li><b>72법칙:</b> 원금이 2배가 되는 데 걸리는 대략적인 기간 = 72 ÷ 연 수익률(%). 고정 원금·복리 가정의 어림값입니다.</li>
+          <li><b>양도세 간이 차감:</b> max(0, 최종 평가익 − 250만 원) × 22%(국세 20% + 지방소득세 2%). 마지막 해에 한 번 실현·해외주식 가정의 참고 추정치입니다.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>이 계산기가 가정하지 않는 것</h3>
+        <ul class="tight">
+          <li>세금 이외의 비용(환전 스프레드, 매매 수수료, 운용 보수)은 차감하지 않았습니다.</li>
+          <li>수익률은 <b>매년 일정</b>하다고 가정합니다. 실제 수익률은 해마다 달라지고, 손실이 나는 해에는 복리 효과가 줄어듭니다.</li>
+          <li>양도세는 <b>마지막 해에 한 번 실현</b>해 정산했다고 가정합니다. 실제로는 매도한 해마다 신고·납부하며, 손익통산·이월공제 여부도 달라질 수 있습니다.</li>
+          <li>물가상승률도 매년 일정하다고 가정합니다. 실질가치는 명목 금액과 다른 구매력을 보여 주는 참고값입니다.</li>
+          <li>이 계산기는 정보 제공용이며 투자 권유·세무 자문이 아닙니다. 투자 판단과 책임은 본인에게 있습니다.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <!-- ===================== 운영 참고: 결제 수수료·손익분기 (접이식) ===================== -->
   <section class="pay-fold" aria-labelledby="pay-fold-title">
     <details class="fold-card" id="payment-fold">
@@ -827,6 +983,7 @@
     <p><strong>주식비용 비교허브</strong> — 국내·미국주식 거래비용 비교, 해외주식 양도소득세 간편 계산, 매매 원칙 복기, 2027년 1월 규제 체크포인트.</p>
     <p class="hint">이 페이지는 정보 제공 목적이며 투자 권유·세무 자문·법률 자문이 아닙니다. 투자 판단과 책임은 투자자 본인에게 있습니다. 특정 증권사와 제휴 관계가 없으며 계좌개설 소개 링크를 받지 않습니다. 외부 서버·추적 도구를 사용하지 않으며, 복기 기록은 사용자의 브라우저에만 저장됩니다.</p>
     <p class="footer-links"><a href="legal.html"><strong>법적 고지·신뢰센터</strong></a> — 서비스 면책, 금융소비자보호법 제22조, 전자금융거래법(법률 제21205호), 비리딩 콘텐츠 차단 기준, 개인정보처리방침, 비금융 제휴 고지 원칙.</p>
+    <p class="footer-links"><strong>가이드 모음</strong> — <a href="guides/2027-overseas-stock-event-ban.html">2027년 1월 해외주식 현금·경품 이벤트 금지 총정리</a> · <a href="guides/fx-95-percent-discount-trap.html">환전 95% 우대의 함정</a> · <a href="guides/us-stock-capital-gains-tax-250.html">해외주식 양도소득세 250만 원 공제 가이드</a></p>
     <p class="hint">수수료·환전 우대·이벤트 조건은 증권사 사정에 따라 수시로 변경됩니다. 거래 전 각 증권사 공식 앱·홈페이지에서 최신 조건을 확인하세요.</p>
   </div>
 </footer>

@@ -10,7 +10,12 @@
   var STORAGE_SETTINGS = "stock_compare_hub_settings_v1";
   var STORAGE_REVIEW = "stock_compare_hub_review_v1";
   var STORAGE_SPECS = "stock_compare_hub_specs_v1";
+  var STORAGE_COMPOUND = "stock_compare_hub_compound_v1";
   var FX_DEFAULT = 1450;
+  var COMPOUND_DEFAULTS = {
+    initial: 10000000, monthly: 500000, ratePct: 7.0, years: 10,
+    compounding: "monthly", reflectInflation: true, inflationPct: 2.5, applyTax: false
+  };
 
   var data = null;
   var marketplace = null;
@@ -37,7 +42,16 @@
     mktSort: "recommended",
     savedSpecs: [],
     lastSpecMarkdown: "",
-    lastCreatorMarkdown: ""
+    lastCreatorMarkdown: "",
+    // 7. 복리·적립식 계산기
+    compound: {
+      initial: COMPOUND_DEFAULTS.initial, monthly: COMPOUND_DEFAULTS.monthly, ratePct: COMPOUND_DEFAULTS.ratePct,
+      years: COMPOUND_DEFAULTS.years, compounding: COMPOUND_DEFAULTS.compounding,
+      reflectInflation: COMPOUND_DEFAULTS.reflectInflation, inflationPct: COMPOUND_DEFAULTS.inflationPct,
+      applyTax: COMPOUND_DEFAULTS.applyTax
+    },
+    compoundFoldYears: null,
+    lastCompoundMarkdown: ""
   };
 
   /* ---------------- helpers ---------------- */
@@ -168,9 +182,29 @@
   function saveSpecs() {
     safeSet(STORAGE_SPECS, JSON.stringify(state.savedSpecs));
   }
+  function loadCompound() {
+    var raw = safeGet(STORAGE_COMPOUND);
+    if (!raw) return;
+    try {
+      var s = JSON.parse(raw);
+      var c = state.compound;
+      if (!s || typeof s !== "object") return;
+      if (isFinite(s.initial) && s.initial >= 0) c.initial = Math.min(s.initial, 1e15);
+      if (isFinite(s.monthly) && s.monthly >= 0) c.monthly = Math.min(s.monthly, 1e15);
+      if (isFinite(s.ratePct)) c.ratePct = Math.max(0, Math.min(30, s.ratePct));
+      if (isFinite(s.years)) c.years = Math.round(Math.max(1, Math.min(40, s.years)));
+      if (s.compounding === "monthly" || s.compounding === "annual") c.compounding = s.compounding;
+      if (typeof s.reflectInflation === "boolean") c.reflectInflation = s.reflectInflation;
+      if (isFinite(s.inflationPct)) c.inflationPct = Math.max(0, Math.min(10, s.inflationPct));
+      if (typeof s.applyTax === "boolean") c.applyTax = s.applyTax;
+    } catch (e) { /* ignore */ }
+  }
+  function saveCompound() {
+    safeSet(STORAGE_COMPOUND, JSON.stringify(state.compound));
+  }
 
   /* ---------------- tabs ---------------- */
-  var TAB_IDS = ["cost", "compare", "tax", "review", "2027", "matching"];
+  var TAB_IDS = ["cost", "compare", "tax", "review", "2027", "matching", "compound"];
   function setTab(tab) {
     if (TAB_IDS.indexOf(tab) === -1) tab = "cost";
     state.tab = tab;
@@ -943,6 +977,298 @@
   }
 
   /* =========================================================
+   * 7. 복리·적립식 계산기
+   * ========================================================= */
+  function setText(id, text) {
+    var el = $(id);
+    if (el) el.textContent = text;
+  }
+
+  function syncCompoundChips() {
+    var c = state.compound;
+    var groups = [
+      ["#compound-form .chip[data-initial]", "initial", c.initial],
+      ["#compound-form .chip[data-monthly]", "monthly", c.monthly],
+      ["#compound-form .chip[data-rate]", "rate", c.ratePct],
+      ["#compound-form .chip[data-years]", "years", c.years]
+    ];
+    for (var g = 0; g < groups.length; g++) {
+      var chips = document.querySelectorAll(groups[g][0]);
+      for (var i = 0; i < chips.length; i++) {
+        var on = Number(chips[i].dataset[groups[g][1]]) === Number(groups[g][2]);
+        chips[i].classList.toggle("is-active", on);
+        chips[i].setAttribute("aria-pressed", on ? "true" : "false");
+      }
+    }
+  }
+
+  function renderCompound() {
+    var s = state.compound;
+    var r = C.compoundGrowth({
+      initial: s.initial, monthly: s.monthly, annualRatePct: s.ratePct, years: s.years,
+      compounding: s.compounding, reflectInflation: s.reflectInflation,
+      inflationPct: s.inflationPct, applyTax: s.applyTax
+    });
+    state.lastCompoundMarkdown = C.compoundToMarkdown(r);
+
+    syncCompoundChips();
+    syncSeg("[data-compounding]", "compounding", s.compounding);
+
+    // ----- KPI 4장 -----
+    var summary = $("cp-summary");
+    clear(summary);
+    var modeText = r.compounding === "monthly" ? "월 복리" : "연 복리";
+    var shownFinal = r.applyTax ? r.afterTaxBalance : r.finalBalance;
+    var realSub = "연 물가 " + r.inflationPct.toFixed(1) + "% 가정 · 명목 대비 −" + r.realDropPct.toFixed(1) + "%" + (r.applyTax ? " · 세후 기준" : "");
+    var cards = [
+      {
+        label: r.applyTax ? "최종 평가금액 (세후 추정)" : "최종 평가금액",
+        value: won(shownFinal),
+        sub: r.applyTax ? ("세전 " + won(r.finalBalance) + " − 양도세 " + won(r.tax)) : (modeText + " · " + r.years + "년 (" + r.months + "개월)")
+      },
+      {
+        label: "총 납입 원금",
+        value: won(r.totalPrincipal),
+        sub: "초기 " + won(r.initial) + " + 월 " + won(r.monthly) + " × " + r.months + "개월"
+      },
+      {
+        label: "누적 복리 수익",
+        value: won(r.totalProfit),
+        sub: "×" + r.multiple.toFixed(2) + " 배 · 수익률 +" + r.profitPct.toFixed(1) + "%" + (r.applyTax ? " · 세후 " + won(r.afterTaxProfit) : "")
+      },
+      r.reflectInflation
+        ? { label: "물가 반영 실질가치", value: won(r.realValue), sub: realSub }
+        : (r.applyTax
+          ? { label: "양도세 차감 후 추정치", value: won(r.afterTaxBalance), sub: "세전 " + won(r.finalBalance) + " − 양도세 " + won(r.tax) + " · 물가 반영 꺼짐" }
+          : { label: "실질가치 (물가 미반영)", value: won(r.finalBalance), sub: "물가 반영이 꺼져 있어 명목 평가금과 같습니다" })
+    ];
+    for (var i = 0; i < cards.length; i++) {
+      summary.appendChild(h("div", { class: "stat-card" }, [
+        h("span", { class: "stat-label", text: cards[i].label }),
+        h("b", { class: "stat-value", text: cards[i].value }),
+        h("span", { class: "stat-sub", text: cards[i].sub })
+      ]));
+    }
+
+    // ----- 연도별 누적 막대 차트 (순수 HTML/CSS, 외부 라이브러리 0) -----
+    var rows = r.rows;
+    var maxBal = rows.length ? rows[rows.length - 1].balance : 0;
+    var scaleMax = maxBal > 0 ? maxBal : 1;
+    var chart = $("cp-chart");
+    clear(chart);
+    var bars = h("div", { class: "cp-bars" });
+    for (var j = 0; j < rows.length; j++) {
+      var row = rows[j];
+      var pPct = (row.principal / scaleMax) * 100;
+      var cH = row.profit > 0 ? Math.max((row.profit / scaleMax) * 100, 0.6) : 0;
+      var col = h("div", {
+        class: "cp-col",
+        title: row.year + "년차 · 평가금 " + won(row.balance) + " (원금 " + won(row.principal) + " + 복리 수익 " + won(row.profit) + (r.reflectInflation ? " · 실질 " + won(row.realValue) : "") + ")"
+      }, [
+        h("i", { class: "cp-seg cp-principal", style: { height: pPct.toFixed(2) + "%" } }),
+        h("i", { class: "cp-seg cp-profit", style: { height: cH.toFixed(2) + "%" } })
+      ]);
+      if (r.reflectInflation) {
+        col.appendChild(h("i", { class: "cp-real-dot", style: { bottom: ((row.realValue / scaleMax) * 100).toFixed(2) + "%" } }));
+      }
+      bars.appendChild(col);
+    }
+    chart.appendChild(bars);
+    var step = r.years <= 10 ? 1 : r.years <= 20 ? 2 : r.years <= 30 ? 5 : 10;
+    var axis = h("div", { class: "cp-axis", "aria-hidden": "true" });
+    for (var y = 1; y <= r.years; y++) {
+      var showLbl = (y === 1) || (y % step === 0) || (y === r.years);
+      axis.appendChild(h("span", { class: "cp-axis-cell", text: showLbl ? y + "년" : "" }));
+    }
+    chart.appendChild(axis);
+    setText("cp-chart-sub", maxBal > 0
+      ? "최대 " + won(maxBal) + " (" + r.years + "년차) · 아래(원금) + 위(복리 수익) 누적" + (r.reflectInflation ? " · 점 = 실질가치" : "")
+      : "초기 투자금과 적립금이 모두 0원이라 표시할 막대가 없습니다.");
+    var chartEl = $("cp-chart");
+    if (chartEl) chartEl.setAttribute("aria-label", r.years + "년 동안의 연도별 누적 원금과 복리 수익 막대 차트. " + (maxBal > 0 ? "최종 " + won(maxBal) + "." : ""));
+    var legendReal = document.querySelector("#cp-legend .cp-legend-real");
+    if (legendReal) legendReal.style.display = r.reflectInflation ? "" : "none";
+
+    // ----- 핵심 마일스톤 4장 -----
+    var ms = $("cp-milestones");
+    clear(ms);
+    var m72 = r.rule72Years !== null ? "약 " + r.rule72Years.toFixed(1) + "년" : "—";
+    var crossText, crossSub;
+    if (r.crossingYear !== null) {
+      var crow = r.rows[r.crossingYear - 1];
+      crossText = r.crossingYear + "년차";
+      crossSub = "누적 수익 " + won(crow.profit) + " ≥ 누적 원금 " + won(crow.principal);
+    } else {
+      crossText = "기간 내 미도달";
+      crossSub = "적립식은 원금이 계속 커져 추월이 늦습니다 · " + r.years + "년까지";
+    }
+    var tiles = [
+      { label: "72법칙 · 원금 2배", value: m72, sub: r.annualRatePct > 0 ? "72 ÷ " + r.annualRatePct.toFixed(1) + "% (고정 원금·복리 가정)" : "수익률 0%면 2배가 되지 않습니다" },
+      { label: "복리 수익 > 원금 시점", value: crossText, sub: crossSub },
+      { label: r.years + "년차 한 해 복리 수익", value: won(r.lastYearInterest), sub: r.firstYearInterest > 0 ? "1년차 이자 " + won(r.firstYearInterest) + " 대비 " + (r.lastYearInterest / r.firstYearInterest).toFixed(1) + "배" : "1년차 이자 0원" },
+      {
+        label: "실질 수익 (물가 반영)",
+        value: (r.realProfit < 0 ? "−" : "+") + won(Math.abs(r.realProfit)),
+        sub: r.reflectInflation ? ("실질가치 − 납입 원금" + (r.applyTax ? " (세후 기준)" : "")) : "물가 반영 꺼짐 · 명목 수익과 같음"
+      }
+    ];
+    for (var t = 0; t < tiles.length; t++) {
+      ms.appendChild(h("div", { class: "stat-card cp-mile" }, [
+        h("span", { class: "stat-label", text: tiles[t].label }),
+        h("b", { class: "stat-value cp-mile-value", text: tiles[t].value }),
+        h("span", { class: "stat-sub", text: tiles[t].sub })
+      ]));
+    }
+
+    // ----- 연도별 상세 표 -----
+    var wrap = $("cp-table-wrap");
+    clear(wrap);
+    var thead = h("thead", null, h("tr", null, [
+      h("th", { scope: "col", text: "연차" }),
+      h("th", { scope: "col", class: "num", text: "누적 원금" }),
+      h("th", { scope: "col", class: "num", text: "연 수익(이자)" }),
+      h("th", { scope: "col", class: "num", text: "총 평가금" }),
+      h("th", { scope: "col", class: "num", text: "실질가치" }),
+      h("th", { scope: "col", class: "num", text: "수익 비중" })
+    ]));
+    var tbody = h("tbody");
+    for (var k = 0; k < rows.length; k++) {
+      var tr = rows[k];
+      var cells = [
+        h("th", { scope: "row", class: "num", text: tr.year + "년차" }),
+        h("td", { class: "num", text: won(tr.principal) }),
+        h("td", { class: "num", text: won(tr.yearInterest) }),
+        h("td", { class: "num", text: won(tr.balance) }),
+        h("td", { class: "num", text: won(tr.realValue) }),
+        h("td", { class: "num", text: tr.profitSharePct.toFixed(1) + "%" })
+      ];
+      tbody.appendChild(h("tr", k === rows.length - 1 ? { class: "cp-row-final" } : null, cells));
+    }
+    wrap.appendChild(h("table", { class: "cp-table" }, [thead, tbody]));
+    setText("cp-table-summary", "연도별 상세 표 · " + r.years + "개년 (연차·누적 원금·연 수익·총 평가금·실질가치·수익 비중)");
+    var fold = $("cp-table-fold");
+    if (fold && state.compoundFoldYears !== r.years) {
+      state.compoundFoldYears = r.years;
+      fold.open = r.years <= 10;
+    }
+    var note = r.reflectInflation
+      ? "실질가치 = 평가금 ÷ (1 + " + r.inflationPct.toFixed(1) + "%)^연차. 표의 평가금·실질가치는 세전 기준"
+      : "물가 반영이 꺼져 있어 실질가치 = 명목 평가금입니다. 표는 세전 기준";
+    if (r.applyTax) note += "이며, 양도세 간이 차감(" + won(r.tax) + ")은 위 최종 평가금액에만 반영";
+    setText("cp-table-note", note + " · 수익 비중 = 누적 복리 수익 ÷ 총 평가금");
+  }
+
+  function initCompound() {
+    var form = $("compound-form");
+    if (!form) return;
+    var s = state.compound;
+    var initialEl = $("cp-initial"), monthlyEl = $("cp-monthly"), rateEl = $("cp-rate"), yearsEl = $("cp-years"), inflEl = $("cp-infl");
+    var inflToggle = $("cp-infl-toggle"), taxToggle = $("cp-tax-toggle");
+
+    function syncInputs() {
+      initialEl.value = comma(s.initial);
+      monthlyEl.value = comma(s.monthly);
+      rateEl.value = String(s.ratePct);
+      yearsEl.value = String(s.years);
+      inflEl.value = String(s.inflationPct);
+      inflEl.disabled = !s.reflectInflation;
+      inflToggle.checked = s.reflectInflation;
+      taxToggle.checked = s.applyTax;
+    }
+
+    form.addEventListener("click", function (ev) {
+      var t = ev.target;
+      if (!t || !t.dataset) return;
+      if (t.dataset.initial !== undefined) {
+        s.initial = Number(t.dataset.initial); initialEl.value = comma(s.initial);
+      } else if (t.dataset.monthly !== undefined) {
+        s.monthly = Number(t.dataset.monthly); monthlyEl.value = comma(s.monthly);
+      } else if (t.dataset.rate !== undefined) {
+        s.ratePct = Number(t.dataset.rate); rateEl.value = String(s.ratePct);
+      } else if (t.dataset.years !== undefined) {
+        s.years = Number(t.dataset.years); yearsEl.value = String(s.years);
+      } else if (t.dataset.compounding) {
+        s.compounding = t.dataset.compounding === "annual" ? "annual" : "monthly";
+      } else {
+        return;
+      }
+      saveCompound();
+      renderCompound();
+    });
+
+    initialEl.addEventListener("input", function () {
+      s.initial = Math.min(parseDigits(initialEl.value), 1e12);
+      saveCompound(); renderCompound();
+    });
+    initialEl.addEventListener("blur", function () { initialEl.value = comma(s.initial); });
+
+    monthlyEl.addEventListener("input", function () {
+      s.monthly = Math.min(parseDigits(monthlyEl.value), 1e12);
+      saveCompound(); renderCompound();
+    });
+    monthlyEl.addEventListener("blur", function () { monthlyEl.value = comma(s.monthly); });
+
+    rateEl.addEventListener("input", function () {
+      var v = parseNumber(rateEl.value);
+      if (rateEl.value === "" || !isFinite(v)) return;
+      s.ratePct = Math.max(0, Math.min(30, v));
+      saveCompound(); renderCompound();
+    });
+    rateEl.addEventListener("blur", function () { rateEl.value = String(s.ratePct); });
+
+    yearsEl.addEventListener("input", function () {
+      var v = parseNumber(yearsEl.value);
+      if (yearsEl.value === "" || !isFinite(v)) return;
+      s.years = Math.round(Math.max(1, Math.min(40, v)));
+      saveCompound(); renderCompound();
+    });
+    yearsEl.addEventListener("blur", function () { yearsEl.value = String(s.years); });
+
+    inflEl.addEventListener("input", function () {
+      var v = parseNumber(inflEl.value);
+      if (inflEl.value === "" || !isFinite(v)) return;
+      s.inflationPct = Math.max(0, Math.min(10, v));
+      saveCompound(); renderCompound();
+    });
+    inflEl.addEventListener("blur", function () { inflEl.value = String(s.inflationPct); });
+
+    inflToggle.addEventListener("change", function () {
+      s.reflectInflation = inflToggle.checked;
+      inflEl.disabled = !s.reflectInflation;
+      saveCompound(); renderCompound();
+    });
+    taxToggle.addEventListener("change", function () {
+      s.applyTax = taxToggle.checked;
+      saveCompound(); renderCompound();
+    });
+
+    var resetBtn = $("cp-reset");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", function () {
+        s.initial = COMPOUND_DEFAULTS.initial; s.monthly = COMPOUND_DEFAULTS.monthly;
+        s.ratePct = COMPOUND_DEFAULTS.ratePct; s.years = COMPOUND_DEFAULTS.years;
+        s.compounding = COMPOUND_DEFAULTS.compounding; s.reflectInflation = COMPOUND_DEFAULTS.reflectInflation;
+        s.inflationPct = COMPOUND_DEFAULTS.inflationPct; s.applyTax = COMPOUND_DEFAULTS.applyTax;
+        syncInputs();
+        saveCompound(); renderCompound();
+        setMsg("cp-copy-msg", "기본 가정치(1,000만 원 · 월 50만 원 · 연 7% · 10년 · 월 복리)로 되돌렸습니다.");
+      });
+    }
+
+    var copyBtn = $("cp-copy");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function () {
+        copyText(state.lastCompoundMarkdown, function (ok) {
+          setMsg("cp-copy-msg", ok ? "결과를 마크다운으로 클립보드에 복사했습니다." : "복사에 실패했습니다. 브라우저 클립보드 권한을 확인하세요.");
+        });
+      });
+    }
+
+    syncInputs();
+    renderCompound();
+  }
+
+  /* =========================================================
    * 6. 도구 제작·매칭 (디렉토리 + 견적 요청서 빌더 + 입점 신청서 빌더)
    * ========================================================= */
   function categoryLabel(id) {
@@ -1471,12 +1797,14 @@
     data = dataObj;
     marketplace = marketObj || window.MARKETPLACE_DATA || null;
     loadSettings();
+    loadCompound();
     initTabs();
     initCalculator();
     initCompare();
     initTax();
     initReview();
     initMatching();
+    initCompound();
     initPayCalc();
     renderCalculator();
     renderCompare();

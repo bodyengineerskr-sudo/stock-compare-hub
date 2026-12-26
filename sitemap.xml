@@ -12,4 +12,22 @@
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
+  <url>
+    <loc>https://bodyengineerskr-sudo.github.io/stock-compare-hub/guides/2027-overseas-stock-event-ban.html</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://bodyengineerskr-sudo.github.io/stock-compare-hub/guides/fx-95-percent-discount-trap.html</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://bodyengineerskr-sudo.github.io/stock-compare-hub/guides/us-stock-capital-gains-tax-250.html</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>
