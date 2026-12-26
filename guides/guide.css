@@ -1,0 +1,162 @@
+/* ==========================================================================
+   주식비용 비교허브 — guides/guide.css
+   SEO 가이드 3편 전용 스타일 (styles.css 위에 덧붙임 · 외부 폰트·CDN 0개)
+   ========================================================================== */
+
+.guide-main { display: flex; flex-direction: column; gap: 16px; padding-block: 18px 44px; }
+
+/* ---------- breadcrumb ---------- */
+.guide-crumb {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  font-size: 12.5px; color: var(--muted); line-height: 1.5;
+}
+.guide-crumb a { font-weight: 700; }
+.guide-crumb .sep { opacity: 0.55; }
+.guide-crumb [aria-current="page"] { color: var(--text); font-weight: 700; overflow-wrap: anywhere; }
+
+/* ---------- hero ---------- */
+.guide-hero { display: flex; flex-direction: column; gap: 10px; }
+.guide-kicker {
+  display: inline-flex; width: fit-content; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.02em;
+  color: var(--brand-2); background: var(--brand-soft);
+  border-radius: 999px; padding: 5px 11px; max-width: 100%;
+}
+.guide-hero h1 {
+  font-size: clamp(24px, 4.4vw, 34px); margin: 0; line-height: 1.28; letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.guide-hero .lede { font-size: 15px; line-height: 1.7; }
+.guide-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  font-size: 12.5px; color: var(--muted); font-weight: 600;
+}
+.guide-meta .meta-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--muted); display: inline-block; }
+
+/* ---------- toc ---------- */
+.guide-toc { margin-top: 2px; }
+
+/* ---------- sections ---------- */
+.guide-section { scroll-margin-top: 16px; }
+.guide-section h2 { font-size: clamp(19px, 2.8vw, 23px); margin: 0 0 10px; }
+.guide-section h3 { margin: 16px 0 6px; font-size: 15.5px; }
+.guide-section p, .guide-section li { font-size: 14px; line-height: 1.75; }
+.guide-section p + p { margin-top: 8px; }
+.guide-section .tight { font-size: 13.5px; }
+.guide-section .lede-sm { font-size: 13.5px; color: var(--muted); }
+
+/* ---------- stat cards ---------- */
+.stat-row {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px; margin: 12px 0 4px;
+}
+.stat-row > * { min-width: 0; }
+.guide-stat {
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2);
+  padding: 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0;
+}
+.guide-stat .k { font-size: 11.5px; font-weight: 800; color: var(--muted); letter-spacing: 0.01em; }
+.guide-stat .v { font-size: 19px; font-weight: 800; line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.guide-stat .s { font-size: 12px; color: var(--muted); line-height: 1.55; }
+.guide-stat.is-good { background: var(--good-soft); border-color: transparent; }
+.guide-stat.is-good .k { color: var(--good); }
+.guide-stat.is-bad { background: var(--bad-soft); border-color: transparent; }
+.guide-stat.is-bad .k { color: var(--bad); }
+.guide-stat.is-warn { background: var(--warn-soft); border-color: var(--warn-line); }
+.guide-stat.is-warn .k { color: var(--warn); }
+.guide-stat.is-info { background: var(--brand-soft); border-color: transparent; }
+.guide-stat.is-info .k { color: var(--brand-2); }
+
+/* ---------- callouts & formula ---------- */
+.callout {
+  margin-top: 12px; padding: 12px 14px; border-radius: 0 12px 12px 0;
+  border-left: 4px solid var(--brand); background: var(--brand-soft);
+  font-size: 13.5px; line-height: 1.7; color: var(--text);
+}
+.callout-warn { border-left-color: var(--warn); background: var(--warn-soft); }
+.callout-good { border-left-color: var(--good); background: var(--good-soft); }
+.callout-bad { border-left-color: var(--bad); background: var(--bad-soft); }
+.callout strong { font-weight: 800; }
+.callout p + p { margin-top: 6px; }
+
+.formula {
+  margin: 12px 0 4px; padding: 14px 14px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface-2); text-align: center;
+  font-size: clamp(15px, 2.6vw, 19px); font-weight: 800; line-height: 1.55; letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.formula .formula-sub {
+  display: block; margin-top: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); line-height: 1.55;
+}
+.formula .hl { color: var(--brand-2); }
+
+/* ---------- tables ---------- */
+.guide-table { min-width: 640px; }
+.guide-table.wide { min-width: 820px; }
+.guide-table th, .guide-table td { font-size: 13px; line-height: 1.6; }
+.guide-table tbody th[scope="row"] { font-weight: 800; }
+.guide-table tr.is-ref td, .guide-table tr.is-ref th { background: var(--warn-soft); }
+.guide-table td.num, .guide-table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.guide-table .yn { white-space: nowrap; }
+.table-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+/* ---------- CTA ---------- */
+.cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.cta-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 46px; padding: 10px 16px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
+  font-size: 13.5px; font-weight: 800; text-decoration: none; line-height: 1.4;
+  max-width: 100%; text-align: center;
+}
+.cta-btn:hover { border-color: var(--brand); }
+.cta-btn-primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.cta-btn-primary:hover { filter: brightness(1.05); }
+
+/* ---------- FAQ ---------- */
+.faq-list { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.faq-item {
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+  padding: 0 14px; scroll-margin-top: 16px;
+}
+.faq-item > summary {
+  list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; min-height: 48px; padding: 12px 0;
+  font-size: 14px; font-weight: 800; line-height: 1.5; color: var(--text);
+}
+.faq-item > summary::-webkit-details-marker { display: none; }
+.faq-item > summary .chev { flex-shrink: 0; }
+.faq-item[open] > summary { color: var(--brand-2); }
+.faq-a {
+  margin: 0 0 14px; padding-top: 10px; border-top: 1px dashed var(--line);
+  font-size: 13.5px; line-height: 1.75; color: var(--text);
+}
+
+/* ---------- sources ---------- */
+.guide-src {
+  margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.7;
+  color: var(--muted); display: flex; flex-direction: column; gap: 6px;
+}
+.guide-src a { overflow-wrap: anywhere; word-break: break-word; }
+
+/* ---------- footer guide nav ---------- */
+.guide-nav {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px; margin: 12px 0 14px;
+}
+.guide-nav a {
+  display: flex; flex-direction: column; gap: 3px; min-width: 0;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+  padding: 12px; text-decoration: none; color: var(--text);
+  font-weight: 800; font-size: 13px; line-height: 1.5;
+}
+.guide-nav a:hover { border-color: var(--brand); }
+.guide-nav a .sub { font-weight: 600; font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+@media (max-width: 560px) {
+  .guide-hero h1 { font-size: 24px; }
+  .guide-hero .lede { font-size: 14px; }
+  .guide-section p, .guide-section li { font-size: 13.5px; }
+  .guide-stat .v { font-size: 17px; }
+  .cta-btn { width: 100%; }
+}
