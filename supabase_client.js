@@ -7,6 +7,8 @@
  *     fetchPartnerOffers()     GET  /rest/v1/partner_tool_offers (비금융 툴 제휴 테이블)
  *     submitReviewPost(p)      POST /rest/v1/review_posts        (RLS: 로그인 사용자 본인 글)
  *     logToolClick(...)        POST /rest/v1/rpc/log_tool_click  (outbound_kind: official_info|partner_tool)
+ *     submitAlertSubscriber(p) POST /rest/v1/alert_subscribers   (Phase 9 · RLS anon INSERT 만 · return=minimal)
+ *     submitToolInquiry(p)     POST /rest/v1/tool_inquiries      (Phase 9 · RLS anon INSERT 만 · return=minimal)
  *
  * · 개인정보 없이 브라우저 localStorage 에 익명 KPI 카운터(tool_outbound_clicks / matching_requests)를
  *   기록하고, kpi_tracker_mna.csv 와 같은 헤더의 CSV 문자열을 만든다.
@@ -25,7 +27,7 @@
   var STORAGE_SESSION = "stock_compare_hub_session_hash_v1";
   var STORAGE_KPI = "stock_compare_hub_kpi_v1";
   var MODE_LABEL_LOCAL = "로컬 모드 (서버 미연결 · $0)";
-  var MODE_LABEL_LIVE = "서버 연결됨 (Supabase · Phase 2)";
+  var MODE_LABEL_LIVE = "서버 연결됨 · Supabase";
   var KPI_CSV_HEADER = "record_date,period_type,week_no,K1_mau,K2_retention_pct,K3_tool_ctr_pct,K4_match_close_rate_pct,K5_mrr_krw,K6_subscriber_db,calc_page_views,tool_outbound_clicks,matching_requests,deals_closed,revenue_krw,notes,data_source,entered_by";
   var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -183,10 +185,21 @@
     return Promise.resolve(p).then(function (res) {
       var st = (res && res.status) || 0;
       if (!res || res.ok === false) return { ok: false, status: st, data: null, error: "http_" + (st || "error") };
+      // Prefer: return=minimal 응답은 본문이 비어 있다(201 Created). text() 가 있으면 우선 사용해 빈 본문을 정상 처리한다.
+      if (typeof res.text === "function") {
+        return Promise.resolve(res.text()).then(
+          function (t) {
+            if (!t) return { ok: true, status: st, data: null, error: null };
+            try { return { ok: true, status: st, data: JSON.parse(t), error: null }; }
+            catch (eParse) { return { ok: true, status: st, data: null, error: null }; }
+          },
+          function () { return { ok: true, status: st, data: null, error: null }; }
+        );
+      }
       if (typeof res.json === "function") {
         return Promise.resolve(res.json()).then(
           function (d) { return { ok: true, status: st, data: d, error: null }; },
-          function () { return { ok: false, status: st, data: null, error: "json_error" }; }
+          function () { return { ok: true, status: st, data: null, error: null }; }
         );
       }
       return { ok: true, status: st, data: null, error: null };
@@ -277,6 +290,37 @@
     });
   }
 
+  /**
+   * Phase 9 공개 리드 INSERT 공통 처리 (alert_subscribers · tool_inquiries).
+   * RLS: anon INSERT 만 허용. Prefer: return=minimal → 201 Created(빈 본문), 중복 이메일 unique 충돌 → 409.
+   * @returns Promise<{mode, ok, stored, status, code:'ok'|'duplicate'|'network'|'error'|'local', error, message?}>
+   */
+  function postPublicLead(table, payload) {
+    if (!isLive()) {
+      return Promise.resolve({
+        mode: "local", ok: true, stored: false, status: 0, code: "local", error: null,
+        message: "로컬 모드에서는 서버로 전송하지 않습니다."
+      });
+    }
+    return httpJson("POST", "/rest/v1/" + table, payload || {}, { "Prefer": "return=minimal" })
+      .then(function (r) {
+        if (r.ok) return { mode: "live", ok: true, stored: true, status: r.status, code: "ok", error: null };
+        if (r.status === 409) return { mode: "live", ok: false, stored: false, status: 409, code: "duplicate", error: "http_409" };
+        if (r.status === 0) return { mode: "live", ok: false, stored: false, status: 0, code: "network", error: r.error || "network_error" };
+        return { mode: "live", ok: false, stored: false, status: r.status, code: "error", error: r.error || ("http_" + r.status) };
+      });
+  }
+
+  /** ① 무료 알림·요율표 이메일 구독 (public.alert_subscribers) */
+  function submitAlertSubscriber(payload) {
+    return postPublicLead("alert_subscribers", payload);
+  }
+
+  /** ②③ 비리딩 도구 견적·협업 문의 (public.tool_inquiries) */
+  function submitToolInquiry(payload) {
+    return postPublicLead("tool_inquiries", payload);
+  }
+
   /** 견적 요청서 저장 시 호출 — 로컬 KPI 의 matching_requests +1 */
   function recordMatchingRequest() {
     var kpi = getLocalKpi();
@@ -296,6 +340,8 @@
     fetchPublicProviders: fetchPublicProviders,
     fetchPartnerOffers: fetchPartnerOffers,
     submitReviewPost: submitReviewPost,
+    submitAlertSubscriber: submitAlertSubscriber,
+    submitToolInquiry: submitToolInquiry,
     logToolClick: logToolClick,
     recordMatchingRequest: recordMatchingRequest,
     getLocalKpi: getLocalKpi,

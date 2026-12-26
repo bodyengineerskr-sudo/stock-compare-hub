@@ -310,7 +310,9 @@
   function scrollToPanel(tab, instant) { scrollToEl($("panel-" + tab), instant); }
   function setTab(tab, opts) {
     if (TAB_IDS.indexOf(tab) === -1) tab = "cost";
+    var prevTab = state.tab;
     state.tab = tab;
+    if ((!opts || opts.track !== false) && prevTab !== tab) trackEvent("select_tab", { tab_id: tab });
     var buttons = document.querySelectorAll(".tab");
     for (var i = 0; i < buttons.length; i++) {
       var b = buttons[i];
@@ -390,7 +392,7 @@
     if (tabsEl) tabsEl.addEventListener("scroll", updateTabsScrollHint, { passive: true });
     window.addEventListener("resize", updateTabsScrollHint);
     var initial = tabFromHash(location.hash);
-    setTab(initial || "cost");
+    setTab(initial || "cost", { track: false });
     if (initial) window.setTimeout(function () { scrollToPanel(initial, true); }, 40);
     updateTabsScrollHint();
     // 같은 페이지에서 해시만 바뀌는 이동(#compound · #avgdown · #dividend · #event · #2027)
@@ -1271,6 +1273,7 @@
     $("rv-copy").addEventListener("click", function () {
       var md = C.checklistToMarkdown(state.reviewEntries);
       copyText(md, function (ok) {
+        if (ok) trackEvent("share_click", { action: "copy_result", tab_id: "review" });
         setMsg("rv-copy-msg", ok ? "마크다운을 클립보드에 복사했습니다." : "복사에 실패했습니다. 열린 창의 문장을 직접 선택해 복사해 주세요.");
       }, this);
     });
@@ -1663,6 +1666,7 @@
     if (copyBtn) {
       copyBtn.addEventListener("click", function () {
         copyText(state.lastCompoundMarkdown, function (ok) {
+          if (ok) trackEvent("share_click", { action: "copy_result", tab_id: "compound" });
           setMsg("cp-copy-msg", ok ? "결과를 마크다운으로 클립보드에 복사했습니다." : "복사에 실패했습니다. 브라우저 클립보드 권한을 확인하세요.");
         }, this);
       });
@@ -2015,6 +2019,7 @@
     if (copyBtn) {
       copyBtn.addEventListener("click", function () {
         copyText(state.lastAvgDownMarkdown, function (ok) {
+          if (ok) trackEvent("share_click", { action: "copy_result", tab_id: "avgdown" });
           setMsg("ad-copy-msg", ok ? "결과를 마크다운으로 클립보드에 복사했습니다." : "복사에 실패했습니다. 브라우저 클립보드 권한을 확인하세요.");
         }, this);
       });
@@ -2412,6 +2417,7 @@
     if (copyBtn) {
       copyBtn.addEventListener("click", function () {
         copyText(state.lastDividendMarkdown, function (ok) {
+          if (ok) trackEvent("share_click", { action: "copy_result", tab_id: "dividend" });
           setMsg("dv-copy-msg", ok ? "결과를 마크다운으로 클립보드에 복사했습니다." : "복사에 실패했습니다. 브라우저 클립보드 권한을 확인하세요.");
         }, this);
       });
@@ -2714,6 +2720,7 @@
       var v = MB.validateSpec(f);
       if (!v.ok) { renderSpec(); setMsg("spec-msg", v.errors[0] || "요청서를 생성할 수 없습니다."); return; }
       copyText(state.lastSpecMarkdown, function (ok) {
+        if (ok) trackEvent("share_click", { action: "copy_result", tab_id: "matching" });
         setMsg("spec-msg", ok ? "견적 요청서 마크다운을 클립보드에 복사했습니다. 외부 플랫폼 의뢰 시 붙여넣어 사용하세요." : "복사에 실패했습니다. 브라우저 권한을 확인하세요.");
       }, this, $("spec-output"));
     });
@@ -3040,6 +3047,7 @@
       if (!state.lastWizDraft) { setMsg("wiz-msg", "의뢰서가 생성되지 않았습니다. 문항을 다시 선택하세요."); return; }
       copyText(state.lastWizDraft, function (ok) {
         if (ok) {
+          trackEvent("share_click", { action: "copy_result", tab_id: "matching" });
           copyBtn.textContent = "결과 복사 ✓";
           copyBtn.classList.add("is-copied");
           setMsg("wiz-msg", "의뢰서를 클립보드에 복사했습니다. 외부 플랫폼 의뢰 시 붙여넣어 사용하세요.");
@@ -3694,8 +3702,10 @@
         if (!btn) return;
         btn.addEventListener("click", function () {
           var fname = downloadShareCard(kind);
-          if (fname) setMsg(msgId, "공유 카드 PNG를 저장했습니다 · " + fname + " (1080×1080)");
-          else setMsg(msgId, "계산 결과를 불러온 뒤 다시 시도하세요.");
+          if (fname) {
+            trackEvent("share_click", { action: "share_png", tab_id: kind });
+            setMsg(msgId, "공유 카드 PNG를 저장했습니다 · " + fname + " (1080×1080)");
+          } else setMsg(msgId, "계산 결과를 불러온 뒤 다시 시도하세요.");
         });
       })(map[i][0], map[i][1], map[i][2]);
     }
@@ -4032,6 +4042,7 @@
           var msgId = btn.getAttribute("data-share-msg") || "";
           copyText(url, function (ok) {
             if (ok) {
+              trackEvent("share_click", { action: "copy_link", tab_id: tab });
               if (btn.dataset.flashTimer) { try { clearTimeout(Number(btn.dataset.flashTimer)); } catch (e0) { /* ignore */ } }
               btn.textContent = "링크 복사 ✓";
               btn.classList.add("is-copied");
@@ -4050,6 +4061,7 @@
     if (costCopy) {
       costCopy.addEventListener("click", function () {
         copyText(costResultMarkdown(), function (ok) {
+          if (ok) trackEvent("share_click", { action: "copy_result", tab_id: "cost" });
           setMsg("cost-copy-msg", ok ? "결과 요약을 마크다운으로 복사했습니다." : "복사에 실패했습니다. 브라우저 클립보드 권한을 확인하세요.");
         }, this);
       });
@@ -4058,10 +4070,320 @@
     if (taxCopy) {
       taxCopy.addEventListener("click", function () {
         copyText(taxResultMarkdown(), function (ok) {
+          if (ok) trackEvent("share_click", { action: "copy_result", tab_id: "tax" });
           setMsg("tax-copy-msg", ok ? "계산 요약을 마크다운으로 복사했습니다." : "복사에 실패했습니다. 브라우저 클립보드 권한을 확인하세요.");
         }, this);
       });
     }
+  }
+
+  /* =========================================================
+   * Phase 9 — 기본 밝은 테마(🌙/☀️ 토글) · 무료 알림 구독 · 견적 실접수 · 협업 문의 모달
+   * ========================================================= */
+  var STORAGE_THEME = "jm_theme";
+  var CONSENT_VERSION = "2026-12-27";
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  /** GA4 커스텀 이벤트 — gtag 가 있을 때만 안전 호출 (오프라인·차단 시 무해) */
+  function trackEvent(name, params) {
+    try {
+      if (typeof window.gtag === "function") window.gtag("event", name, params || {});
+    } catch (eTrack) { /* ignore */ }
+  }
+
+  function themeIsDark() {
+    return document.documentElement.getAttribute("data-theme") === "dark";
+  }
+
+  function paintThemeToggle() {
+    var b = $("theme-toggle");
+    var dark = themeIsDark();
+    if (b) {
+      b.textContent = dark ? "☀️" : "🌙";
+      b.setAttribute("aria-label", dark ? "밝은 테마로 전환" : "다크모드 전환");
+      b.setAttribute("aria-pressed", dark ? "true" : "false");
+      b.setAttribute("title", dark ? "밝은 테마로 전환" : "다크모드 전환");
+    }
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    for (var i = 0; i < metas.length; i++) metas[i].setAttribute("content", dark ? "#0c1117" : (i === 0 ? "#1b5cff" : "#ffffff"));
+  }
+
+  function initTheme() {
+    var b = $("theme-toggle");
+    if (b) {
+      b.addEventListener("click", function () {
+        var next = themeIsDark() ? "light" : "dark";
+        if (next === "dark") document.documentElement.setAttribute("data-theme", "dark");
+        else document.documentElement.removeAttribute("data-theme");
+        safeSet(STORAGE_THEME, next);
+        paintThemeToggle();
+      });
+    }
+    paintThemeToggle();
+  }
+
+  function setStatusMsg(id, text, kind) {
+    var el = $(id);
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "alert-msg" + (kind ? " is-" + kind : "");
+  }
+
+  function validLeadEmail(v) {
+    return typeof v === "string" && v.length >= 5 && v.length <= 254 && EMAIL_RE.test(v);
+  }
+
+  /** ① 무료 알림·요율표 이메일 구독 (Supabase alert_subscribers) */
+  function initAlertSignup() {
+    var form = $("alert-form");
+    if (!form) return;
+    var emailEl = $("alert-email"), consentEl = $("alert-consent"), btn = $("alert-submit");
+    if (emailEl) emailEl.addEventListener("input", function () { emailEl.classList.remove("is-invalid"); });
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var email = (emailEl && emailEl.value ? emailEl.value : "").trim().toLowerCase();
+      if (!validLeadEmail(email)) {
+        if (emailEl) { emailEl.classList.add("is-invalid"); emailEl.focus(); }
+        setStatusMsg("alert-msg", "이메일 주소를 정확히 입력해 주세요. (예: name@example.com)", "err");
+        return;
+      }
+      if (!consentEl || !consentEl.checked) {
+        setStatusMsg("alert-msg", "개인정보 수집·이용 동의에 체크해 주세요.", "err");
+        if (consentEl) consentEl.focus();
+        return;
+      }
+      var topics = [];
+      if ($("alert-topic-rates") && $("alert-topic-rates").checked) topics.push("broker_rates_2027");
+      if ($("alert-topic-tax") && $("alert-topic-tax").checked) topics.push("tax_deadline");
+      if (!topics.length) {
+        setStatusMsg("alert-msg", "관심 주제를 1개 이상 선택해 주세요.", "err");
+        return;
+      }
+      if (!BE || !BE.submitAlertSubscriber) {
+        setStatusMsg("alert-msg", "지금은 신청을 처리할 수 없어요. 잠시 후 다시 시도해 주세요.", "err");
+        return;
+      }
+      if (btn) btn.disabled = true;
+      setStatusMsg("alert-msg", "신청 중…", "");
+      BE.submitAlertSubscriber({
+        email: email,
+        topics: topics,
+        consent_privacy: true,
+        consent_version: CONSENT_VERSION,
+        source_tab: "home"
+      }).then(function (r) {
+        if (btn) btn.disabled = false;
+        if (r && r.ok && r.stored) {
+          trackEvent("alert_subscribe", { source_tab: "home" });
+          setStatusMsg("alert-msg", "신청 완료! 새 요율·마감 소식만 딱 정리해서 보내드릴게요.", "ok");
+          if (emailEl) emailEl.value = "";
+          if (consentEl) consentEl.checked = false;
+          return;
+        }
+        if (r && r.code === "duplicate") { setStatusMsg("alert-msg", "이미 신청된 이메일이에요!", "warn"); return; }
+        if (r && r.code === "local") { setStatusMsg("alert-msg", "로컬 모드에서는 신청이 서버에 저장되지 않습니다.", "warn"); return; }
+        if (r && r.code === "network") { setStatusMsg("alert-msg", "네트워크 연결을 확인한 뒤 다시 신청해 주세요.", "err"); return; }
+        setStatusMsg("alert-msg", "신청에 실패했어요. 잠시 후 다시 시도해 주세요.", "err");
+      });
+    });
+  }
+
+  function refreshFilterPreview(boxId, text, minLen) {
+    var box = $(boxId);
+    if (!box) return null;
+    var res = F ? F.check(text || "") : { status: "pass", flags: [] };
+    var len = (text || "").trim().length;
+    if (res && res.status === "flagged") {
+      showFilterBox(boxId, res);
+    } else if (len >= minLen) {
+      showFilterBox(boxId, res, "금칙어 없음 · 접수 가능");
+    } else {
+      clear(box);
+      box.classList.remove("is-flagged", "is-pass");
+    }
+    return res;
+  }
+
+  /** ② 탭 6 비리딩 도구 견적 실접수 (Supabase tool_inquiries · clean 만 POST) */
+  function initInquirySubmit() {
+    var btn = $("inquiry-submit-btn");
+    if (!btn) return;
+    var memoEl = $("spec-memo");
+    if (memoEl) {
+      memoEl.addEventListener("input", function () { refreshFilterPreview("inquiry-filter", memoEl.value, 10); });
+      memoEl.addEventListener("change", function () { refreshFilterPreview("inquiry-filter", memoEl.value, 10); });
+    }
+    btn.addEventListener("click", function () {
+      var memo = memoEl ? memoEl.value : "";
+      var summary = memo.trim();
+      var res = F ? F.check(summary) : { status: "pass", flags: [] };
+      if (res.status === "flagged") {
+        showFilterBox("inquiry-filter", res);
+        setStatusMsg("inquiry-msg", "리딩·추천·외부 채널 유도 표현이 감지되어 접수가 차단되었습니다(flagged). 탐지 사유를 수정해 주세요.", "err");
+        return;
+      }
+      var category = $("spec-category") ? $("spec-category").value : "";
+      var budget = $("spec-budget") ? $("spec-budget").value : "";
+      var contactType = $("inquiry-contact-type") ? $("inquiry-contact-type").value : "email";
+      var contactValue = ($("inquiry-contact-value") ? $("inquiry-contact-value").value : "").trim();
+      if (!category) { setMsg("inquiry-msg", "필요 카테고리를 선택해 주세요."); return; }
+      if (contactValue.length < 3 || contactValue.length > 120) {
+        setMsg("inquiry-msg", "연락처를 3~120자로 입력해 주세요. (이메일·카카오 ID·텔레그램)");
+        var cv = $("inquiry-contact-value"); if (cv) cv.focus();
+        return;
+      }
+      if (contactType === "email" && !validLeadEmail(contactValue.toLowerCase())) {
+        setMsg("inquiry-msg", "이메일 형식을 확인해 주세요. (예: name@example.com)");
+        var cv2 = $("inquiry-contact-value"); if (cv2) cv2.focus();
+        return;
+      }
+      if (summary.length < 10 || summary.length > 2000) {
+        setMsg("inquiry-msg", "요구사항 메모(요약)를 10자 이상 입력해 주세요.");
+        if (memoEl) memoEl.focus();
+        return;
+      }
+      if (res.status !== "pass") {
+        var again = refreshFilterPreview("inquiry-filter", summary, 10);
+        if (again && again.status === "flagged") return;
+      }
+      var consent = $("inquiry-consent");
+      if (!consent || !consent.checked) {
+        setMsg("inquiry-msg", "개인정보 수집·이용 동의에 체크해 주세요.");
+        if (consent) consent.focus();
+        return;
+      }
+      if (!BE || !BE.submitToolInquiry) {
+        setMsg("inquiry-msg", "지금은 접수를 처리할 수 없어요. 잠시 후 다시 시도해 주세요.");
+        return;
+      }
+      btn.disabled = true;
+      setMsg("inquiry-msg", "접수 중…");
+      BE.submitToolInquiry({
+        category: category,
+        budget_band: budget || null,
+        contact_type: contactType,
+        contact_value: contactValue,
+        summary: summary,
+        filter_status: "clean",
+        consent_privacy: true,
+        consent_version: CONSENT_VERSION,
+        source_tab: "matching"
+      }).then(function (r) {
+        btn.disabled = false;
+        if (r && r.ok && r.stored) {
+          trackEvent("inquiry_submit", { source_tab: "matching", category: category });
+          showFilterBox("inquiry-filter", res, "접수 완료 · clean");
+          if (BE.recordMatchingRequest) BE.recordMatchingRequest();
+          renderKpiLocal();
+          setMsg("inquiry-msg", "견적 요청이 접수되었습니다! 확인 후 남겨주신 연락처로 답변드릴게요. 결제는 크몽·Fiverr 등 외부 정식 플랫폼에서만 진행합니다.");
+          return;
+        }
+        if (r && r.code === "local") { setMsg("inquiry-msg", "로컬 모드에서는 접수가 서버에 저장되지 않습니다."); return; }
+        if (r && r.code === "network") { setMsg("inquiry-msg", "네트워크 연결을 확인한 뒤 다시 접수해 주세요."); return; }
+        setMsg("inquiry-msg", "접수에 실패했어요. 잠시 후 다시 시도해 주세요.");
+      });
+    });
+  }
+
+  /** ③ 푸터 협업·광고·제휴 문의 모달 (Supabase tool_inquiries · source_tab=partner_modal) */
+  function initPartnerModal() {
+    var modal = $("partner-inquiry-modal");
+    if (!modal) return;
+    var openBtn = $("partner-inquiry-open");
+    var form = $("partner-inquiry-form");
+    var summaryEl = $("partner-summary");
+    var emailEl = $("partner-email");
+    var consentEl = $("partner-consent");
+    var submitBtn = $("partner-submit");
+    var countEl = $("partner-count");
+    var lastFocus = null;
+
+    function open() {
+      lastFocus = document.activeElement;
+      modal.hidden = false;
+      document.body.classList.add("jm-modal-open");
+      if (summaryEl) summaryEl.focus();
+    }
+    function close() {
+      if (modal.hidden) return;
+      modal.hidden = true;
+      document.body.classList.remove("jm-modal-open");
+      if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e0) { /* ignore */ } }
+    }
+    if (openBtn) openBtn.addEventListener("click", open);
+    var closers = modal.querySelectorAll("[data-partner-close]");
+    for (var i = 0; i < closers.length; i++) closers[i].addEventListener("click", close);
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && !modal.hidden) close();
+    });
+    if (summaryEl) {
+      summaryEl.addEventListener("input", function () {
+        if (countEl) countEl.textContent = summaryEl.value.length + " / 2000자";
+        refreshFilterPreview("partner-filter", summaryEl.value, 10);
+      });
+      summaryEl.addEventListener("change", function () {
+        if (countEl) countEl.textContent = summaryEl.value.length + " / 2000자";
+        refreshFilterPreview("partner-filter", summaryEl.value, 10);
+      });
+    }
+    if (form) form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var type = $("partner-type") ? $("partner-type").value : "기타";
+      var email = (emailEl && emailEl.value ? emailEl.value : "").trim().toLowerCase();
+      var summary = (summaryEl ? summaryEl.value : "").trim();
+      if (!validLeadEmail(email) || email.length > 120) {
+        setMsg("partner-msg", "담당자 이메일을 정확히 입력해 주세요. (예: partner@company.com)");
+        if (emailEl) emailEl.focus();
+        return;
+      }
+      if (summary.length < 10 || summary.length > 2000) {
+        setMsg("partner-msg", "회사/채널명과 문의 내용을 10자 이상(최대 2000자) 입력해 주세요.");
+        if (summaryEl) summaryEl.focus();
+        return;
+      }
+      var res = F ? F.check(summary) : { status: "pass", flags: [] };
+      if (res.status === "flagged") {
+        showFilterBox("partner-filter", res);
+        setMsg("partner-msg", "리딩·추천·외부 채널 유도 표현이 감지되어 문의가 차단되었습니다(flagged). 탐지 사유를 수정해 주세요.");
+        return;
+      }
+      if (!consentEl || !consentEl.checked) {
+        setMsg("partner-msg", "개인정보 수집·이용 동의에 체크해 주세요.");
+        if (consentEl) consentEl.focus();
+        return;
+      }
+      if (!BE || !BE.submitToolInquiry) {
+        setMsg("partner-msg", "지금은 문의를 처리할 수 없어요. 아래 업무용 이메일로 보내 주세요.");
+        return;
+      }
+      if (submitBtn) submitBtn.disabled = true;
+      setMsg("partner-msg", "문의 전송 중…");
+      BE.submitToolInquiry({
+        category: "partner_" + type,
+        budget_band: null,
+        contact_type: "email",
+        contact_value: email,
+        summary: summary,
+        filter_status: "clean",
+        consent_privacy: true,
+        consent_version: CONSENT_VERSION,
+        source_tab: "partner_modal"
+      }).then(function (r) {
+        if (submitBtn) submitBtn.disabled = false;
+        if (r && r.ok && r.stored) {
+          trackEvent("inquiry_submit", { source_tab: "partner_modal", category: "partner_" + type });
+          showFilterBox("partner-filter", res, "전송 완료 · clean");
+          setMsg("partner-msg", "문의가 접수되었습니다! 확인 후 남겨주신 이메일로 답변드릴게요.");
+          if (summaryEl) summaryEl.value = "";
+          if (consentEl) consentEl.checked = false;
+          if (countEl) countEl.textContent = "0 / 2000자";
+          return;
+        }
+        if (r && r.code === "local") { setMsg("partner-msg", "로컬 모드에서는 문의가 서버에 저장되지 않습니다."); return; }
+        if (r && r.code === "network") { setMsg("partner-msg", "네트워크 연결을 확인한 뒤 다시 보내 주세요."); return; }
+        setMsg("partner-msg", "문의 전송에 실패했어요. 잠시 후 다시 시도하거나 아래 업무용 이메일로 보내 주세요.");
+      });
+    });
   }
 
   // 테스트용 읽기 전용 공개(내부 상태 오버라이드 아님): 순수 함수와 컷오프 시각
@@ -4071,6 +4393,12 @@
         topNoticeCutoffMs: TAX_DEADLINE_CUTOFF_MS,
         topNoticeVariant: topNoticeVariant,
         buildShareUrl: buildShareUrl
+      });
+      window.JMPhase9 = Object.freeze({
+        THEME_KEY: STORAGE_THEME,
+        CONSENT_VERSION: CONSENT_VERSION,
+        validLeadEmail: validLeadEmail,
+        trackEvent: trackEvent
       });
     }
   } catch (eExpose) { /* ignore */ }
@@ -4101,6 +4429,9 @@
     initShareCards();
     initShareLinks();
     initPayCalc();
+    initAlertSignup();
+    initInquirySubmit();
+    initPartnerModal();
     renderCalculator();
     renderCompare();
     renderTax();
@@ -4116,6 +4447,7 @@
   }
 
   function start() {
+    initTheme();
     // JSON(정본)을 우선 시도하고, file:// 처럼 fetch가 막힌 환경에서는 내장 데이터 래퍼를 사용한다.
     var useEmbedded = function () {
       if (window.BROKERS_DATA) init(window.BROKERS_DATA, window.MARKETPLACE_DATA || null);

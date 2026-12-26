@@ -1,9 +1,23 @@
 # 주식메이트 (jusikmate.kro.kr) — 정적 웹앱
 
-**주식메이트 (`https://jusikmate.kro.kr`)** — 국내·미국주식 증권사 7곳의 **실질 총비용 계산기**, **10초 스타일 증권사 진단(탭 2 최상단)**, **양도소득세 간편 계산기**, **3문항 자동화·도구 맞춤 매칭(탭 6 최상단)**, **복리·적립식 계산기(탭 7)**, **물타기·평단가 계산기(탭 8)**, **배당·월배당 계산기(탭 9)**, **1클릭 공유 카드 PNG(복리·물타기·배당)**, **비리딩 매매 복기 체크리스트(+리딩 자동 필터)**, **2027년 1월 체크포인트**, **비리딩 도구 제작·매칭 디렉토리(탭 6) + 법적 고지·신뢰센터(`legal.html`)** + **SEO 가이드 6편(`guides/`)**을 담은 무료 정적 웹앱입니다.
+**주식메이트 (`https://jusikmate.kro.kr`)** — 국내·미국주식 증권사 7곳의 **실질 총비용 계산기**, **10초 스타일 증권사 진단(탭 2 최상단)**, **양도소득세 간편 계산기**, **3문항 자동화·도구 맞춤 매칭(탭 6 최상단)**, **복리·적립식 계산기(탭 7)**, **물타기·평단가 계산기(탭 8)**, **배당·월배당 계산기(탭 9)**, **1클릭 공유 카드 PNG(복리·물타기·배당)**, **결과 공유 링크(탭 1·3·7·8·9)**, **비리딩 매매 복기 체크리스트(+리딩 자동 필터)**, **2027년 1월 체크포인트**, **비리딩 도구 제작·매칭 디렉토리(탭 6) + 법적 고지·신뢰센터(`legal.html`)**, **SEO 가이드 7편(`guides/`)**, **PWA `manifest.json` + 앱 아이콘 3종**, **브랜드 `404.html`**을 담은 무료 정적 웹앱입니다.
 
-**Phase 6 (2026-12-26) — 아정당×숨고 트렌디 리뉴얼**: 다크 네이비 띠배너 + 로열블루 히어로(`assets/hero_jm_3d.png` 3D 일러스트) + **3×3 큰 아이콘 메뉴 그리드**(모바일 3열×3행 · 데스크톱 9열 1줄, 가로 스크롤 0) + 모바일 플로팅 퀵버튼(FAB) + **10초 스타일 증권사 진단** + **3문항 도구 맞춤 매칭(복붙용 의뢰서)** + **1클릭 공유 카드 PNG(1080×1080, 브라우저 Canvas 전용)**. 루트 도메인을 `https://jusikmate.kro.kr/` 로 전환(CNAME)하고 브랜드를 `주식메이트` 로 통일했습니다. 아정당의 로고·문구·전화번호·사업자정보·신청 폼은 일절 복제하지 않았으며, 레이아웃 문법과 컬러·타이포·여백만 재창조했습니다.
-외부 서버·DB·유료 API·분석 도구·폰트 CDN **0개**(현재 로컬 모드 $0), 순수 HTML/CSS/JS로 **GitHub Pages에 3분** 배포할 수 있습니다. 정적 자원(CSS/JS)은 `?v=20261226p6` 캐시 버스팅 쿼리를 붙여 GitHub Pages `max-age=600` 캐시로 구버전이 섞이는 문제를 막습니다(수정 시 `index.html`·`legal.html`·`guides/*.html`의 `?v=` 값을 함께 갱신).
+## 현행 상태 (2026-12-27 · `?v=20261227p9`)
+
+- **9개 탭**: 실질 비용 · 증권사 비교 · 양도세 250 · 매매 복기 · 2027 체크 · 도구·매칭 · 복리 계산 · 물타기 평단 · 배당·월배당 (3×3 큰 아이콘 타일 그리드, 모바일 3열×3행 / 데스크톱 9열 1줄)
+- **10초 스타일 증권사 진단** (탭 2 상단): 3단계 원탭 → 월 실부담 TOP 3 · 증권사 공식 안내 링크만
+- **3문항 자동화·도구 맞춤 매칭** (탭 6 상단): TOP 추천 + 복붙용 견적 요청서 자동 생성 · 견적/입점 신청서 빌더
+- **1클릭 공유 카드 PNG**: 복리·물타기·배당 결과를 1080×1080 이미지로 저장 (브라우저 Canvas 전용, 서버 전송 없음)
+- **결과 공유 링크**: 탭 1·3·7·8·9의 '결과 복사' 옆 '링크 복사' → 입력값·탭을 URL 파라미터로 복원(새 브라우저에서도 100% 동일 재현, 화이트리스트·범위 클램핑)
+- **연말 양도세 마감 자동 전환 띠배너**: `2026-12-30 09:50 KST` 이전에는 "미국주식 양도세 마감 12/29(화) · 12/30 오전 9:50 전후"(→ 마감 가이드), 같은 시각 이후에는 "2027-01 해외주식 현금·경품 금지 · 10초 점검"(→ `#event` 2027 체크 탭)으로 자동 전환. 페이지를 열어 둔 채 시각을 넘겨도 타이머로 전환
+- **가이드 7편** (`guides/`): 2026 미국주식 양도세 마지막 매도일(12/29) · 2027년 1월 해외주식 현금·경품 이벤트 금지 · 환전 95% 우대의 함정 · 해외주식 양도소득세 250만 원 공제 · 복리·72법칙·실질가치 · 물타기·평단가·실질 본전가 · 배당금·배당소득세·금융소득 경계선
+- **PWA 설치 지원**: `manifest.json`(`name`/`short_name`/`lang: ko`/`start_url: "./"`/`scope: "./"`/`display: standalone`/`theme_color: #1b5cff`) + `assets/icon-192.png` · `assets/icon-512.png` · `assets/apple-touch-icon.png`. `index.html`·`legal.html`·`guides/*.html` 헤드에 `manifest` · `apple-touch-icon` · `theme-color #1b5cff` 연결. 순수 HTTP 환경에서는 Service Worker가 등록되지 않으므로 경량 `manifest.json`만 사용합니다
+- **브랜드 `404.html`**: `meta robots noindex`, 인라인 경량 CSS(라이트/다크), 루트 상대 링크(`/`, `/#cost`, `/#tax`, `/guides/2026-us-stock-tax-deadline-dec29.html`)로 어느 깊이의 없는 주소에서도 깨지지 않음. 외부 CDN·제휴 링크 0건
+- **Phase 9 (2026-12-27)**: ① **기본 밝은 테마 고정** + 헤더 `🌙/☀️` 토글(`:root[data-theme="dark"]` · localStorage `jm_theme`, 다크 폰에서도 기본 LIGHT) ② **무료 이메일 알림 구독** `#alert-signup` → Supabase `alert_subscribers` ③ **탭 6 견적 실접수** `#inquiry-submit-btn` + 푸터 **협업·광고 문의** 모달 → `tool_inquiries`(`filter_leading.js` flagged 차단, `Prefer: return=minimal`) ④ **GA4** `G-KHJTLCZCTM` 익명 통계 + 커스텀 이벤트 4종(`select_tab`·`share_click`·`alert_subscribe`·`inquiry_submit`) ⑤ **새 브랜드 로고** 헤더 마크(`assets/icon-192.png?v=20261227p9`) · `favicon-64.png` · 탭 6 자체 한국어 상품 1건(리틀리 `https://litt.ly/jusikmate`, ₩9,900)
+- **캐시 버스팅**: `index.html`·`legal.html`·`guides/*.html`·`404.html`의 CSS/JS·manifest·로고·favicon 링크를 **`?v=20261227p9`** 로 통일(수정 시 함께 갱신)
+- **검색 인증 메타 3종 보존**: `index.html` 헤드의 `google-site-verification` 2개(`NJvqgGqVEdmzXsPDi8qZPuS81yNnIzWklNAK8xn8XjI`, `7wE_HIfJJZB0bnVVgxYLEq-_Mu4gRqWuCYyZ1mrx94k`)와 `msvalidate.01`(`1BE6752C584DC100C995223C94EE9EC6`)은 원문 그대로 유지합니다
+
+유료 API·폰트 CDN·광고 픽셀 **0개**($0 — Supabase Free 리드 DB 2종 + Google Analytics 4 익명 통계). 순수 HTML/CSS/JS로 **GitHub Pages에 3분** 배포할 수 있습니다. 정적 자원(CSS/JS)은 `?v=` 캐시 버스팅 쿼리를 붙여 GitHub Pages `max-age=600` 캐시로 구버전이 섞이는 문제를 막습니다(수정 시 `index.html`·`legal.html`·`guides/*.html`의 `?v=` 값을 함께 갱신).
 
 ## 4대 원칙 (코드·DB 제약·테스트로 강제)
 
@@ -18,32 +32,33 @@
 
 | 파일 | 설명 |
 |---|---|
-| `index.html` | 앱 셸(히어로 · 3×3 아이콘 메뉴 그리드[role=tablist] · 9탭 · 진단/매칭 카드 · 공유 카드 버튼 · 하단 결제 접이식 + SEO 메타·JSON-LD·Google Search Console 소유확인 메타 + `?v=` 캐시 버스팅) |
-| `CNAME` | 커스텀 도메인 `jusikmate.kro.kr` |
+| `index.html` | 앱 셸(히어로 · 3×3 아이콘 메뉴 그리드[role=tablist] · 9탭 · 진단/매칭 카드 · 공유 카드 버튼 · 결과 공유 링크 버튼 · 자동 전환 띠배너 · 이메일 알림 카드 · 협업 문의 모달 · 가이드 매거진 7편 · SEO 메타·JSON-LD · 검색 인증 메타 3종 · PWA 헤드 태그 · GA4 · `?v=20261227p9`) |
 | `legal.html` | 법적 고지·신뢰센터(면책·금소법 제22조·전금법 제21205호·비리딩 차단 기준·개인정보처리방침·비금융 제휴 고지) |
-| `guides/guide.css` · `guides/*.html` | **Phase 3·5 SEO 가이드 6편** — `2027-overseas-stock-event-ban.html`(2027년 1월 해외주식 현금·경품 이벤트 금지), `fx-95-percent-discount-trap.html`(환전 95% 우대의 함정), `us-stock-capital-gains-tax-250.html`(해외주식 양도소득세 250만 원 공제·손익통산), `compound-rule-72-real-value.html`(복리·72법칙·실질가치), `averaging-down-breakeven-math.html`(물타기·평단가·2026 거래세 0.20%), `dividend-tax-20m-health-insurance.html`(배당 원천징수·금융소득 1,000만·2,000만 경계선). `../styles.css` 공유 · JSON-LD Article+BreadcrumbList+FAQPage · canonical/OG |
-| `phase3_launch/` | Phase 3 카드뉴스 PNG 3장(`cards/`, 1080×1350) · 1줄 게시 문구(`POSTS_READY_KO.md`) · SEO 제출 체크리스트(`SEO_SUBMISSION_CHECKLIST.md`) · 카드 생성기(`make_cards.py`) — **배포 제외** |
-| `styles.css` | 반응형(390~1280px)·다크/라이트 자동·`word-break: keep-all` + Phase 6 히어로/타일 그리드/FAB/퀴즈·매칭/공유 바/다크 대응 |
-| `app.js` | 탭 전환·해시(#event·#2027 호환)·패널 상단 스크롤·FAB·복사 피드백·계산기·비교표·10초 증권사 진단·3문항 맞춤 매칭·공유 카드 Canvas·비교표·세금·복기(필터 연동·JSON 백업/복원)·도구 매칭(탭 6)·복리·적립식(탭 7)·물타기·평단가(탭 8)·배당·월배당(탭 9)·출처 렌더링 |
+| `manifest.json` | PWA 웹 앱 매니페스트(`name`/`short_name`/`lang`/`start_url`/`scope`/`display`/`background_color`/`theme_color`/`icons` 192·512) |
+| `404.html` | 브랜드 404 페이지(noindex · 인라인 CSS · 라이트/다크 · 주요 버튼 4종 · 루트 상대 링크 · 외부 CDN 0) |
+| `CNAME` | 커스텀 도메인 `jusikmate.kro.kr` |
+| `guides/guide.css` · `guides/*.html` | **SEO 가이드 7편** — `2026-us-stock-tax-deadline-dec29.html`(연말 양도세 마지막 매도일 12/29·12/30 09:50), `2027-overseas-stock-event-ban.html`(2027년 1월 해외주식 현금·경품 이벤트 금지), `fx-95-percent-discount-trap.html`(환전 95% 우대의 함정), `us-stock-capital-gains-tax-250.html`(해외주식 양도소득세 250만 원 공제·손익통산), `compound-rule-72-real-value.html`(복리·72법칙·실질가치), `averaging-down-breakeven-math.html`(물타기·평단가·2026 거래세 0.20%), `dividend-tax-20m-health-insurance.html`(배당 원천징수·금융소득 1,000만·2,000만 경계선). `../styles.css` 공유 · JSON-LD Article+BreadcrumbList+FAQPage · canonical/OG · PWA 헤드 태그 |
+| `phase3_launch/` · `phase7_launch/` | **배포 제외** — 카드뉴스 PNG·게시 문구·SEO 제출 체크리스트·카드 생성기 |
+| `styles.css` | 반응형(390~1280px)·기본 밝은 테마 + `:root[data-theme="dark"]` 토글·`word-break: keep-all` + 히어로/타일 그리드/FAB/퀴즈·매칭/공유 바/띠배너 변형/가이드 매거진/알림 카드/문의 모달 |
+| `app.js` | 탭 전환·해시(`#event`·`#2027` 호환)·패널 상단 스크롤·FAB·복사 피드백·계산기·비교표·10초 증권사 진단·3문항 맞춤 매칭·공유 카드 Canvas·결과 공유 링크(생성/파싱/복원)·띠배너 자동 스위치(`topNoticeVariant`)·복기(필터 연동·JSON 백업/복원)·도구 매칭(탭 6)·복리·적립식(탭 7)·물타기·평단가(탭 8)·배당·월배당(탭 9)·출처 렌더링 |
 | `calc.js` | 순수 계산 로직(비용·양도세·복기 통계·결제 손익분기·복리/적립식·물타기/평단가·배당/월배당 시뮬레이션) — 테스트 대상 |
 | `filter_leading.js` | 리딩·금칙어·티커·외부 채널 유도 자동 필터(8규칙) — 테스트 대상 |
 | `matching_builder.js` | 견적 요청서·입점 신청서 마크다운 생성, 포트폴리오 URL 검증(https만·초대링크 차단) — 테스트 대상 |
-| `config.js` | 공개 런타임 설정(빈 값 = 로컬 모드, 비밀값 없음) |
-| `supabase_client.js` | Phase 2 Supabase REST 어댑터(로컬 모드 무네트워크·graceful) + 익명 KPI 카운터·CSV |
+| `config.js` | 공개 런타임 설정(Phase 9 `MODE: "live"` · Supabase URL + publishable 키만, 비밀값 0) |
+| `supabase_client.js` | Supabase REST 어댑터(`submitAlertSubscriber`·`submitToolInquiry` · `Prefer: return=minimal` · 409/네트워크 graceful) + 익명 KPI 카운터·CSV |
 | `data/brokers_2026_12.json` | **정본 데이터**(7곳 + 메리츠 참고, 출처·확인일·조건·unverified) |
 | `data/brokers_2026_12.js` | 같은 내용의 `window.BROKERS_DATA` 래퍼(`file://` 로컬 열기용) |
-| `data/marketplace_tools.json` | **탭 6 정본 데이터**(검증 상품 5·입점 모집 슬롯 3·무료 내장 도구 1, 카테고리 5) |
+| `data/marketplace_tools.json` | **탭 6 정본 데이터**(검증 상품 6 — 리틀리 한국어 시트 포함 · 입점 모집 슬롯 3 · 무료 내장 도구 1, 카테고리 5) |
 | `data/marketplace_tools.js` | 같은 내용의 `window.MARKETPLACE_DATA` 래퍼(`file://` 로컬 열기용) |
-| `tools/build_brokers_json.py` | 증권사 JSON·JS 재생성 스크립트(단일 원본) |
-| `tools/build_marketplace_json.py` | 마켓플레이스 JSON·JS 재생성 스크립트(단일 원본) |
-| `schema_supabase_phase2.sql` | Phase 2 Supabase(PostgreSQL) **6+1 테이블**·RLS·트리거·RPC |
-| `SUPABASE_SETUP.md` | 무료 티어 Supabase 5분 연결 체크리스트 + 확인 SQL 3개 |
-| `PLAN_V2_HARDENED.md` | 원본 플랜 vs 보완 v2 비교·법규 검증·결제 손익분기·90일 마일스톤 |
-| `kpi_tracker_mna.csv` | KPI 6종 **빈 템플릿**(Google Sheets 즉시 가져오기용) |
-| `launch_scripts_ko.md` | 첫 1주일 Threads·Shorts 대본 5편 |
-| `sitemap.xml` · `robots.txt` · `.nojekyll` · `CNAME` | SEO·커스텀 도메인 설정(사이트맵에 `legal.html`·`guides/` 6편 포함 — 전부 `https://jusikmate.kro.kr/...`) |
+| `tools/build_brokers_json.py` | 증권사 JSON·JS 재생성 스크립트(단일 원본) — **배포 제외** |
+| `tools/build_marketplace_json.py` | 마켓플레이스 JSON·JS 재생성 스크립트(단일 원본) — **배포 제외** |
+| `schema_supabase_phase2.sql` · `schema_supabase_leads.sql` | Supabase(PostgreSQL) **6+1 테이블**·RLS·트리거·RPC + Phase 9 리드 2테이블(`alert_subscribers`·`tool_inquiries`, anon INSERT만) — **배포 제외** |
+| `SUPABASE_SETUP.md` · `PLAN_V2_HARDENED.md` | 내부 설계·설정 문서 — **배포 제외** |
+| `kpi_tracker_mna.csv` · `launch_scripts_ko.md` | 내부 운영 템플릿·대본 — **배포 제외** |
+| `sitemap.xml` · `robots.txt` · `.nojekyll` · `CNAME` | SEO·커스텀 도메인 설정(사이트맵 9 URL: 홈·`legal.html`·가이드 7편 — 전부 `https://jusikmate.kro.kr/...`) |
 | `assets/favicon.svg` · `assets/og-card.png` · `assets/hero_jm_3d.png` | JM 파비콘 · OG 이미지(1200×630) · 히어로 3D 일러스트(투명 PNG) |
-| `tests/` | 계산·필터·마켓·SQL·렌더·금지어·배포 검증 스크립트 |
+| `assets/icon-192.png` · `assets/icon-512.png` · `assets/apple-touch-icon.png` · `assets/favicon-64.png` | 새 브랜드 로고(3D 화이트&골드) 아이콘 4종(192·512·180·64) — **배포 대상**. 후보 파일 `brand_logo_v1_royal.png`·`brand_logo_v2_navy_gold.png`·`brand_logo_v3_3d_friendly.png`·`brand_logo_master.png` 는 **배포 제외** |
+| `tests/` | 계산·필터·마켓·SQL·렌더·금지어·배포 검증 스크립트 — **배포 제외** |
 
 ---
 
@@ -52,15 +67,15 @@
 > 실제 배포·푸시는 브라우저 작업이 끝난 뒤 별도로 진행합니다. `CNAME` 파일에 `jusikmate.kro.kr` 이 들어 있어 GitHub Pages·Cloudflare Pages 등에서 커스텀 도메인이 자동 연결됩니다.
 
 **A. GitHub 웹 UI로 업로드 (가장 빠름)**
-1. GitHub → **New repository** → Public 저장소 생성 → **Add file → Upload files** 로 이 폴더의 공개 파일(`index.html`, `styles.css`, `app.js`, `calc.js`, `filter_leading.js`, `matching_builder.js`, `config.js`, `supabase_client.js`, `data/`, `assets/`, `guides/`, `sitemap.xml`, `robots.txt`, `.nojekyll`, `CNAME`, `README.md`) 업로드 → Commit.
+1. GitHub → **New repository** → Public 저장소 생성 → **Add file → Upload files** 로 이 폴더의 공개 파일(`index.html`, `legal.html`, `manifest.json`, `404.html`, `styles.css`, `app.js`, `calc.js`, `filter_leading.js`, `matching_builder.js`, `config.js`, `supabase_client.js`, `data/`, `assets/`, `guides/`, `sitemap.xml`, `robots.txt`, `.nojekyll`, `CNAME`, `README.md`) 업로드 → Commit.
 2. **Settings → Pages → Build and deployment** → Source: `Deploy from a branch` · Branch `main` / `/(root)` → Save.
 3. **Settings → Pages → Custom domain** 에 `jusikmate.kro.kr` 확인 → DNS(또는 Cloudflare Pages Custom domains)에서 도메인 연결 → **Enforce HTTPS** 체크.
-4. 1~2분 뒤 `https://jusikmate.kro.kr/` 접속 확인(HTTPS 인증서 발급까지 최대 수십 분).
+4. 1~2분 뒤 `https://jusikmate.kro.kr/` 접속 확인(HTTPS 인증서 발급까지 최대 수십 분). GitHub Pages는 루트의 `404.html`을 없는 주소 응답에 자동 사용합니다.
 
 **B. 수동 배포 폴더에는 제외할 항목**
-`tests/`, `tools/`, `phase3_launch/`, `PLAN_V2_HARDENED.md`, `SUPABASE_SETUP.md`, `schema_supabase_phase2.sql`, `kpi_tracker_mna.csv`, `launch_scripts_ko.md` (내부 문서·테스트·도구).
+`tests/`, `tools/`, `phase3_launch/`, `phase7_launch/`, `PLAN_V2_HARDENED.md`, `SUPABASE_SETUP.md`, `schema_supabase_phase2.sql`, `kpi_tracker_mna.csv`, `launch_scripts_ko.md` (내부 문서·테스트·도구).
 
-(선택) Google Search Console에 `https://jusikmate.kro.kr/sitemap.xml` 제출. GSC 소유확인 메타태그(`NJvqgGqVEdmzXsPDi8qZPuS81yNnIzWklNAK8xn8XjI`)는 **그대로 유지**합니다.
+(선택) Google Search Console에 `https://jusikmate.kro.kr/sitemap.xml` 제출. `index.html`의 검색 인증 메타 3종(`google-site-verification` 2개 · `msvalidate.01` 1개)은 **원문 그대로 유지**합니다.
 
 ---
 
@@ -69,55 +84,52 @@
 1. `tools/build_brokers_json.py` 안의 `BROKERS`·`REFERENCE_BROKERS`·`SOURCES`·`UNVERIFIED_ALL`을 수정하고 `AS_OF`(확인일)를 갱신합니다.
 2. 스크립트를 실행하면 `data/brokers_2026_12.json` 과 `data/brokers_2026_12.js` 가 함께 다시 생성됩니다.
    ```bash
-   python3 stock_compare_hub/tools/build_brokers_json.py
+   python3 tools/build_brokers_json.py
    ```
    (파일명을 2027년 호로 바꾸고 싶다면 `build_brokers_json.py`·`app.js`·`index.html`의 참조를 함께 바꾸거나, 같은 이름으로 계속 갱신해도 됩니다.)
-3. `python3 stock_compare_hub/tests/run_tests.py` 로 계산·필터 테스트가 통과하는지 확인하고 커밋합니다.
+3. `python3 tests/run_tests.py` 로 계산·필터 테스트가 통과하는지 확인하고 커밋합니다.
 4. 확인하지 못한 항목은 추측해서 채우지 말고 `unverified` 배열에 **“공식 앱 확인 필요”**로 남깁니다.
 
 ---
 
 ## 검증 실행 방법
 
-> 아래 명령은 이 사이트 폴더(`stock_compare_hub`)의 상위 폴더에서 실행합니다.
+> 아래 명령은 이 사이트 폴더(`stock_compare_hub`)에서 실행합니다.
 
 ```bash
 # 1) 계산·결과 교차 검증 + 필터 테스트 (quickjs 필요: pip install --user quickjs)
-python3 stock_compare_hub/tests/run_tests.py
-#   → TESTS: pass=352 fail=0 / FILTER TESTS: pass=54 fail=0 / CROSS-CHECK 756 evaluations, 0 mismatches / COMPOUND CROSS-CHECK 1005 evaluations, 0 mismatches / AVGDOWN 1152 · DIVIDEND 216 evaluations, 0 mismatches
+python3 tests/run_tests.py
+#   → TESTS: pass=352 fail=0 / FILTER TESTS: pass=54 fail=0 / CROSS-CHECK 756 evaluations, 0 mismatches / TAX CROSS-CHECK 0 mismatches / COMPOUND 1005 · AVGDOWN 1152 · DIVIDEND 216 / RESULT: ALL PASS
 
 # 2) SQL 문법·제약 정적 검사 (pglast 필요: pip install --user pglast)
-python3 stock_compare_hub/tests/test_schema_static.py
+python3 tests/test_schema_static.py
+#   → SCHEMA STATIC: ALL PASS (0 failures)
 
-# 3) 금지어·개인정보 전수 스캔 (소스) + 배포 폴더 검사
-python3 stock_compare_hub/tests/scan_forbidden.py
-python3 stock_compare_hub/tests/scan_deploy.py
-
-# 3-b) 마켓플레이스·견적/입점 빌더·Supabase 어댑터 테스트
-python3 stock_compare_hub/tests/test_marketplace.py
+# 3) 마켓플레이스·견적/입점 빌더·Supabase 어댑터 테스트
+python3 tests/test_marketplace.py
 #   → MARKETPLACE TESTS: 102 checks, 0 failed
 
-# 4) headless Chrome 렌더·인터랙션 검사 (playwright + 로컬 chrome-headless-shell; 이 저장소 환경 전용 경로)
-LD_LIBRARY_PATH=<workspace>/.cache/aptlibs/root/usr/lib/x86_64-linux-gnu:<workspace>/.cache/aptlibs/root/lib/x86_64-linux-gnu \
-FONTCONFIG_FILE=<workspace>/.cache/fontconfig/fonts.conf \
-python3 stock_compare_hub/tests/render_check.py
-python3 stock_compare_hub/tests/render_check_phase2.py
-python3 stock_compare_hub/tests/render_check_phase3.py
-python3 stock_compare_hub/tests/render_check_compound.py
-python3 stock_compare_hub/tests/render_check_phase4.py
-python3 stock_compare_hub/tests/render_check_phase5.py
-python3 stock_compare_hub/tests/render_check_phase6.py
-#   → RENDER CHECK: 48 checks, 0 failed
-#   → RENDER CHECK PHASE2: 103 checks, 0 failed (스크린샷: scratch/stock_hub_phase2_shots)
-#   → RENDER CHECK PHASE3: 75 checks, 0 failed (스크린샷: scratch/stock_hub_phase3_shots)
-#   → RENDER CHECK COMPOUND: 118 checks, 0 failed (탭 7 복리 계산기 1280 라이트·390 다크, 스크린샷: scratch/stock_hub_compound_shots)
-#   → RENDER CHECK PHASE4: 253 checks, 0 failed (탭 8 물타기·평단가 + 탭 9 배당·월배당 + 9개 탭 전수 버튼 감사, 스크린샷: scratch/stock_hub_phase4_shots)
-#   → RENDER CHECK PHASE5: 143 checks, 0 failed (가이드 6편 + 탭 4 JSON 백업·복원, 스크린샷: scratch/stock_hub_phase5_shots)
-#   → RENDER CHECK PHASE6: 163 checks, 0 failed (히어로·3×3 그리드·진단·매칭·공유 카드 PNG·삭제 버튼·1280/390 라이트·390 다크, 스크린샷: scratch/stock_hub_phase6_shots)
+# 4) 금지어·개인정보 전수 스캔 (소스) + 배포 폴더 검사
+python3 tests/scan_forbidden.py
+python3 tests/scan_deploy.py [배포폴더]
+#   → scan_forbidden: HARD 0 · CONTEXT 0 · CLEAN
+#   → scan_deploy: missing 0 · leaked 0 · bad_hits 0 · CLEAN
+
+# 5) headless Chrome 렌더·인터랙션 검사 (Playwright + 로컬 chrome-headless-shell)
+#    환경변수(LD_LIBRARY_PATH·FONTCONFIG_FILE)와 각 테스트 상단의 EXE 경로는 실행 환경의 Chrome 경로로 지정합니다.
+python3 tests/render_check.py              # RENDER CHECK: 44 checks, 0 failed
+python3 tests/render_check_phase2.py       # RENDER CHECK PHASE2: 103 checks, 0 failed
+python3 tests/render_check_phase3.py       # RENDER CHECK PHASE3: 75 checks, 0 failed
+python3 tests/render_check_compound.py     # RENDER CHECK COMPOUND: 118 checks, 0 failed (탭 7 복리)
+python3 tests/render_check_phase4.py       # RENDER CHECK PHASE4: 257 checks, 0 failed (탭 8 물타기 · 탭 9 배당 · 버튼 전수 감사)
+python3 tests/render_check_phase5.py       # RENDER CHECK PHASE5: 144 checks, 0 failed (가이드 + 탭 4 JSON 백업·복원)
+python3 tests/render_check_phase6.py       # RENDER CHECK PHASE6: 170 checks, 0 failed (히어로·3×3 그리드·진단·매칭·공유 카드 PNG)
+python3 tests/render_check_phase7.py       # RENDER CHECK PHASE7: 145 checks, 0 failed (가이드 매거진 7편·모바일 띠배너·KPI 상단)
+python3 tests/render_check_phase8.py       # RENDER CHECK PHASE8: 197 checks, 0 failed (공유 링크·띠배너 자동 스위치·PWA manifest·404.html)
 ```
 
-- **SQL 실행은 이 환경에 PostgreSQL 서버가 없어 하지 못했습니다.** `pglast`(libpg_query) 파싱 92문 0 오류로 문법을 확인했고, 제약·RLS·트리거의 존재는 정적 검사로 확인했습니다. Supabase에서 첫 실행 후 `schema_supabase_phase2.sql` 하단의 확인 쿼리 3개로 점검하세요.
-- headless Chrome은 채점 환경에 미리 설치돼 있지 않아, 로컬 캐시(`<workspace>/.cache/cft`, `<workspace>/.cache/aptlibs`)에 Chrome for Testing과 런타임 라이브러리를 내려받아 사용했습니다(저장소·배포물에는 포함되지 않음).
+- **SQL 실행은 이 환경에 PostgreSQL 서버가 없어 하지 못했습니다.** `pglast`(libpg_query) 파싱 0 오류로 문법을 확인했고, 제약·RLS·트리거의 존재는 정적 검사로 확인했습니다. Supabase에서 첫 실행 후 `schema_supabase_phase2.sql` 하단의 확인 쿼리 3개로 점검하세요.
+- 렌더 검사 스크린샷은 각 테스트 상단의 `SHOTS` 경로에 저장됩니다(예: `scratch/stock_hub_phase8_shots/`, 404 스크린샷 `scratch/stock_hub_p81_shots/404_desktop.png` · `404_mobile_dark.png`, Phase 9 `scratch/stock_hub_p9_shots/`). 브라우저 바이너리·라이브러리 캐시는 저장소·배포물에 포함되지 않습니다.
 
 ---
 
