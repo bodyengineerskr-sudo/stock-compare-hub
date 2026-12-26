@@ -160,3 +160,13 @@
   .guide-stat .v { font-size: 17px; }
   .cta-btn { width: 100%; }
 }
+
+/* ---------- Phase 10: 가이드 하단 CTA 박스 (무료 계산기 · 유료 시트 투명 표기) ---------- */
+.guide-cta-box {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface-2); min-width: 0;
+}
+.guide-cta-line { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
+.guide-cta-line > span { color: var(--muted); font-weight: 800; }
+.guide-cta-line a { font-weight: 700; overflow-wrap: anywhere; }
