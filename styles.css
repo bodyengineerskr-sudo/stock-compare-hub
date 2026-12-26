@@ -1069,6 +1069,10 @@ details[open] > summary .chev { transform: rotate(180deg); }
   .fab { width: 44px; height: 44px; }
   .fab-menu span { font-size: 9.5px; }
 }
+/* Phase 6.1: 640px 이하에서는 3D 일러스트를 숨겨 첫 화면에 3×3 메뉴·KPI 요약이 들어오게 */
+@media (max-width: 640px) {
+  .jm-hero-art { display: none; }
+}
 
 /* ---------- 다크모드 대비 ---------- */
 @media (prefers-color-scheme: dark) {
