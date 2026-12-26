@@ -144,9 +144,9 @@ code {
   font-size: 12px; color: var(--muted);
   border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; white-space: nowrap;
 }
-.tabs-nav { border-top: 1px solid var(--line); }
+.tabs-nav { border-top: 1px solid var(--line); position: relative; }
 .tabs {
-  display: flex; gap: 6px;
+  display: flex; gap: 4px;
   overflow-x: auto; -webkit-overflow-scrolling: touch;
   padding-block: 7px;
   scrollbar-width: thin;
@@ -156,19 +156,36 @@ code {
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
-  font-size: 13.5px; font-weight: 700;
-  padding: 8px 12px; min-height: 40px;
+  font-size: 13px; font-weight: 700;
+  padding: 8px 9px; min-height: 40px;
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
 }
 .tab:hover { color: var(--text); background: var(--surface-2); }
 .tab.is-active { color: var(--brand-2); background: var(--brand-soft); }
+/* 좁은 화면: 탭바 오른쪽에 더 있다는 스크롤 페이드 힌트 (터치 통과, <960px 전용) */
+@media (max-width: 959px) {
+  .tabs-nav.can-scroll:not(.is-scrolled-end)::after {
+    content: "";
+    position: absolute; top: 1px; right: 0; bottom: 0; width: 46px;
+    background: linear-gradient(to right, rgba(255, 255, 255, 0), var(--surface) 88%);
+    pointer-events: none; z-index: 2;
+  }
+  .tabs-nav.can-scroll:not(.is-scrolled-end)::before {
+    content: "›";
+    position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
+    font-size: 20px; line-height: 1; font-weight: 800; color: var(--muted);
+    pointer-events: none; z-index: 3;
+  }
+}
 
 /* ---------- layout ---------- */
 main.wrap { padding-block: 18px 44px; display: flex; flex-direction: column; gap: 18px; }
 main.wrap > *, .panel-view > *, .calc-layout > *, .tax-layout > *, .review-layout > *,
 .compound-layout > *, .compound-results > *,
+.avgdown-layout > *, .avgdown-results > *,
+.dividend-layout > *, .dividend-results > *, .dv-row > *,
 .compare-cards > *, .keypoints > *, .grid-2 > *, .summary-grid > * { min-width: 0; max-width: 100%; }
 .panel-view { display: flex; flex-direction: column; gap: 18px; min-width: 0; max-width: 100%; }
 .section-head h1 { font-size: clamp(22px, 4vw, 30px); margin: 0 0 6px; }
@@ -609,10 +626,171 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .cp-table tbody th[scope="row"] { position: static; }
 .cp-table tr.cp-row-final th, .cp-table tr.cp-row-final td { background: var(--surface-2); font-weight: 800; }
 
+/* ---------- 8. 물타기·평단가 계산기 ---------- */
+.avgdown-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.avgdown-form { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 104px; }
+.avgdown-form input:disabled { opacity: 0.5; }
+.avgdown-results { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.ad-rate-grid, .ad-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ad-buys { display: flex; flex-direction: column; gap: 8px; }
+.ad-buy-row {
+  display: grid; grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 6px; align-items: end;
+  padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2);
+}
+.ad-buy-row .field { gap: 2px; }
+.ad-buy-row .field label { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+.ad-buy-row input { min-height: 38px; padding: 6px 8px; font-size: 14px; }
+.ad-buy-no {
+  align-self: center; justify-self: center; font-size: 12px; font-weight: 800; color: var(--brand-2);
+  background: var(--brand-soft); border-radius: 999px; padding: 3px 7px; white-space: nowrap;
+}
+.ad-buy-remove { min-height: 38px; padding: 6px 10px; }
+.ad-buy-remove:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.ad-range { margin-top: 2px; }
+.ad-range-track {
+  position: relative; height: 30px; margin: 4px 12px 2px;
+  border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line);
+}
+.ad-marker {
+  position: absolute; width: 11px; height: 11px; border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.ad-marker.ad-dot-avg { top: 24%; background: var(--seg-related); }
+.ad-marker.ad-dot-buy { top: 76%; background: var(--seg-fx); }
+.ad-marker.ad-dot-new { top: 50%; background: var(--brand); }
+.ad-marker.ad-dot-be { top: 22%; background: var(--seg-tax); }
+.ad-marker.ad-dot-cur {
+  top: 50%; width: 17px; height: 17px; background: transparent;
+  border: 2.5px solid var(--text); box-shadow: none; z-index: 2;
+}
+.ad-range-scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); padding: 0 4px; font-variant-numeric: tabular-nums; }
+.legend-dot.ad-dot-avg { background: var(--seg-related); }
+.legend-dot.ad-dot-buy { background: var(--seg-fx); }
+.legend-dot.ad-dot-new { background: var(--brand); }
+.legend-dot.ad-dot-be { background: var(--seg-tax); }
+.legend-dot.ad-dot-cur { background: transparent; border: 2px solid var(--text); }
+
+.ad-asym { display: flex; flex-direction: column; gap: 12px; }
+.ad-bar-row { display: flex; flex-direction: column; gap: 4px; }
+.ad-bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
+.ad-bar-label { color: var(--muted); font-weight: 700; }
+.ad-bar-val { font-variant-numeric: tabular-nums; font-weight: 800; }
+.ad-bar-track { height: 12px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.ad-bar-fill { display: block; height: 100%; border-radius: 999px; }
+.ad-bar-fill.ad-bar-drop { background: var(--bad); }
+.ad-bar-fill.ad-bar-up { background: var(--seg-fee); }
+.ad-bar-fill.ad-bar-be { background: var(--seg-tax); }
+
+.ad-target-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 8px; }
+.ad-target-item { display: flex; flex-direction: column; gap: 2px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.ad-target-item .stat-value { font-size: 18px; }
+.ad-target-msg { font-size: 13.5px; font-weight: 700; color: var(--warn); background: var(--warn-soft); border: 1px solid var(--warn-line); border-radius: 12px; padding: 10px 12px; margin: 0; }
+.ad-table { min-width: 640px; }
+.ad-table tbody th[scope="row"] { position: static; }
+.ad-table tr.ad-row-final th, .ad-table tr.ad-row-final td { background: var(--surface-2); font-weight: 800; }
+.ad-tone-up { color: var(--good); }
+.ad-tone-down { color: var(--bad); }
+
+/* ---------- 9. 배당·월배당 계산기 ---------- */
+.dividend-layout { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.dividend-form { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.dividend-results { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.dv-holdings { display: flex; flex-direction: column; gap: 10px; }
+.dv-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr) minmax(0, 1.05fr) minmax(0, 0.72fr) minmax(0, 1fr) auto;
+  gap: 8px 10px; align-items: end;
+  padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2);
+}
+.dv-row .field { gap: 3px; }
+.dv-row .field label { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+.dv-row input, .dv-row select { min-height: 40px; padding: 8px 10px; font-size: 14px; }
+.dv-f-actions { display: flex; align-items: flex-end; }
+.dv-remove { min-height: 40px; }
+.dv-remove:disabled { opacity: 0.4; cursor: not-allowed; }
+.dv-extra { display: none; grid-column: 1 / -1; }
+.dv-row[data-kind="custom"] .dv-f-custom { display: flex; }
+.dv-row[data-kind="us"] .dv-us-helper { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.dv-usd-field { flex: 0 1 200px; }
+.dv-usd-hint { flex: 1 1 220px; padding-bottom: 9px; }
+.dv-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+
+.dv-badge-safe { background: var(--good-soft); color: var(--good); }
+.dv-badge-careful { background: var(--warn-soft); color: var(--warn); }
+.dv-badge-over { background: var(--bad-soft); color: var(--bad); }
+.dv-gauge { margin: 6px 0 10px; }
+.dv-gauge-track { position: relative; height: 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+.dv-gauge-fill { display: block; height: 100%; border-radius: 999px; max-width: 100%; }
+.dv-gauge-fill.dv-gauge-safe { background: var(--good); }
+.dv-gauge-fill.dv-gauge-careful { background: var(--warn); }
+.dv-gauge-fill.dv-gauge-over { background: var(--bad); }
+.dv-gauge-tick { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); opacity: 0.35; transform: translateX(-1px); }
+.dv-gauge-labels { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-top: 4px; }
+.dv-gauge-labels span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dv-gl-0 { text-align: left; }
+.dv-gl-1 { text-align: center; }
+.dv-gl-2 { text-align: right; }
+
+.dv-chart { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dv-bars { display: flex; align-items: flex-end; gap: 3px; height: 170px; padding-top: 8px; }
+.dv-col { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+.dv-bar { display: block; width: 100%; background: var(--seg-fee); border-radius: 3px 3px 0 0; opacity: 0.9; }
+.dv-col-max .dv-bar { background: var(--good); opacity: 1; }
+.dv-col:hover .dv-bar { opacity: 1; }
+.dv-axis { display: flex; gap: 3px; padding-top: 2px; }
+.dv-axis-cell { flex: 1 1 0; min-width: 0; text-align: center; font-size: 10.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dv-table { min-width: 880px; }
+.dv-table tbody th[scope="row"] { position: static; }
+.dv-table tfoot th, .dv-table tfoot td { background: var(--surface-2); font-weight: 800; }
+
+/* ---------- 복사 피드백 (버튼 라벨·토스트·직접 복사 창) ---------- */
+.btn.is-copied { border-color: var(--good); color: var(--good); background: var(--good-soft); }
+.copy-toast {
+  position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 16px);
+  z-index: 80; max-width: min(92vw, 420px);
+  background: var(--text); color: var(--bg);
+  padding: 10px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 800;
+  box-shadow: var(--shadow);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.copy-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+.copy-toast.is-error { background: var(--bad); color: #fff; }
+.copy-fallback {
+  position: fixed; inset: 0; z-index: 90;
+  background: rgba(8, 12, 18, 0.6);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.copy-fallback-inner {
+  width: min(560px, 100%); max-height: 84vh; overflow: auto;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: 16px; display: flex; flex-direction: column; gap: 10px;
+}
+.copy-fallback-title { margin: 0; font-size: 13.5px; font-weight: 700; }
+.copy-fallback-text {
+  width: 100%; min-height: 180px; font-size: 12.5px; line-height: 1.5;
+  padding: 10px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--surface-2); color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  resize: vertical;
+}
+
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
-  .calc-layout, .tax-layout, .review-layout, .compound-layout { grid-template-columns: 1fr; }
-  .calc-form, .compound-form { position: static; }
+  .calc-layout, .tax-layout, .review-layout, .compound-layout, .avgdown-layout { grid-template-columns: 1fr; }
+  .calc-form, .compound-form, .avgdown-form { position: static; }
+  .dv-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dv-row .dv-f-name { grid-column: 1 / -1; }
+  .dv-row .dv-f-actions { grid-column: 1 / -1; }
+  .dv-remove { width: 100%; }
 }
 @media (max-width: 560px) {
   .header-inner { padding-block: 8px; }
@@ -630,6 +808,11 @@ details[open] > summary .chev { transform: rotate(180deg); }
   .cp-bars { height: 150px; gap: 2px; }
   .cp-axis { gap: 2px; }
   .cp-mile .stat-value { font-size: 16px; }
+  .dv-bars { height: 130px; gap: 2px; }
+  .dv-axis { gap: 2px; }
+  .dv-axis-cell { font-size: 9.5px; }
+  .dv-gauge-labels { font-size: 10px; }
+  .ad-target-item .stat-value { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; }

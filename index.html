@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>주식 수수료 비교 계산기 2026 — 국내·미국주식 실부담·환전 우대·양도세·복리 계산기·매매 복기</title>
-<meta name="description" content="2026년 12월 기준 국내·미국주식 증권사 7곳의 수수료·유관기관제비용·환전 스프레드·SEC Fee를 합친 실질 총비용을 계산하고, 미국주식 양도소득세(250만 원 공제, 22%), 복리·적립식 계산기(월·연 복리, 물가 반영 실질가치, 72법칙), 매매 원칙 복기 체크리스트, 2027년 1월 규제 변경 포인트, 비리딩 도구 제작·매칭 디렉토리를 정리합니다. 특정 증권사 가입 권유·계좌개설 제휴 링크 없음.">
-<meta name="keywords" content="주식 수수료 비교, 증권사 수수료 계산기, 미국주식 환전 우대, 유관기관제비용, SEC Fee, 해외주식 양도소득세, 250만원 공제, 매매 복기, 복리 계산기, 적립식 복리 계산기, 72법칙, 물가상승률 실질가치">
+<title>주식 수수료 비교 계산기 2026 — 국내·미국주식 실부담·환전 우대·양도세·복리·물타기·배당 계산기·매매 복기</title>
+<meta name="description" content="2026년 12월 기준 국내·미국주식 증권사 7곳의 수수료·유관기관제비용·환전 스프레드·SEC Fee를 합친 실질 총비용을 계산하고, 미국주식 양도소득세(250만 원 공제, 22%), 복리·적립식 계산기, 물타기·평단가 계산기(2026년 증권거래세 0.20%, 실질 본전가·목표 평단 역산), 배당·월배당 계산기(원천징수 15.4%/15.0%, 금융소득 1,000만·2,000만 원 경계선, 12개월 배당 달력), 매매 원칙 복기 체크리스트, 2027년 1월 규제 변경 포인트를 정리합니다. 특정 증권사·종목 가입 권유·제휴 링크 없음.">
+<meta name="keywords" content="주식 수수료 비교, 증권사 수수료 계산기, 미국주식 환전 우대, 유관기관제비용, SEC Fee, 해외주식 양도소득세, 250만원 공제, 매매 복기, 복리 계산기, 적립식 복리 계산기, 72법칙, 물가상승률 실질가치, 물타기 계산기, 평단가 계산기, 증권거래세 2026, 실질 본전가, 배당 계산기, 월배당 계산기, 배당소득세 15.4%, 금융소득종합과세 2000만원, 피부양자 1000만원">
 <meta name="robots" content="index, follow">
+<meta name="google-site-verification" content="NJvqgGqVEdmzXsPDi8qZPuS81yNnIzWklNAK8xn8XjI" />
 <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <link rel="canonical" href="https://bodyengineerskr-sudo.github.io/stock-compare-hub/">
@@ -22,7 +23,7 @@
 <meta name="twitter:title" content="주식 수수료 비교 계산기 2026 — 실질 총비용·환전·양도세·매매 복기">
 <meta name="twitter:description" content="증권사 7곳 실부담 비용 계산, 해외주식 양도세, 매매 원칙 복기, 2027년 1월 규제 변경 포인트.">
 <meta name="twitter:image" content="https://bodyengineerskr-sudo.github.io/stock-compare-hub/assets/og-card.png">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261226p4">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -45,6 +46,8 @@
         "증권사 7곳 객관 비교표 (공식 홈페이지 링크만)",
         "미국주식 양도소득세 간편 계산기 (250만 원 기본공제, 지방소득세 포함 22%)",
         "복리·적립식 계산기 (월·연 복리, 물가상승률 반영 실질가치, 양도세 간이 차감, 연도별 성장 막대 차트)",
+        "물타기·평단가 계산기 (2026년 증권거래세 프리셋, 최대 5회차 추가 매수, 실질 본전가, 목표 평단가 역산, 차수별 누적 표)",
+        "배당·월배당 계산기 (국내 15.4%·미국 15.0% 원천징수, 세후 월평균 배당금, 12개월 배당 달력, 1,000만·2,000만 원 금융소득 경계선 게이지)",
         "매매 원칙 복기 체크리스트 (브라우저 저장, 마크다운 복사)",
         "2027년 1월 해외주식 이벤트 규제 체크포인트",
         "비리딩 도구 제작·매칭 디렉토리 (운영자 검증 상품·입점 모집 슬롯 구분)",
@@ -109,7 +112,7 @@
     <p class="asof" id="asof-pill">2026-12-26 확인 기준</p>
   </div>
   <nav class="tabs-nav" aria-label="주요 메뉴">
-    <div class="wrap tabs" role="tablist" aria-label="계산기·비교표·세금·복기·2027 체크포인트·복리 계산기">
+    <div class="wrap tabs" role="tablist" aria-label="계산기·비교표·세금·복기·2027 체크포인트·복리·물타기·배당 계산기">
       <button class="tab is-active" role="tab" id="tab-btn-cost" aria-controls="panel-cost" aria-selected="true" data-tab="cost">1. 실질 총비용 계산기</button>
       <button class="tab" role="tab" id="tab-btn-compare" aria-controls="panel-compare" aria-selected="false" tabindex="-1" data-tab="compare">2. 증권사 7곳 비교표</button>
       <button class="tab" role="tab" id="tab-btn-tax" aria-controls="panel-tax" aria-selected="false" tabindex="-1" data-tab="tax">3. 양도소득세 계산기</button>
@@ -117,6 +120,8 @@
       <button class="tab" role="tab" id="tab-btn-2027" aria-controls="panel-2027" aria-selected="false" tabindex="-1" data-tab="2027">5. 2027년 1월 체크포인트</button>
       <button class="tab" role="tab" id="tab-btn-matching" aria-controls="panel-matching" aria-selected="false" tabindex="-1" data-tab="matching">6. 도구 제작·매칭</button>
       <button class="tab" role="tab" id="tab-btn-compound" aria-controls="panel-compound" aria-selected="false" tabindex="-1" data-tab="compound">7. 복리 계산기</button>
+      <button class="tab" role="tab" id="tab-btn-avgdown" aria-controls="panel-avgdown" aria-selected="false" tabindex="-1" data-tab="avgdown">8. 물타기·평단가</button>
+      <button class="tab" role="tab" id="tab-btn-dividend" aria-controls="panel-dividend" aria-selected="false" tabindex="-1" data-tab="dividend">9. 배당·월배당</button>
     </div>
   </nav>
 </header>
@@ -867,6 +872,277 @@
     </div>
   </section>
 
+  <!-- ===================== 8. 물타기·평단가 계산기 ===================== -->
+  <section class="panel-view" id="panel-avgdown" role="tabpanel" aria-labelledby="tab-btn-avgdown" tabindex="0" hidden>
+    <div class="section-head">
+      <h2>물타기·평단가 계산기 <span class="tag tag-info">순수 수학 계산</span></h2>
+      <p class="lede">추가 매수(물타기) 시 <strong>새 평균단가</strong>와 <strong>수수료·매도세까지 반영한 실질 본전가</strong>를 계산합니다. 최대 5회차 추가 매수, 목표 평단가 역산, 하락폭 대비 본전 회복 필요 상승률의 비대칭까지 한 화면에서 확인하세요.</p>
+    </div>
+
+    <div class="notice notice-info" role="note" id="ad-disclaimer">
+      <strong>참고용 수학 계산입니다.</strong> 계산 결과는 입력한 가정치 기준 참고치이며 투자 권유나 수익 보장이 아닙니다. 세법·수수료는 변동될 수 있으니 실제 거래·신고 전 증권사·국세청 안내를 확인하세요.
+    </div>
+
+    <div class="avgdown-layout">
+      <form class="card avgdown-form" id="avgdown-form" novalidate aria-label="물타기·평단가 계산 입력">
+        <div class="field-group">
+          <span class="label" id="ad-market-label">시장·통화 프리셋 (2026년 세율 기준)</span>
+          <div class="chips" role="group" aria-labelledby="ad-market-label">
+            <button type="button" class="chip is-active" data-ad-market="kospi" aria-pressed="true">국내 코스피 (0.20%)</button>
+            <button type="button" class="chip" data-ad-market="kosdaq" aria-pressed="false">국내 코스닥 (0.20%)</button>
+            <button type="button" class="chip" data-ad-market="etf" aria-pressed="false">국내 ETF (0%)</button>
+            <button type="button" class="chip" data-ad-market="us" aria-pressed="false">미국 주식 (USD, 0%)</button>
+          </div>
+          <span class="hint" id="ad-rate-note"></span>
+        </div>
+
+        <div class="ad-rate-grid">
+          <div class="field">
+            <label for="ad-fee">매매 수수료율 (%, 편도)</label>
+            <input id="ad-fee" name="ad-fee" type="number" min="0" max="10" step="0.001" value="0.015" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="ad-tax">매도 세율 (%, 매도 시)</label>
+            <input id="ad-tax" name="ad-tax" type="number" min="0" max="10" step="0.01" value="0.2" inputmode="decimal">
+          </div>
+        </div>
+        <span class="hint">수수료율·매도 세율은 프리셋 선택 시 자동으로 채워지며 직접 수정할 수 있습니다. 유관기관제비용·환전 스프레드·최소 수수료는 필요 시 수수료율에 더해 입력하세요.</span>
+
+        <div class="ad-pair">
+          <div class="field">
+            <label for="ad-avg" id="ad-avg-label">기존 평균 단가 (원)</label>
+            <input id="ad-avg" name="ad-avg" type="number" min="0" step="any" value="10000" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="ad-qty">보유 수량 (주)</label>
+            <input id="ad-qty" name="ad-qty" type="number" min="0" step="any" value="100" inputmode="decimal">
+          </div>
+        </div>
+        <span class="hint">미국 주식은 소수점 수량(예: 0.25주)도 입력할 수 있습니다.</span>
+
+        <div class="field-group">
+          <span class="label">추가 매수 (최대 5회차)</span>
+          <div class="ad-buys" id="ad-buys"></div>
+          <button type="button" class="btn btn-small" id="ad-add-buy">+ 차수 추가 (1/5)</button>
+        </div>
+
+        <div class="field">
+          <label for="ad-current" id="ad-current-label">현재가 (원, 선택)</label>
+          <input id="ad-current" name="ad-current" type="number" min="0" step="any" inputmode="decimal" placeholder="비우면 마지막 추가 매수 단가 사용">
+          <span class="hint" id="ad-current-hint"></span>
+        </div>
+
+        <div class="field">
+          <label for="ad-target" id="ad-target-label">목표 평단가 (원, 선택)</label>
+          <input id="ad-target" name="ad-target" type="number" min="0" step="any" inputmode="decimal" placeholder="예: 8500">
+          <span class="hint">기존 보유 기준 · 현재가로 추가 매수할 때 목표 평단까지 필요한 수량·금액을 역산합니다.</span>
+        </div>
+
+        <div class="field">
+          <label class="check" for="ad-include-fee">
+            <input type="checkbox" id="ad-include-fee" checked>
+            <span>실질 본전가에 매수 수수료·매도 세금 반영</span>
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-small" id="ad-reset">초기값 되돌리기</button>
+        </div>
+        <p class="hint">입력값은 이 브라우저(<code>localStorage</code>)에만 저장되며 서버로 전송되지 않습니다.</p>
+      </form>
+
+      <div class="avgdown-results" aria-live="polite">
+        <div class="summary-grid" id="ad-summary"></div>
+
+        <div class="card chart-card">
+          <div class="card-head">
+            <h3>평단 위치 맵</h3>
+            <p class="hint" id="ad-range-sub"></p>
+          </div>
+          <div class="ad-range" id="ad-range" role="img" aria-label="기존 평단·추가 매수가·새 평단·실질 본전가·현재가 가격 위치 맵"></div>
+          <ul class="legend" id="ad-range-legend"></ul>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-head">
+            <h3>하락폭 vs 본전 회복 필요 상승률</h3>
+            <p class="hint" id="ad-asym-sub"></p>
+          </div>
+          <div class="ad-asym" id="ad-asym"></div>
+          <p class="hint">손실률 −50%면 본전까지 +100%가 필요합니다 — 같은 폭만큼 올라도 본전이 되지 않는 비대칭을 함께 확인하세요.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>목표 평단가 역산</h3>
+            <p class="hint">기존 보유 수량·평단과 현재가(또는 마지막 추가 매수 단가) 기준 · 수수료 제외 순수 평단 기준</p>
+          </div>
+          <div id="ad-target-result"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>차수별 누적 표</h3>
+            <p class="hint">차수 · 단가 · 수량 · 매수금 · 누적 수량 · 누적 평단 · 현재 평가손익%</p>
+            <div class="card-actions"><button type="button" class="btn btn-small" id="ad-copy">결과 복사</button></div>
+          </div>
+          <p class="hint" id="ad-copy-msg" role="status"></p>
+          <div class="table-scroll" id="ad-table-wrap"></div>
+          <p class="hint" id="ad-table-note"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>물타기·평단가 계산 공식</h3>
+        <ul class="tight">
+          <li><b>새 평균단가(순수):</b> (기존 평단 × 보유 수량 + 추가 매수 단가 × 수량 합) ÷ 총 수량</li>
+          <li><b>실질 본전가:</b> 총 매수금 × (1 + 매수 수수료율) ÷ [총 수량 × (1 − 매수 수수료율 − 매도 세율)] — 이 가격에 매도해야 수수료·세금까지 본전입니다.</li>
+          <li><b>본전 회복 필요 상승률:</b> (본전가 ÷ 현재가 − 1) × 100. 손실률 −50%면 +100%가 필요합니다.</li>
+          <li><b>목표 평단가 역산:</b> 필요 수량 = 기존 수량 × (기존 평단 − 목표 평단) ÷ (목표 평단 − 현재가)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>이 계산기가 가정하지 않는 것</h3>
+        <ul class="tight">
+          <li>수수료율·세율은 편도 % 단순 가정입니다. 유관기관제비용, 최소 수수료, 환전 스프레드, SEC Fee 등은 반영하지 않았습니다.</li>
+          <li>2026년 1월 1일 시행 세율(코스피 0.20% = 증권거래세 0.05% + 농특세 0.15%, 코스닥 0.20%, 국내 ETF 0%)을 기본값으로 두었으며, 세법·수수료는 변동될 수 있습니다.</li>
+          <li>호가·체결 단위, 분할 매수 시점의 시세 변동, 배당·권리락은 반영하지 않았습니다.</li>
+          <li>이 계산기는 정보 제공용 순수 수학 계산이며 투자 권유·세무 자문이 아닙니다. 투자 판단과 책임은 본인에게 있습니다.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 9. 배당·월배당 계산기 ===================== -->
+  <section class="panel-view" id="panel-dividend" role="tabpanel" aria-labelledby="tab-btn-dividend" tabindex="0" hidden>
+    <div class="section-head">
+      <h2>배당·월배당 계산기 <span class="tag tag-info">가정치 시뮬레이션</span></h2>
+      <p class="lede">포트폴리오별 <strong>예상 연 배당(가정치)</strong>에서 원천징수 세후 <strong>월평균 배당금</strong>과 <strong>12개월 월별 배당 달력</strong>을 계산합니다. 연 금융소득 <strong>1,000만 원(피부양자 주의)</strong>·<strong>2,000만 원(금융소득종합과세)</strong> 경계선과 남은 여유까지 한눈에 확인하세요.</p>
+    </div>
+
+    <div class="notice notice-info" role="note" id="dv-disclaimer">
+      <strong>가정치 기반 시뮬레이션입니다.</strong> 계산 결과는 입력한 가정치 기준 참고치이며 투자 권유나 수익 보장이 아닙니다. 세법·수수료는 변동될 수 있으니 실제 거래·신고 전 증권사·국세청 안내를 확인하세요.
+    </div>
+
+    <div class="dividend-layout">
+      <form class="card dividend-form" id="dividend-form" novalidate aria-label="배당·월배당 계산 입력">
+        <div class="card-head">
+          <h3>포트폴리오 슬롯 <span class="hint" id="dv-count-hint"></span></h3>
+          <p class="hint">예상 연 배당률은 <b>가정치</b>이며 실제 배당은 해마다 달라질 수 있습니다(실배당 보장하지 않음). 종목명은 자유 메모 슬롯입니다 — 특정 종목을 추천하지 않습니다.</p>
+        </div>
+        <div class="dv-holdings" id="dv-holdings"></div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-small" id="dv-add-row">+ 종목 추가</button>
+        </div>
+
+        <div class="dv-settings">
+          <div class="field">
+            <label for="dv-extra">추가 금융소득 (원/년)</label>
+            <input id="dv-extra" type="text" inputmode="numeric" value="0" autocomplete="off">
+            <span class="hint">예금·채권 이자 등 — 1,000만/2,000만 원 경계선에 합산됩니다.</span>
+          </div>
+          <div class="field">
+            <label for="dv-target">목표 월 세후 배당금 (원)</label>
+            <input id="dv-target" type="text" inputmode="numeric" value="1,000,000" autocomplete="off">
+            <div class="chips" aria-label="목표 월 세후 배당금 빠른 선택">
+              <button type="button" class="chip" data-dv-target="500000">50만</button>
+              <button type="button" class="chip" data-dv-target="1000000">100만</button>
+              <button type="button" class="chip" data-dv-target="2000000">200만</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="dv-fx">참고 환율 (원/USD)</label>
+            <input id="dv-fx" type="text" inputmode="numeric" value="1,450" autocomplete="off">
+            <span class="hint">미국 종목의 원화 환산 도우미에만 사용합니다. 계산은 전부 원화 입력 기준입니다.</span>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-small" id="dv-reset">초기값 되돌리기</button>
+        </div>
+        <p class="hint" id="dv-form-msg" role="status" aria-live="polite"></p>
+        <p class="hint">입력값은 이 브라우저(<code>localStorage</code>)에만 저장되며 서버로 전송되지 않습니다.</p>
+      </form>
+
+      <div class="dividend-results" aria-live="polite">
+        <div class="summary-grid" id="dv-summary"></div>
+
+        <div class="card dv-gauge-card">
+          <div class="card-head">
+            <h3>금융소득 경계선 게이지 <span class="tag dv-badge dv-badge-safe" id="dv-status-badge" data-status="safe">안전</span></h3>
+            <p class="hint" id="dv-gauge-value"></p>
+          </div>
+          <div class="dv-gauge" role="img" aria-label="총 금융소득과 1,000만·2,000만 원 경계선 게이지">
+            <div class="dv-gauge-track" id="dv-gauge-track">
+              <i class="dv-gauge-fill dv-gauge-safe" id="dv-gauge-fill" style="width:0%"></i>
+              <span class="dv-gauge-tick dv-tick1" style="left:50%" title="연 1,000만 원 · 피부양자 주의"></span>
+              <span class="dv-gauge-tick dv-tick2" style="left:100%" title="연 2,000만 원 · 금융소득종합과세"></span>
+            </div>
+            <div class="dv-gauge-labels" id="dv-gauge-labels" aria-hidden="true">
+              <span class="dv-gl-0">0원</span>
+              <span class="dv-gl-1">1,000만 원 · 피부양자 주의</span>
+              <span class="dv-gl-2">2,000만 원 · 종합과세</span>
+            </div>
+          </div>
+          <div id="dv-gauge-text"></div>
+          <p class="hint">참고: 2026년 고배당기업 배당소득 분리과세 특례가 있으나 요건은 국세청 안내를 확인하세요. 건강보험 피부양자 자격·금융소득종합과세 판단은 개인 상황과 연도별 제도에 따라 달라집니다.</p>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-head">
+            <h3>12개월 월별 세후 배당금 달력 <span class="tag tag-info">가정치</span></h3>
+            <p class="hint" id="dv-chart-sub"></p>
+          </div>
+          <div class="dv-chart" id="dv-chart" role="img" aria-label="12개월 월별 세후 배당금 막대 차트"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>목표 월 세후 배당금 역산</h3>
+            <p class="hint">평균 세후 배당률(가정) 기준 · 필요 투자 원금과 현재 대비 추가 투자금을 계산합니다.</p>
+          </div>
+          <div id="dv-target-result"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>종목별 상세</h3>
+            <p class="hint">항목별 세전 연 배당 · 원천징수 세액 · 세후 연 배당 · 세후 월평균</p>
+            <div class="card-actions"><button type="button" class="btn btn-small" id="dv-copy">결과 복사</button></div>
+          </div>
+          <p class="hint" id="dv-copy-msg" role="status"></p>
+          <div class="table-scroll" id="dv-table-wrap"></div>
+          <p class="hint" id="dv-table-note">원천징수(2026년 기준): 국내 상장주식·국내 ETF 15.4% (소득세 14% + 지방소득세 1.4%) · 미국 15.0% (현지 원천징수, 국내 추가 0%) · 중국 14.4% (참고) · 직접 입력 가능</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>배당·월배당 계산 공식</h3>
+        <ul class="tight">
+          <li><b>세전 연 배당:</b> 투자 원금 × 예상 연 배당률(가정)</li>
+          <li><b>원천징수 세액:</b> 세전 연 배당 × 원천징수 세율 (국내 15.4% / 미국 15.0% / 중국 14.4% / 직접 입력)</li>
+          <li><b>세후 월 평균:</b> (세전 연 배당 − 원천징수) ÷ 12</li>
+          <li><b>12개월 달력:</b> 지급 주기(월 배당 · 분기 3·6·9·12월 · 반기 6·12월 · 연 1회 4월)에 따라 세후 연 배당을 해당 월에 배분</li>
+          <li><b>목표 역산:</b> 목표 월 세후 배당금 × 12 ÷ 평균 세후 배당률</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>이 계산기가 가정하지 않는 것</h3>
+        <ul class="tight">
+          <li>예상 연 배당률은 입력한 <b>가정치</b>입니다. 실제 배당금·배당률·지급 시기는 종목과 해마다 달라지며, 배당이 줄거나 지급되지 않을 수 있습니다.</li>
+          <li>배당락, 환율 변동, 해외 원천징수율 변동, 종목별 세무 처리 차이는 반영하지 않았습니다.</li>
+          <li>미국 배당의 현지 원천징수 15.0%는 한미조세조약·계좌 유형에 따른 참고값이며, 연 금융소득 2,000만 원 이하 분리과세 종결 가정입니다.</li>
+          <li>금융소득 외 종합소득 합산 누진세율, 건강보험료 세부 산정은 반영하지 않았습니다.</li>
+          <li>이 계산기는 정보 제공용 순수 수학 시뮬레이션이며 투자 권유·세무 자문이 아닙니다.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <!-- ===================== 운영 참고: 결제 수수료·손익분기 (접이식) ===================== -->
   <section class="pay-fold" aria-labelledby="pay-fold-title">
     <details class="fold-card" id="payment-fold">
@@ -992,13 +1268,13 @@
   <div class="wrap"><div class="notice notice-warn">이 페이지의 계산기·비교표는 JavaScript를 사용합니다. 브라우저에서 JavaScript를 허용해 주세요. 5번 탭의 규제 요약과 안내는 JavaScript 없이도 볼 수 있습니다.</div></div>
 </noscript>
 
-<script src="data/brokers_2026_12.js"></script>
-<script src="data/marketplace_tools.js"></script>
-<script src="config.js"></script>
-<script src="calc.js"></script>
-<script src="filter_leading.js"></script>
-<script src="matching_builder.js"></script>
-<script src="supabase_client.js"></script>
-<script src="app.js"></script>
+<script src="data/brokers_2026_12.js?v=20261226p4"></script>
+<script src="data/marketplace_tools.js?v=20261226p4"></script>
+<script src="config.js?v=20261226p4"></script>
+<script src="calc.js?v=20261226p4"></script>
+<script src="filter_leading.js?v=20261226p4"></script>
+<script src="matching_builder.js?v=20261226p4"></script>
+<script src="supabase_client.js?v=20261226p4"></script>
+<script src="app.js?v=20261226p4"></script>
 </body>
 </html>

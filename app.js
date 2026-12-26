@@ -11,6 +11,8 @@
   var STORAGE_REVIEW = "stock_compare_hub_review_v1";
   var STORAGE_SPECS = "stock_compare_hub_specs_v1";
   var STORAGE_COMPOUND = "stock_compare_hub_compound_v1";
+  var STORAGE_AVGDOWN = "stock_compare_hub_avgdown_v1";
+  var STORAGE_DIVIDEND = "stock_compare_hub_dividend_v1";
   var FX_DEFAULT = 1450;
   var COMPOUND_DEFAULTS = {
     initial: 10000000, monthly: 500000, ratePct: 7.0, years: 10,
@@ -51,7 +53,13 @@
       applyTax: COMPOUND_DEFAULTS.applyTax
     },
     compoundFoldYears: null,
-    lastCompoundMarkdown: ""
+    lastCompoundMarkdown: "",
+    // 8. 물타기·평단가 계산기
+    avgdown: cloneJSON(C.AVGDOWN_DEFAULTS),
+    lastAvgDownMarkdown: "",
+    // 9. 배당·월배당 계산기
+    dividend: cloneJSON(C.DIVIDEND_DEFAULTS),
+    lastDividendMarkdown: ""
   };
 
   /* ---------------- helpers ---------------- */
@@ -203,18 +211,85 @@
     safeSet(STORAGE_COMPOUND, JSON.stringify(state.compound));
   }
 
+  function cloneJSON(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function loadAvgDown() {
+    var raw = safeGet(STORAGE_AVGDOWN);
+    if (!raw) return;
+    try {
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== "object") return;
+      var a = state.avgdown;
+      if (C.AVGDOWN_PRESETS[s.market]) a.market = s.market;
+      if (isFinite(s.feePct)) a.feePct = Math.max(0, Math.min(10, s.feePct));
+      if (isFinite(s.taxPct)) a.taxPct = Math.max(0, Math.min(10, s.taxPct));
+      if (typeof s.includeFee === "boolean") a.includeFee = s.includeFee;
+      if (isFinite(s.avgPrice) && s.avgPrice >= 0) a.avgPrice = Math.min(1e9, s.avgPrice);
+      if (isFinite(s.qty) && s.qty >= 0) a.qty = Math.min(1e12, s.qty);
+      if (isFinite(s.currentPrice) && s.currentPrice >= 0) a.currentPrice = Math.min(1e9, s.currentPrice);
+      if (isFinite(s.targetAvg) && s.targetAvg >= 0) a.targetAvg = Math.min(1e9, s.targetAvg);
+      if (Array.isArray(s.buys)) {
+        var buys = [];
+        for (var i = 0; i < Math.min(C.AVGDOWN_MAX_BUYS, s.buys.length); i++) {
+          var b = s.buys[i] || {};
+          buys.push({
+            price: isFinite(b.price) ? Math.max(0, Math.min(1e9, b.price)) : 0,
+            qty: isFinite(b.qty) ? Math.max(0, Math.min(1e12, b.qty)) : 0
+          });
+        }
+        if (buys.length) a.buys = buys;
+      }
+    } catch (e) { /* ignore */ }
+  }
+  function saveAvgDown() {
+    safeSet(STORAGE_AVGDOWN, JSON.stringify(state.avgdown));
+  }
+
+  function loadDividend() {
+    var raw = safeGet(STORAGE_DIVIDEND);
+    if (!raw) return;
+    try {
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== "object") return;
+      var d = state.dividend;
+      if (isFinite(s.fxRate) && s.fxRate >= 1) d.fxRate = Math.min(100000, s.fxRate);
+      if (isFinite(s.extraIncome) && s.extraIncome >= 0) d.extraIncome = Math.min(1e15, s.extraIncome);
+      if (isFinite(s.targetMonthly) && s.targetMonthly >= 0) d.targetMonthly = Math.min(1e12, s.targetMonthly);
+      if (Array.isArray(s.holdings) && s.holdings.length) {
+        var list = [];
+        for (var i = 0; i < Math.min(C.DIVIDEND_MAX_HOLDINGS, s.holdings.length); i++) {
+          var h = s.holdings[i] || {};
+          list.push({
+            name: typeof h.name === "string" ? h.name.slice(0, 40) : "",
+            kind: C.DIVIDEND_KINDS[h.kind] ? h.kind : "kr",
+            principal: isFinite(h.principal) ? Math.max(0, Math.min(1e15, h.principal)) : 0,
+            yieldPct: isFinite(h.yieldPct) ? Math.max(0, Math.min(50, h.yieldPct)) : 0,
+            freq: C.DIVIDEND_FREQS[h.freq] ? h.freq : "quarterly",
+            customRatePct: isFinite(h.customRatePct) ? Math.max(0, Math.min(100, h.customRatePct)) : 15.4
+          });
+        }
+        if (list.length) d.holdings = list;
+      }
+    } catch (e) { /* ignore */ }
+  }
+  function saveDividend() {
+    safeSet(STORAGE_DIVIDEND, JSON.stringify(state.dividend));
+  }
+
   /* ---------------- tabs ---------------- */
-  var TAB_IDS = ["cost", "compare", "tax", "review", "2027", "matching", "compound"];
-  function setTab(tab) {
+  var TAB_IDS = ["cost", "compare", "tax", "review", "2027", "matching", "compound", "avgdown", "dividend"];
+  function setTab(tab, opts) {
     if (TAB_IDS.indexOf(tab) === -1) tab = "cost";
     state.tab = tab;
     var buttons = document.querySelectorAll(".tab");
+    var activeBtn = null;
     for (var i = 0; i < buttons.length; i++) {
       var b = buttons[i];
       var on = b.dataset.tab === tab;
       b.classList.toggle("is-active", on);
       b.setAttribute("aria-selected", on ? "true" : "false");
       b.tabIndex = on ? 0 : -1;
+      if (on) activeBtn = b;
     }
     for (var j = 0; j < TAB_IDS.length; j++) {
       var panel = $("panel-" + TAB_IDS[j]);
@@ -223,12 +298,36 @@
     if (history.replaceState) {
       try { history.replaceState(null, "", "#" + tab); } catch (e) { /* file:// */ }
     }
+    // 모바일: 활성 탭이 오른쪽 화면 밖에 있지 않도록 탭바 안에서 가운데로 이동
+    if (activeBtn && typeof activeBtn.scrollIntoView === "function") {
+      try {
+        activeBtn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      } catch (e) {
+        try { activeBtn.scrollIntoView(); } catch (e2) { /* ignore */ }
+      }
+    }
+    // 탭 버튼을 눌렀을 때 페이지가 아래로 내려가 있으면 맨 위로
+    if (opts && opts.scrollTop) {
+      try {
+        if (window.scrollY > 120) window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (e3) {
+        try { if (window.scrollY > 120) window.scrollTo(0, 0); } catch (e4) { /* ignore */ }
+      }
+    }
+  }
+  function updateTabsScrollHint() {
+    var tabsEl = document.querySelector(".tabs");
+    var navEl = document.querySelector(".tabs-nav");
+    if (!tabsEl || !navEl) return;
+    var can = tabsEl.scrollWidth > tabsEl.clientWidth + 1;
+    navEl.classList.toggle("can-scroll", can);
+    navEl.classList.toggle("is-scrolled-end", tabsEl.scrollLeft + tabsEl.clientWidth >= tabsEl.scrollWidth - 4);
   }
   function initTabs() {
     var buttons = document.querySelectorAll(".tab");
     for (var i = 0; i < buttons.length; i++) {
       (function (btn, idx) {
-        btn.addEventListener("click", function () { setTab(btn.dataset.tab); });
+        btn.addEventListener("click", function () { setTab(btn.dataset.tab, { scrollTop: true }); });
         btn.addEventListener("keydown", function (ev) {
           var next = -1;
           if (ev.key === "ArrowRight") next = (idx + 1) % buttons.length;
@@ -238,13 +337,22 @@
           if (next >= 0) {
             ev.preventDefault();
             buttons[next].focus();
-            setTab(buttons[next].dataset.tab);
+            setTab(buttons[next].dataset.tab, { scrollTop: true });
           }
         });
       })(buttons[i], i);
     }
+    var tabsEl = document.querySelector(".tabs");
+    if (tabsEl) tabsEl.addEventListener("scroll", updateTabsScrollHint, { passive: true });
+    window.addEventListener("resize", updateTabsScrollHint);
     var initial = (location.hash || "").replace("#", "");
     setTab(TAB_IDS.indexOf(initial) !== -1 ? initial : "cost");
+    updateTabsScrollHint();
+    // 같은 페이지에서 해시만 바뀌는 이동(#compound · #avgdown · #dividend 등)도 탭 전환
+    window.addEventListener("hashchange", function () {
+      var h = (location.hash || "").replace("#", "");
+      if (TAB_IDS.indexOf(h) !== -1) setTab(h);
+    });
   }
 
   /* =========================================================
@@ -946,34 +1054,112 @@
     $("rv-copy").addEventListener("click", function () {
       var md = C.checklistToMarkdown(state.reviewEntries);
       copyText(md, function (ok) {
-        setMsg("rv-copy-msg", ok ? "마크다운을 클립보드에 복사했습니다." : "복사에 실패했습니다. 브라우저 권한을 확인하세요.");
-      });
+        setMsg("rv-copy-msg", ok ? "마크다운을 클립보드에 복사했습니다." : "복사에 실패했습니다. 열린 창의 문장을 직접 선택해 복사해 주세요.");
+      }, this);
     });
 
     renderReviewStats();
     renderReviewTable();
   }
 
-  function copyText(text, cb) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { cb(true); }, function () { cb(fallbackCopy(text)); });
-    } else {
-      cb(fallbackCopy(text));
+  var copyToastTimer = null;
+  function showCopyToast(ok) {
+    var el = $("copy-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "copy-toast";
+      el.className = "copy-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      document.body.appendChild(el);
     }
+    el.textContent = ok ? "복사 완료!" : "복사 실패 — 직접 복사해 주세요";
+    el.classList.toggle("is-error", !ok);
+    el.classList.add("is-show");
+    if (copyToastTimer) clearTimeout(copyToastTimer);
+    copyToastTimer = setTimeout(function () { el.classList.remove("is-show"); }, 2000);
+  }
+  function flashCopyButton(btn, ok) {
+    if (!btn || !btn.dataset || btn.textContent === undefined) return;
+    if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.textContent;
+    btn.textContent = ok ? "복사 완료 ✓" : "직접 복사 필요";
+    btn.classList.toggle("is-copied", !!ok);
+    if (btn.dataset.flashTimer) { try { clearTimeout(Number(btn.dataset.flashTimer)); } catch (e0) { /* ignore */ } }
+    btn.dataset.flashTimer = String(setTimeout(function () {
+      if (btn.dataset.origLabel) btn.textContent = btn.dataset.origLabel;
+      btn.classList.remove("is-copied");
+      delete btn.dataset.flashTimer;
+    }, 2000));
+  }
+  function selectElText(el) {
+    try {
+      var range = document.createRange();
+      range.selectNodeContents(el);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } catch (e) { /* ignore */ }
+  }
+  function showCopyFallback(text) {
+    var old = $("copy-fallback");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var ta = h("textarea", { id: "copy-fallback-text", class: "copy-fallback-text", readonly: true, "aria-label": "직접 복사용 텍스트" });
+    ta.value = text;
+    var box = h("div", { id: "copy-fallback", class: "copy-fallback", role: "dialog", "aria-modal": "true", "aria-label": "직접 복사" }, [
+      h("div", { class: "copy-fallback-inner" }, [
+        h("p", { class: "copy-fallback-title", text: "자동 복사가 차단되었습니다. 아래 텍스트를 길게 눌러 직접 복사해 주세요." }),
+        ta,
+        h("div", { class: "form-actions" }, h("button", {
+          type: "button", class: "btn btn-small", text: "닫기",
+          onclick: function () {
+            var o = $("copy-fallback");
+            if (o && o.parentNode) o.parentNode.removeChild(o);
+          }
+        }))
+      ])
+    ]);
+    document.body.appendChild(box);
+    try { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); } catch (e) { /* ignore */ }
+  }
+  function copyText(text, cb, btn, selectEl) {
+    var str = text === null || text === undefined ? "" : String(text);
+    function finish(ok) {
+      flashCopyButton(btn, ok);
+      showCopyToast(ok);
+      if (!ok) {
+        if (selectEl) selectElText(selectEl);
+        else showCopyFallback(str);
+      }
+      if (typeof cb === "function") cb(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        navigator.clipboard.writeText(str).then(function () { finish(true); }, function () { finish(fallbackCopy(str)); });
+        return;
+      } catch (e) { /* fall through */ }
+    }
+    finish(fallbackCopy(str));
   }
   function fallbackCopy(text) {
+    var ta = null;
+    var ok = false;
     try {
-      var ta = document.createElement("textarea");
+      ta = document.createElement("textarea");
       ta.value = text;
       ta.setAttribute("readonly", "");
       ta.style.position = "fixed";
+      ta.style.top = "0";
+      ta.style.left = "-9999px";
       ta.style.opacity = "0";
+      ta.style.fontSize = "12pt";
       document.body.appendChild(ta);
+      ta.focus();
       ta.select();
-      var ok = document.execCommand("copy");
-      document.body.removeChild(ta);
-      return ok;
-    } catch (e) { return false; }
+      try { ta.setSelectionRange(0, ta.value.length); } catch (e2) { /* ignore */ }
+      ok = document.execCommand("copy");
+    } catch (e) { ok = false; }
+    if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+    return !!ok;
   }
 
   /* =========================================================
@@ -1260,12 +1446,759 @@
       copyBtn.addEventListener("click", function () {
         copyText(state.lastCompoundMarkdown, function (ok) {
           setMsg("cp-copy-msg", ok ? "결과를 마크다운으로 클립보드에 복사했습니다." : "복사에 실패했습니다. 브라우저 클립보드 권한을 확인하세요.");
-        });
+        }, this);
       });
     }
 
     syncInputs();
     renderCompound();
+  }
+
+  /* =========================================================
+   * 8. 물타기·평단가 계산기
+   * ========================================================= */
+  function fmtSignedPct(v, digits) {
+    if (v === null || v === undefined || !isFinite(v)) return "—";
+    var d = digits === undefined ? 2 : digits;
+    return (v > 0 ? "+" : "") + Number(v).toFixed(d) + "%";
+  }
+
+  function avgDownInput() {
+    var a = state.avgdown;
+    return {
+      market: a.market, feePct: a.feePct, taxPct: a.taxPct, includeFee: a.includeFee,
+      avgPrice: a.avgPrice, qty: a.qty, buys: a.buys,
+      currentPrice: a.currentPrice, targetAvg: a.targetAvg
+    };
+  }
+
+  function buildBuyRows() {
+    var wrap = $("ad-buys");
+    if (!wrap) return;
+    clear(wrap);
+    var a = state.avgdown;
+    for (var i = 0; i < a.buys.length; i++) {
+      (function (idx) {
+        var b = a.buys[idx];
+        var removeBtn = h("button", { type: "button", class: "btn btn-small ad-buy-remove", dataset: { index: String(idx) }, "aria-label": (idx + 1) + "차 추가 매수 삭제", text: "✕" });
+        if (a.buys.length <= 1) removeBtn.disabled = true;
+        wrap.appendChild(h("div", { class: "ad-buy-row", dataset: { index: String(idx) } }, [
+          h("span", { class: "ad-buy-no", text: (idx + 1) + "차" }),
+          h("div", { class: "field" }, [
+            h("label", { for: "ad-buy-price-" + idx, text: "단가" }),
+            h("input", { id: "ad-buy-price-" + idx, class: "ad-buy-price", type: "number", step: "any", min: "0", inputmode: "decimal", value: String(b.price), "aria-label": (idx + 1) + "차 추가 매수 단가" })
+          ]),
+          h("div", { class: "field" }, [
+            h("label", { for: "ad-buy-qty-" + idx, text: "수량" }),
+            h("input", { id: "ad-buy-qty-" + idx, class: "ad-buy-qty", type: "number", step: "any", min: "0", inputmode: "decimal", value: String(b.qty), "aria-label": (idx + 1) + "차 추가 매수 수량" })
+          ]),
+          removeBtn
+        ]));
+      })(i);
+    }
+    var addBtn = $("ad-add-buy");
+    if (addBtn) {
+      var max = C.AVGDOWN_MAX_BUYS;
+      addBtn.disabled = a.buys.length >= max;
+      addBtn.textContent = a.buys.length >= max ? "최대 " + max + "회차" : "+ 차수 추가 (" + a.buys.length + "/" + max + ")";
+    }
+  }
+
+  function resetAvgDown() {
+    var d = C.AVGDOWN_DEFAULTS;
+    var a = state.avgdown;
+    a.market = d.market; a.feePct = d.feePct; a.taxPct = d.taxPct; a.includeFee = d.includeFee;
+    a.avgPrice = d.avgPrice; a.qty = d.qty; a.buys = cloneJSON(d.buys);
+    a.currentPrice = d.currentPrice; a.targetAvg = d.targetAvg;
+  }
+
+  function syncAvgDownInputs() {
+    var a = state.avgdown;
+    var avgEl = $("ad-avg"), qtyEl = $("ad-qty"), feeEl = $("ad-fee"), taxEl = $("ad-tax"), curEl = $("ad-current"), tgtEl = $("ad-target");
+    if (avgEl) avgEl.value = String(a.avgPrice);
+    if (qtyEl) qtyEl.value = String(a.qty);
+    if (feeEl) feeEl.value = String(a.feePct);
+    if (taxEl) taxEl.value = String(a.taxPct);
+    if (curEl) curEl.value = a.currentPrice > 0 ? String(a.currentPrice) : "";
+    if (tgtEl) tgtEl.value = a.targetAvg > 0 ? String(a.targetAvg) : "";
+    var includeEl = $("ad-include-fee");
+    if (includeEl) includeEl.checked = a.includeFee;
+    buildBuyRows();
+  }
+
+  function renderAvgDown() {
+    var a = state.avgdown;
+    var r = C.avgDownCalc(avgDownInput());
+    state.lastAvgDownMarkdown = C.avgDownToMarkdown(r);
+    var cur = r.currency;
+    var price = function (v) { return C.formatPrice(v, cur); };
+    var money = function (v) { return cur === "USD" ? C.formatUSD(v) : C.formatKRW(v); };
+
+    var chips = document.querySelectorAll("#avgdown-form [data-ad-market]");
+    for (var i = 0; i < chips.length; i++) {
+      var on = chips[i].dataset.adMarket === a.market;
+      chips[i].classList.toggle("is-active", on);
+      chips[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    setText("ad-rate-note", r.marketNote);
+    setText("ad-avg-label", cur === "USD" ? "기존 평균 단가 ($)" : "기존 평균 단가 (원)");
+    setText("ad-current-label", cur === "USD" ? "현재가 ($, 선택)" : "현재가 (원, 선택)");
+    setText("ad-target-label", cur === "USD" ? "목표 평단가 ($, 선택)" : "목표 평단가 (원, 선택)");
+    var srcText = r.currentPriceSource === "input" ? "입력한 현재가" : r.currentPriceSource === "lastBuy" ? "마지막 추가 매수 단가" : r.currentPriceSource === "avgPrice" ? "기존 평균단가" : "—";
+    setText("ad-current-hint", r.currentPrice > 0
+      ? "현재가로 " + price(r.currentPrice) + " 사용 중 (" + srcText + "). 칸을 비우면 마지막 추가 매수 단가를 사용합니다."
+      : "평균 단가·추가 매수 단가·현재가를 입력하면 손익률을 계산합니다.");
+
+    // ----- KPI 4장 -----
+    var summary = $("ad-summary");
+    clear(summary);
+    var cards = [
+      { label: "새 평균단가 (수수료 제외)", value: price(r.newAvg),
+        sub: r.totalQty > 0 ? "기존 " + price(r.avgPrice) + " 대비 " + fmtSignedPct(r.avgChangePct) + " · 총 " + C.formatQty(r.totalQty) + "주" : "평균 단가와 수량을 입력하세요" },
+      { label: "실질 본전가 (수수료·세금 반영)", value: price(r.breakevenPrice),
+        sub: r.includeFee ? "편도 " + r.feePct + "% + 매도세 " + r.taxPct + "% → 순수 평단 대비 " + fmtSignedPct(r.breakevenUpliftPct) : "수수료·세금 미반영 — 순수 평단과 동일" },
+      { label: "현재가 기준 손익률", value: r.currentPrice > 0 ? fmtSignedPct(r.returnPct) : "—",
+        sub: r.currentPrice > 0 ? "현재가 " + price(r.currentPrice) + " · 평가손익 " + money(r.pnlAmount) + " · 평가금 " + money(r.evalAmount) : "현재가를 입력하거나 추가 매수 단가를 넣으세요",
+        tone: r.currentPrice > 0 ? (r.returnPct > 0 ? "up" : (r.returnPct < 0 ? "down" : "")) : "" },
+      { label: "본전 회복 필요 상승률", value: r.currentPrice > 0 ? (r.recoverToBreakevenPct <= 0 ? "회복 완료" : fmtSignedPct(r.recoverToBreakevenPct)) : "—",
+        sub: r.currentPrice > 0
+          ? (r.recoverToBreakevenPct <= 0
+            ? "현재가가 실질 본전가 이상(" + fmtSignedPct(r.recoverToBreakevenPct) + ") · 순수 평단까지 " + fmtSignedPct(r.recoverToAvgPct)
+            : "현재가 → 실질 본전가 · 순수 평단까지 " + fmtSignedPct(r.recoverToAvgPct) + " · 하락폭 −" + r.dropPct.toFixed(2) + "% (비대칭" + (r.asymmetryRatio !== null ? " ×" + r.asymmetryRatio.toFixed(2) : "") + ")")
+          : "현재가를 입력하세요" }
+    ];
+    for (var c = 0; c < cards.length; c++) {
+      var valClass = "stat-value" + (cards[c].tone === "up" ? " ad-tone-up" : cards[c].tone === "down" ? " ad-tone-down" : "");
+      summary.appendChild(h("div", { class: "stat-card" }, [
+        h("span", { class: "stat-label", text: cards[c].label }),
+        h("b", { class: valClass, text: cards[c].value }),
+        h("span", { class: "stat-sub", text: cards[c].sub })
+      ]));
+    }
+
+    // ----- 평단 위치 맵 -----
+    var rangeEl = $("ad-range");
+    clear(rangeEl);
+    var legendEl = $("ad-range-legend");
+    clear(legendEl);
+    var span = r.maxPrice - r.minPrice;
+    var markers = [];
+    if (r.avgPrice > 0) markers.push({ cls: "ad-dot-avg", label: "기존 평단", value: r.avgPrice });
+    for (var bi = 0; bi < r.buys.length; bi++) markers.push({ cls: "ad-dot-buy", label: "추가 " + r.buys[bi].step + "차 매수가", value: r.buys[bi].price });
+    if (r.newAvg > 0) markers.push({ cls: "ad-dot-new", label: "새 평단", value: r.newAvg });
+    if (r.breakevenPrice > 0) markers.push({ cls: "ad-dot-be", label: "실질 본전가", value: r.breakevenPrice });
+    if (r.currentPrice > 0) markers.push({ cls: "ad-dot-cur", label: "현재가", value: r.currentPrice });
+    if (!markers.length) {
+      setText("ad-range-sub", "평균 단가·추가 매수·현재가를 입력하면 가격 위치가 표시됩니다.");
+      rangeEl.appendChild(h("p", { class: "hint", text: "표시할 가격이 없습니다." }));
+    } else {
+      var track = h("div", { class: "ad-range-track" });
+      for (var mi = 0; mi < markers.length; mi++) {
+        var mk = markers[mi];
+        var pos = span > 0 ? ((mk.value - r.minPrice) / span) * 100 : 50;
+        pos = Math.max(0, Math.min(100, pos));
+        track.appendChild(h("span", {
+          class: "ad-marker " + mk.cls,
+          style: { left: pos.toFixed(2) + "%" },
+          title: mk.label + " " + price(mk.value),
+          "aria-hidden": "true"
+        }));
+      }
+      rangeEl.appendChild(track);
+      rangeEl.appendChild(h("div", { class: "ad-range-scale", "aria-hidden": "true" }, [
+        h("span", { text: price(r.minPrice) }),
+        h("span", { text: price(r.maxPrice) })
+      ]));
+      for (var li = 0; li < markers.length; li++) {
+        legendEl.appendChild(h("li", { class: "legend-item" }, [
+          h("span", { class: "legend-dot " + markers[li].cls }),
+          markers[li].label + " " + price(markers[li].value)
+        ]));
+      }
+      setText("ad-range-sub", "가격 범위 " + price(r.minPrice) + " ~ " + price(r.maxPrice) + " · 점 위치는 가격에 비례 · 현재가 " + (r.currentPrice > 0 ? price(r.currentPrice) : "—"));
+    }
+
+    // ----- 하락폭 vs 본전 회복 필요 상승률 비대칭 바 -----
+    var asymEl = $("ad-asym");
+    clear(asymEl);
+    if (r.currentPrice <= 0 || r.newAvg <= 0) {
+      setText("ad-asym-sub", "현재가와 평균 단가가 있어야 계산됩니다.");
+      asymEl.appendChild(h("p", { class: "hint", text: "현재가를 입력하거나 추가 매수 단가를 넣으면 비대칭 바가 표시됩니다." }));
+    } else {
+      var barsDef = [
+        { cls: "ad-bar-drop", label: "하락폭 (새 평단 대비)", value: r.dropPct, text: "−" + r.dropPct.toFixed(2) + "%", sub: "현재가 " + price(r.currentPrice) + " vs 새 평단 " + price(r.newAvg) },
+        { cls: "ad-bar-up", label: "본전까지 필요 상승률 (순수 평단)", value: Math.max(0, r.recoverToAvgPct), text: fmtSignedPct(r.recoverToAvgPct), sub: "현재가 → 새 평단 " + price(r.newAvg) },
+        { cls: "ad-bar-be", label: "본전까지 필요 상승률 (실질 본전가)", value: Math.max(0, r.recoverToBreakevenPct), text: fmtSignedPct(r.recoverToBreakevenPct), sub: "현재가 → 실질 본전가 " + price(r.breakevenPrice) }
+      ];
+      var maxVal = 1;
+      for (var bi2 = 0; bi2 < barsDef.length; bi2++) maxVal = Math.max(maxVal, barsDef[bi2].value);
+      for (var bj = 0; bj < barsDef.length; bj++) {
+        var bd = barsDef[bj];
+        var w = bd.value > 0 ? Math.max(1.5, (bd.value / maxVal) * 100) : 0;
+        asymEl.appendChild(h("div", { class: "ad-bar-row" }, [
+          h("div", { class: "ad-bar-head" }, [
+            h("span", { class: "ad-bar-label", text: bd.label }),
+            h("b", { class: "ad-bar-val", text: bd.text })
+          ]),
+          h("div", { class: "ad-bar-track" }, h("i", { class: "ad-bar-fill " + bd.cls, style: { width: w.toFixed(2) + "%" } })),
+          h("span", { class: "hint", text: bd.sub })
+        ]));
+      }
+      setText("ad-asym-sub", r.dropPct > 0
+        ? "손실률 −" + r.dropPct.toFixed(2) + "% → 본전까지 +" + r.recoverToAvgPct.toFixed(2) + "% (실질 본전가 기준 +" + r.recoverToBreakevenPct.toFixed(2) + "%) · 비대칭 배율 ×" + (r.asymmetryRatio !== null ? r.asymmetryRatio.toFixed(2) : "—")
+        : "현재가가 새 평단 이상이라 회복 필요 상승률이 0% 이하입니다.");
+    }
+
+    // ----- 목표 평단가 역산 -----
+    var tgtEl = $("ad-target-result");
+    clear(tgtEl);
+    var tg = r.target;
+    if (tg.status === "none") {
+      tgtEl.appendChild(h("p", { class: "hint", text: "목표 평단가를 입력하면 기존 보유 기준 · 현재가로 추가 매수 시 필요한 수량·금액을 계산합니다." }));
+    } else if (tg.status === "ok") {
+      tgtEl.appendChild(h("div", { class: "ad-target-grid" }, [
+        h("div", { class: "ad-target-item" }, [h("span", { class: "stat-label", text: "필요 추가 수량" }), h("b", { class: "stat-value", text: C.formatQty(tg.needQty) + "주" })]),
+        h("div", { class: "ad-target-item" }, [h("span", { class: "stat-label", text: "필요 추가 금액" }), h("b", { class: "stat-value", text: money(tg.needAmount) })]),
+        h("div", { class: "ad-target-item" }, [h("span", { class: "stat-label", text: "매수 수수료 (가정)" }), h("b", { class: "stat-value", text: money(tg.needFee) })])
+      ]));
+      tgtEl.appendChild(h("p", { class: "hint", text: tg.message + " · 목표 " + price(tg.targetAvg) + " · 현재가 " + price(r.currentPrice) }));
+    } else {
+      tgtEl.appendChild(h("p", { class: "ad-target-msg", text: tg.message }));
+    }
+
+    // ----- 차수별 누적 표 -----
+    var wrap = $("ad-table-wrap");
+    clear(wrap);
+    var thead = h("thead", null, h("tr", null, [
+      h("th", { scope: "col", text: "차수" }),
+      h("th", { scope: "col", class: "num", text: "단가" }),
+      h("th", { scope: "col", class: "num", text: "수량" }),
+      h("th", { scope: "col", class: "num", text: "매수금" }),
+      h("th", { scope: "col", class: "num", text: "누적 수량" }),
+      h("th", { scope: "col", class: "num", text: "누적 평단" }),
+      h("th", { scope: "col", class: "num", text: "현재 평가손익%" })
+    ]));
+    var tbody = h("tbody");
+    for (var ri = 0; ri < r.rows.length; ri++) {
+      var row = r.rows[ri];
+      tbody.appendChild(h("tr", ri === r.rows.length - 1 && r.rows.length > 2 ? { class: "ad-row-final" } : null, [
+        h("th", { scope: "row", text: row.label }),
+        h("td", { class: "num", text: price(row.price) }),
+        h("td", { class: "num", text: C.formatQty(row.qty) }),
+        h("td", { class: "num", text: money(row.amount) }),
+        h("td", { class: "num", text: C.formatQty(row.cumQty) }),
+        h("td", { class: "num", text: price(row.cumAvg) }),
+        h("td", { class: "num", text: row.pnlPct === null ? "—" : fmtSignedPct(row.pnlPct) })
+      ]));
+    }
+    wrap.appendChild(h("table", { class: "ad-table" }, [thead, tbody]));
+    setText("ad-table-note", r.includeFee
+      ? "현재 평가손익% = 현재가 ÷ 누적 평단 − 1 (수수료·세금 제외) · 수수료·세금 반영 실현 가정 손익은 KPI 부가설명 참고"
+      : "현재 평가손익% = 현재가 ÷ 누적 평단 − 1 (수수료·세금 미반영)");
+  }
+
+  function initAvgDown() {
+    var form = $("avgdown-form");
+    if (!form) return;
+    var a = state.avgdown;
+
+    form.addEventListener("click", function (ev) {
+      var t = ev.target;
+      if (!t || !t.dataset) return;
+      if (t.dataset.adMarket) {
+        var preset = C.AVGDOWN_PRESETS[t.dataset.adMarket];
+        if (!preset) return;
+        a.market = preset.id;
+        a.feePct = preset.feePct;
+        a.taxPct = preset.taxPct;
+        var feeEl = $("ad-fee"), taxEl = $("ad-tax");
+        if (feeEl) feeEl.value = String(a.feePct);
+        if (taxEl) taxEl.value = String(a.taxPct);
+        saveAvgDown(); renderAvgDown();
+        return;
+      }
+      if (t.id === "ad-add-buy") {
+        if (a.buys.length >= C.AVGDOWN_MAX_BUYS) return;
+        a.buys.push({ price: 0, qty: 0 });
+        buildBuyRows(); saveAvgDown(); renderAvgDown();
+        return;
+      }
+      if (t.classList.contains("ad-buy-remove")) {
+        if (a.buys.length <= 1) return;
+        var idx = Number(t.dataset.index);
+        a.buys.splice(idx, 1);
+        buildBuyRows(); saveAvgDown(); renderAvgDown();
+        return;
+      }
+      if (t.id === "ad-reset") {
+        resetAvgDown();
+        syncAvgDownInputs(); saveAvgDown(); renderAvgDown();
+        setMsg("ad-copy-msg", "기본 가정치(코스피 · 평단 10,000원 × 100주 · 1차 8,000원 × 100주)로 되돌렸습니다.");
+        return;
+      }
+    });
+
+    form.addEventListener("input", function (ev) {
+      var t = ev.target;
+      if (!t) return;
+      if (t.id === "ad-fee") {
+        var v = parseNumber(t.value);
+        if (t.value !== "" && isFinite(v)) { a.feePct = Math.max(0, Math.min(10, v)); saveAvgDown(); renderAvgDown(); }
+        return;
+      }
+      if (t.id === "ad-tax") {
+        var v2 = parseNumber(t.value);
+        if (t.value !== "" && isFinite(v2)) { a.taxPct = Math.max(0, Math.min(10, v2)); saveAvgDown(); renderAvgDown(); }
+        return;
+      }
+      if (t.id === "ad-avg") {
+        var v3 = parseNumber(t.value);
+        if (t.value !== "" && isFinite(v3)) { a.avgPrice = Math.max(0, Math.min(1e9, v3)); saveAvgDown(); renderAvgDown(); }
+        return;
+      }
+      if (t.id === "ad-qty") {
+        var v4 = parseNumber(t.value);
+        if (t.value !== "" && isFinite(v4)) { a.qty = Math.max(0, Math.min(1e12, v4)); saveAvgDown(); renderAvgDown(); }
+        return;
+      }
+      if (t.id === "ad-current") {
+        a.currentPrice = t.value === "" ? 0 : Math.max(0, Math.min(1e9, parseNumber(t.value) || 0));
+        saveAvgDown(); renderAvgDown();
+        return;
+      }
+      if (t.id === "ad-target") {
+        a.targetAvg = t.value === "" ? 0 : Math.max(0, Math.min(1e9, parseNumber(t.value) || 0));
+        saveAvgDown(); renderAvgDown();
+        return;
+      }
+      if (t.classList.contains("ad-buy-price") || t.classList.contains("ad-buy-qty")) {
+        var row = t.closest(".ad-buy-row");
+        var idx2 = row ? Number(row.dataset.index) : -1;
+        if (idx2 >= 0 && a.buys[idx2]) {
+          var val = t.value === "" ? 0 : (parseNumber(t.value) || 0);
+          if (t.classList.contains("ad-buy-price")) a.buys[idx2].price = Math.max(0, Math.min(1e9, val));
+          else a.buys[idx2].qty = Math.max(0, Math.min(1e12, val));
+          saveAvgDown(); renderAvgDown();
+        }
+        return;
+      }
+    });
+
+    var inc = $("ad-include-fee");
+    if (inc) {
+      inc.addEventListener("change", function () {
+        a.includeFee = inc.checked;
+        saveAvgDown(); renderAvgDown();
+      });
+    }
+
+    var copyBtn = $("ad-copy");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function () {
+        copyText(state.lastAvgDownMarkdown, function (ok) {
+          setMsg("ad-copy-msg", ok ? "결과를 마크다운으로 클립보드에 복사했습니다." : "복사에 실패했습니다. 브라우저 클립보드 권한을 확인하세요.");
+        }, this);
+      });
+    }
+
+    syncAvgDownInputs();
+    renderAvgDown();
+  }
+
+  /* =========================================================
+   * 9. 배당·월배당 계산기
+   * ========================================================= */
+  function dividendInput() {
+    var d = state.dividend;
+    return { fxRate: d.fxRate, extraIncome: d.extraIncome, targetMonthly: d.targetMonthly, holdings: d.holdings };
+  }
+
+  function dvSelect(id, cls, orderList, defs, selected) {
+    var sel = h("select", { id: id, class: cls });
+    for (var i = 0; i < orderList.length; i++) {
+      var def = defs[orderList[i]];
+      sel.appendChild(h("option", { value: def.id, text: def.label }));
+    }
+    sel.value = selected;
+    return sel;
+  }
+
+  var DV_KIND_ORDER = ["kr", "us", "cn", "custom"];
+  var DV_FREQ_ORDER = ["monthly", "quarterly", "semiannual", "annual"];
+
+  function buildHoldingRows() {
+    var wrap = $("dv-holdings");
+    if (!wrap) return;
+    clear(wrap);
+    var d = state.dividend;
+    for (var i = 0; i < d.holdings.length; i++) {
+      (function (idx) {
+        var hd = d.holdings[idx];
+        var kindSel = dvSelect("dv-kind-" + idx, "dv-kind", DV_KIND_ORDER, C.DIVIDEND_KINDS, hd.kind);
+        var freqSel = dvSelect("dv-freq-" + idx, "dv-freq", DV_FREQ_ORDER, C.DIVIDEND_FREQS, hd.freq);
+        var removeBtn = h("button", { type: "button", class: "btn btn-small dv-remove", dataset: { index: String(idx) }, "aria-label": (hd.name || (idx + 1) + "번 종목") + " 삭제", text: "삭제" });
+        if (d.holdings.length <= 1) removeBtn.disabled = true;
+        wrap.appendChild(h("div", { class: "dv-row", dataset: { index: String(idx), kind: hd.kind } }, [
+          h("div", { class: "field dv-f-name" }, [
+            h("label", { for: "dv-name-" + idx, text: "종목명 (자유 메모)" }),
+            h("input", { id: "dv-name-" + idx, class: "dv-name", type: "text", maxlength: "40", autocomplete: "off", placeholder: "예: 배당 포트폴리오 A", value: hd.name })
+          ]),
+          h("div", { class: "field dv-f-kind" }, [
+            h("label", { for: "dv-kind-" + idx, text: "구분 (원천징수)" }),
+            kindSel
+          ]),
+          h("div", { class: "field dv-f-principal" }, [
+            h("label", { for: "dv-principal-" + idx, text: "투자 원금 (원)" }),
+            h("input", { id: "dv-principal-" + idx, class: "dv-principal", type: "text", inputmode: "numeric", autocomplete: "off", value: comma(hd.principal) })
+          ]),
+          h("div", { class: "field dv-f-yield" }, [
+            h("label", { for: "dv-yield-" + idx, text: "예상 연 배당률 (%)" }),
+            h("input", { id: "dv-yield-" + idx, class: "dv-yield", type: "number", step: "0.1", min: "0", max: "50", inputmode: "decimal", value: String(hd.yieldPct) })
+          ]),
+          h("div", { class: "field dv-f-freq" }, [
+            h("label", { for: "dv-freq-" + idx, text: "지급 주기" }),
+            freqSel
+          ]),
+          h("div", { class: "dv-f-actions" }, [removeBtn]),
+          h("div", { class: "field dv-extra dv-f-custom" }, [
+            h("label", { for: "dv-custom-" + idx, text: "직접 입력 세율 (%) — 원천징수 세율" }),
+            h("input", { id: "dv-custom-" + idx, class: "dv-custom", type: "number", step: "0.1", min: "0", max: "100", inputmode: "decimal", value: String(hd.customRatePct) })
+          ]),
+          h("div", { class: "dv-extra dv-us-helper" }, [
+            h("div", { class: "field dv-usd-field" }, [
+              h("label", { for: "dv-usd-" + idx, text: "달러 금액 ($) — 원화 환산 도우미" }),
+              h("input", { id: "dv-usd-" + idx, class: "dv-usd", type: "number", step: "any", min: "0", inputmode: "decimal", placeholder: "예: 10000" })
+            ]),
+            h("button", { type: "button", class: "btn btn-small dv-usd-apply", dataset: { index: String(idx) }, text: "원화로 넣기" }),
+            h("span", { class: "hint dv-usd-hint", text: "$1 = " + comma(state.dividend.fxRate) + "원 기준 (참고 환율, 실제 환율과 다를 수 있음)" })
+          ])
+        ]));
+      })(i);
+    }
+    var addBtn = $("dv-add-row");
+    if (addBtn) {
+      var max = C.DIVIDEND_MAX_HOLDINGS;
+      addBtn.disabled = d.holdings.length >= max;
+      addBtn.textContent = d.holdings.length >= max ? "최대 " + max + "종목" : "+ 종목 추가 (" + d.holdings.length + "/" + max + ")";
+    }
+    setText("dv-count-hint", "현재 " + d.holdings.length + " / " + C.DIVIDEND_MAX_HOLDINGS + "종목 · 종목명은 자유 메모(특정 종목 추천 아님) · 모든 금액은 원화 환산 입력");
+  }
+
+  function resetDividend() {
+    var d = C.DIVIDEND_DEFAULTS;
+    var s = state.dividend;
+    s.fxRate = d.fxRate; s.extraIncome = d.extraIncome; s.targetMonthly = d.targetMonthly;
+    s.holdings = cloneJSON(d.holdings);
+  }
+
+  function syncDividendInputs() {
+    var d = state.dividend;
+    var fxEl = $("dv-fx"), exEl = $("dv-extra"), tgEl = $("dv-target");
+    if (fxEl) fxEl.value = comma(d.fxRate);
+    if (exEl) exEl.value = comma(d.extraIncome);
+    if (tgEl) tgEl.value = comma(d.targetMonthly);
+    buildHoldingRows();
+  }
+
+  function renderDividend() {
+    var d = state.dividend;
+    var r = C.dividendCalc(dividendInput());
+    state.lastDividendMarkdown = C.dividendToMarkdown(r);
+
+    // ----- KPI 4장 -----
+    var summary = $("dv-summary");
+    clear(summary);
+    var cards = [
+      { label: "세전 연 배당 (가정)", value: C.formatKRW(r.totalGross), sub: "투자 원금 " + C.formatKRW(r.totalPrincipal) + " · 가중평균 배당률 " + r.grossYieldPct.toFixed(2) + "%" },
+      { label: "세후 연 배당", value: C.formatKRW(r.totalNet), sub: "평균 세후 배당률 " + r.netYieldPct.toFixed(2) + "% · 원천징수 차감 후" },
+      { label: "세후 월 평균", value: C.formatKRW(r.totalNetMonthly), sub: "세후 연 배당 ÷ 12 · 지급 주기와 무관한 월평균" },
+      { label: "예상 원천징수 세액", value: C.formatKRW(r.totalTax), sub: "실효세율 " + r.effectiveTaxRatePct.toFixed(2) + "% · 국내 15.4% / 미국 15.0% / 중국 14.4%" }
+    ];
+    for (var c = 0; c < cards.length; c++) {
+      summary.appendChild(h("div", { class: "stat-card" }, [
+        h("span", { class: "stat-label", text: cards[c].label }),
+        h("b", { class: "stat-value", text: cards[c].value }),
+        h("span", { class: "stat-sub", text: cards[c].sub })
+      ]));
+    }
+
+    // ----- 2단계 세금·건보료 경계선 게이지 -----
+    var badge = $("dv-status-badge");
+    if (badge) {
+      badge.textContent = r.statusLabel;
+      badge.className = "tag dv-badge dv-badge-" + r.status;
+      badge.setAttribute("data-status", r.status);
+    }
+    var fill = $("dv-gauge-fill");
+    if (fill) {
+      fill.className = "dv-gauge-fill dv-gauge-" + r.status;
+      fill.style.width = Math.max(r.financialIncome > 0 ? 1.5 : 0, r.gaugePct).toFixed(2) + "%";
+    }
+    setText("dv-gauge-value", "현재 총 금융소득 " + C.formatKRW(r.financialIncome) + " / 기준선 2,000만 원");
+    var gText = $("dv-gauge-text");
+    clear(gText);
+    gText.appendChild(h("p", { class: "body-text" }, [
+      "현재 총 금융소득 = 배당 세전 " + C.formatKRW(r.totalGross) + " + 추가 이자 " + C.formatKRW(r.extraIncome) + " = ",
+      h("b", { text: C.formatKRW(r.financialIncome) })
+    ]));
+    if (r.status === "safe") {
+      gText.appendChild(h("p", { class: "hint", text: "1,000만 원까지 " + C.formatKRW(r.headroom1) + " 여유 · 2,000만 원까지 " + C.formatKRW(r.headroom2) + " 여유 — 현재는 피부양자 자격·금융소득종합과세 기준 아래입니다(참고)." }));
+    } else if (r.status === "careful") {
+      gText.appendChild(h("p", { class: "hint", text: "1,000만 원 초과 +" + C.formatKRW(r.over1) + " — 건강보험 피부양자 자격 탈락 주의 구간. 2,000만 원까지 " + C.formatKRW(r.headroom2) + " 여유." }));
+    } else {
+      gText.appendChild(h("p", { class: "hint", text: "2,000만 원 초과 +" + C.formatKRW(r.over2) + " — 금융소득종합과세 대상(5월 확정신고). 1,000만 원 초과 누적 " + C.formatKRW(r.over1) + " · 타 소득 합산 누진세율·직장가입자 건보료 소득월액 주의." }));
+    }
+
+    // ----- 12개월 월별 세후 배당금 달력 차트 -----
+    var chart = $("dv-chart");
+    clear(chart);
+    var maxNet = r.maxMonthNet > 0 ? r.maxMonthNet : 1;
+    var bars = h("div", { class: "dv-bars" });
+    for (var m = 0; m < 12; m++) {
+      var mo = r.months[m];
+      var hPct = mo.net > 0 ? Math.max((mo.net / maxNet) * 100, 3) : 0;
+      var isMax = mo.net > 0 && Math.abs(mo.net - r.maxMonthNet) < 1e-9;
+      bars.appendChild(h("div", {
+        class: "dv-col" + (isMax ? " dv-col-max" : ""),
+        title: mo.month + "월 · 세후 " + C.formatKRW(mo.net) + " (세전 " + C.formatKRW(mo.gross) + " − 원천징수 " + C.formatKRW(mo.tax) + ")"
+      }, h("i", { class: "dv-bar", style: { height: hPct.toFixed(2) + "%" } })));
+    }
+    chart.appendChild(bars);
+    var axis = h("div", { class: "dv-axis", "aria-hidden": "true" });
+    for (var m2 = 0; m2 < 12; m2++) axis.appendChild(h("span", { class: "dv-axis-cell", text: (m2 + 1) + "월" }));
+    chart.appendChild(axis);
+    var maxIdx = 0;
+    for (var m3 = 1; m3 < 12; m3++) if (r.months[m3].net > r.months[maxIdx].net) maxIdx = m3;
+    setText("dv-chart-sub", r.maxMonthNet > 0
+      ? "최대 지급월: " + r.months[maxIdx].month + "월 " + C.formatKRW(r.maxMonthNet) + " · 분기(3·6·9·12)·반기(6·12)·연 1회(4월) 주기는 해당 지급월에 몰립니다."
+      : "배당률(가정치)을 입력하면 12개월 배당 달력이 표시됩니다.");
+
+    // ----- 목표 월 세후 배당금 역산 -----
+    var targetEl = $("dv-target-result");
+    clear(targetEl);
+    var tg = r.target;
+    if (tg.status === "none") {
+      targetEl.appendChild(h("p", { class: "hint", text: "목표 월 세후 배당금을 입력하면 평균 세후 배당률 기준 필요한 투자금을 역산합니다." }));
+    } else if (tg.status === "no_yield") {
+      targetEl.appendChild(h("p", { class: "ad-target-msg", text: tg.message }));
+    } else {
+      targetEl.appendChild(h("div", { class: "ad-target-grid" }, [
+        h("div", { class: "ad-target-item" }, [h("span", { class: "stat-label", text: "필요 투자 원금" }), h("b", { class: "stat-value", text: C.formatKRW(tg.requiredPrincipal) })]),
+        h("div", { class: "ad-target-item" }, [h("span", { class: "stat-label", text: tg.alreadyReached ? "현재 대비 추가" : "현재 대비 추가 투자금" }), h("b", { class: "stat-value", text: C.formatKRW(tg.additionalPrincipal) })]),
+        h("div", { class: "ad-target-item" }, [h("span", { class: "stat-label", text: "평균 세후 배당률(가정)" }), h("b", { class: "stat-value", text: tg.netYieldPct.toFixed(2) + "%" })])
+      ]));
+      var line = tg.alreadyReached
+        ? "이미 목표 달성 — 현재 세후 월평균 " + C.formatKRW(r.totalNetMonthly) + " ≥ 목표 " + C.formatKRW(tg.targetMonthly) + "."
+        : "목표 " + C.formatKRW(tg.targetMonthly) + "/월 (세후)까지 현재 " + C.formatKRW(r.totalPrincipal) + " 대비 " + C.formatKRW(tg.additionalPrincipal) + " 추가 투자(가정).";
+      targetEl.appendChild(h("p", { class: "hint", text: line }));
+      var tgtLabel = tg.requiredStatus === "over" ? "종합과세 대상" : tg.requiredStatus === "careful" ? "피부양자 주의" : "안전";
+      targetEl.appendChild(h("p", { class: "hint", text: "이때 세전 연 배당(가정) " + C.formatKRW(tg.requiredGrossAnnual) + " · 총 금융소득(추가 이자 포함) " + C.formatKRW(tg.requiredFinancialIncome) + " → " + tgtLabel + " 구간." }));
+    }
+
+    // ----- 종목별 상세 표 -----
+    var wrap = $("dv-table-wrap");
+    clear(wrap);
+    var thead = h("thead", null, h("tr", null, [
+      h("th", { scope: "col", text: "종목" }),
+      h("th", { scope: "col", text: "구분" }),
+      h("th", { scope: "col", class: "num", text: "투자 원금" }),
+      h("th", { scope: "col", class: "num", text: "예상 배당률(가정)" }),
+      h("th", { scope: "col", text: "지급 주기" }),
+      h("th", { scope: "col", class: "num", text: "세전 연 배당" }),
+      h("th", { scope: "col", class: "num", text: "원천징수" }),
+      h("th", { scope: "col", class: "num", text: "세후 연 배당" }),
+      h("th", { scope: "col", class: "num", text: "세후 월평균" })
+    ]));
+    var tbody = h("tbody");
+    for (var hi = 0; hi < r.holdings.length; hi++) {
+      var x = r.holdings[hi];
+      tbody.appendChild(h("tr", null, [
+        h("th", { scope: "row", text: x.name }),
+        h("td", { text: x.kindText }),
+        h("td", { class: "num", text: C.formatKRW(x.principal) }),
+        h("td", { class: "num", text: x.yieldPct.toFixed(2) + "%" }),
+        h("td", { text: x.freqLabel }),
+        h("td", { class: "num", text: C.formatKRW(x.grossAnnual) }),
+        h("td", { class: "num", text: C.formatKRW(x.taxAnnual) }),
+        h("td", { class: "num", text: C.formatKRW(x.netAnnual) }),
+        h("td", { class: "num", text: C.formatKRW(x.netMonthlyAvg) })
+      ]));
+    }
+    var tfoot = h("tfoot", null, h("tr", null, [
+      h("th", { scope: "row", colspan: "2", text: "합계" }),
+      h("td", { class: "num", text: C.formatKRW(r.totalPrincipal) }),
+      h("td", { class: "num", text: r.grossYieldPct.toFixed(2) + "%" }),
+      h("td", { text: "—" }),
+      h("td", { class: "num", text: C.formatKRW(r.totalGross) }),
+      h("td", { class: "num", text: C.formatKRW(r.totalTax) }),
+      h("td", { class: "num", text: C.formatKRW(r.totalNet) }),
+      h("td", { class: "num", text: C.formatKRW(r.totalNetMonthly) })
+    ]));
+    wrap.appendChild(h("table", { class: "dv-table" }, [thead, tbody, tfoot]));
+
+    // 목표 월 세후 배당금 칩 활성 · USD 도우미 환율 문구
+    var tchips = document.querySelectorAll("#dividend-form [data-dv-target]");
+    for (var tc = 0; tc < tchips.length; tc++) {
+      var ton = Number(tchips[tc].dataset.dvTarget) === Number(d.targetMonthly);
+      tchips[tc].classList.toggle("is-active", ton);
+      tchips[tc].setAttribute("aria-pressed", ton ? "true" : "false");
+    }
+    var hints = document.querySelectorAll(".dv-usd-hint");
+    for (var uh = 0; uh < hints.length; uh++) {
+      hints[uh].textContent = "$1 = " + comma(d.fxRate) + "원 기준 (참고 환율, 실제 환율과 다를 수 있음)";
+    }
+  }
+
+  function initDividend() {
+    var form = $("dividend-form");
+    if (!form) return;
+    var d = state.dividend;
+
+    form.addEventListener("click", function (ev) {
+      var t = ev.target;
+      if (!t || !t.dataset) return;
+      if (t.id === "dv-add-row") {
+        if (d.holdings.length >= C.DIVIDEND_MAX_HOLDINGS) return;
+        d.holdings.push({ name: "", kind: "kr", principal: 0, yieldPct: 4.0, freq: "quarterly", customRatePct: 15.4 });
+        buildHoldingRows(); saveDividend(); renderDividend();
+        return;
+      }
+      if (t.classList.contains("dv-remove")) {
+        if (d.holdings.length <= 1) return;
+        var idx = Number(t.dataset.index);
+        d.holdings.splice(idx, 1);
+        buildHoldingRows(); saveDividend(); renderDividend();
+        return;
+      }
+      if (t.classList.contains("dv-usd-apply")) {
+        var i2 = Number(t.dataset.index);
+        var row = t.closest(".dv-row");
+        var usdEl = row ? row.querySelector(".dv-usd") : null;
+        var usd = usdEl ? parseNumber(usdEl.value) : 0;
+        if (i2 >= 0 && d.holdings[i2] && usd > 0) {
+          d.holdings[i2].principal = Math.min(1e15, Math.round(usd * d.fxRate));
+          var pel = $("dv-principal-" + i2);
+          if (pel) pel.value = comma(d.holdings[i2].principal);
+          usdEl.value = "";
+          saveDividend(); renderDividend();
+          setMsg("dv-form-msg", "$" + comma(usd) + " × " + comma(d.fxRate) + "원 = " + C.formatKRW(d.holdings[i2].principal) + "을 투자 원금에 넣었습니다.");
+        } else {
+          setMsg("dv-form-msg", "달러 금액을 입력한 뒤 눌러 주세요.");
+        }
+        return;
+      }
+      if (t.dataset.dvTarget !== undefined) {
+        d.targetMonthly = Number(t.dataset.dvTarget);
+        var tel = $("dv-target");
+        if (tel) tel.value = comma(d.targetMonthly);
+        saveDividend(); renderDividend();
+        return;
+      }
+      if (t.id === "dv-reset") {
+        resetDividend();
+        syncDividendInputs(); saveDividend(); renderDividend();
+        setMsg("dv-form-msg", "기본 가정치(배당 포트폴리오 A · ETF B · 목표 월 100만 원)로 되돌렸습니다.");
+        return;
+      }
+    });
+
+    form.addEventListener("input", function (ev) {
+      var t = ev.target;
+      if (!t) return;
+      var rowEl = t.closest(".dv-row");
+      var idx = rowEl ? Number(rowEl.dataset.index) : -1;
+      if (t.classList.contains("dv-name")) {
+        if (idx >= 0 && d.holdings[idx]) d.holdings[idx].name = t.value.slice(0, 40);
+        saveDividend(); renderDividend();
+        return;
+      }
+      if (t.classList.contains("dv-principal")) {
+        if (idx >= 0 && d.holdings[idx]) d.holdings[idx].principal = Math.min(1e15, parseDigits(t.value));
+        saveDividend(); renderDividend();
+        return;
+      }
+      if (t.classList.contains("dv-yield")) {
+        var yv = parseNumber(t.value);
+        if (t.value !== "" && isFinite(yv) && idx >= 0 && d.holdings[idx]) {
+          d.holdings[idx].yieldPct = Math.max(0, Math.min(50, yv));
+          saveDividend(); renderDividend();
+        }
+        return;
+      }
+      if (t.classList.contains("dv-custom")) {
+        var cv = parseNumber(t.value);
+        if (t.value !== "" && isFinite(cv) && idx >= 0 && d.holdings[idx]) {
+          d.holdings[idx].customRatePct = Math.max(0, Math.min(100, cv));
+          saveDividend(); renderDividend();
+        }
+        return;
+      }
+      if (t.id === "dv-extra") {
+        d.extraIncome = Math.min(1e15, parseDigits(t.value));
+        saveDividend(); renderDividend();
+        return;
+      }
+      if (t.id === "dv-target") {
+        d.targetMonthly = Math.min(1e12, parseDigits(t.value));
+        saveDividend(); renderDividend();
+        return;
+      }
+      if (t.id === "dv-fx") {
+        var fv = parseDigits(t.value);
+        if (fv >= 1) { d.fxRate = Math.min(100000, fv); saveDividend(); renderDividend(); }
+        return;
+      }
+    });
+
+    form.addEventListener("change", function (ev) {
+      var t = ev.target;
+      if (!t) return;
+      var rowEl = t.closest(".dv-row");
+      var idx = rowEl ? Number(rowEl.dataset.index) : -1;
+      if (t.classList.contains("dv-kind")) {
+        if (idx >= 0 && d.holdings[idx]) {
+          d.holdings[idx].kind = C.DIVIDEND_KINDS[t.value] ? t.value : "kr";
+          rowEl.setAttribute("data-kind", d.holdings[idx].kind);
+          saveDividend(); renderDividend();
+        }
+        return;
+      }
+      if (t.classList.contains("dv-freq")) {
+        if (idx >= 0 && d.holdings[idx]) {
+          d.holdings[idx].freq = C.DIVIDEND_FREQS[t.value] ? t.value : "quarterly";
+          saveDividend(); renderDividend();
+        }
+        return;
+      }
+    });
+
+    form.addEventListener("focusout", function (ev) {
+      var t = ev.target;
+      if (!t) return;
+      var rowEl = t.closest(".dv-row");
+      var idx = rowEl ? Number(rowEl.dataset.index) : -1;
+      if (t.classList.contains("dv-principal") && idx >= 0 && d.holdings[idx]) {
+        t.value = comma(d.holdings[idx].principal);
+      } else if (t.id === "dv-extra") {
+        t.value = comma(d.extraIncome);
+      } else if (t.id === "dv-target") {
+        t.value = comma(d.targetMonthly);
+      } else if (t.id === "dv-fx") {
+        t.value = comma(d.fxRate);
+      }
+    });
+
+    var copyBtn = $("dv-copy");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function () {
+        copyText(state.lastDividendMarkdown, function (ok) {
+          setMsg("dv-copy-msg", ok ? "결과를 마크다운으로 클립보드에 복사했습니다." : "복사에 실패했습니다. 브라우저 클립보드 권한을 확인하세요.");
+        }, this);
+      });
+    }
+
+    syncDividendInputs();
+    renderDividend();
   }
 
   /* =========================================================
@@ -1531,7 +2464,7 @@
             onclick: function () {
               copyText(s.markdown || "", function (ok) {
                 setMsg("spec-msg", ok ? "임시 저장한 요청서를 복사했습니다." : "복사에 실패했습니다.");
-              });
+              }, this);
             }
           }),
           h("button", {
@@ -1563,7 +2496,7 @@
       if (!v.ok) { renderSpec(); setMsg("spec-msg", v.errors[0] || "요청서를 생성할 수 없습니다."); return; }
       copyText(state.lastSpecMarkdown, function (ok) {
         setMsg("spec-msg", ok ? "견적 요청서 마크다운을 클립보드에 복사했습니다. 외부 플랫폼 의뢰 시 붙여넣어 사용하세요." : "복사에 실패했습니다. 브라우저 권한을 확인하세요.");
-      });
+      }, this, $("spec-output"));
     });
     var saveBtn = $("spec-save");
     if (saveBtn) saveBtn.addEventListener("click", function () {
@@ -1657,7 +2590,7 @@
       if (!v.ok) { renderCreator(); setMsg("cr-msg", v.errors[0] || "입점 신청서를 생성할 수 없습니다."); return; }
       copyText(state.lastCreatorMarkdown, function (ok) {
         setMsg("cr-msg", ok ? "입점 신청서 마크다운을 클립보드에 복사했습니다. 실제 입점 승인은 수동 검수 후 반영됩니다." : "복사에 실패했습니다. 브라우저 권한을 확인하세요.");
-      });
+      }, this, $("cr-output"));
     });
     renderCreator();
   }
@@ -1798,6 +2731,8 @@
     marketplace = marketObj || window.MARKETPLACE_DATA || null;
     loadSettings();
     loadCompound();
+    loadAvgDown();
+    loadDividend();
     initTabs();
     initCalculator();
     initCompare();
@@ -1805,6 +2740,8 @@
     initReview();
     initMatching();
     initCompound();
+    initAvgDown();
+    initDividend();
     initPayCalc();
     renderCalculator();
     renderCompare();

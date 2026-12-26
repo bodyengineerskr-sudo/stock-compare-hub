@@ -552,6 +552,486 @@
     return L.join("\n");
   }
 
+  /* ---------- 8. 물타기·평단가 계산기 (입력 가정치 기반 순수 수학) ----------
+   * · 입력한 단가·수량·수수료율은 가정치이며 투자 권유나 수익 보장이 아닙니다(보장하지 않음).
+   * · 순수 평단 = 총 매수금 ÷ 총 수량 (수수료 제외)
+   * · 실질 본전가 = 총 매수금 × (1 + 매수 수수료율) ÷ [총 수량 × (1 − 매수 수수료율 − 매도 세율)]
+   * · 본전 회복 필요 상승률 = (본전가 ÷ 현재가 − 1) × 100  (손실률 −50%면 +100% 필요)
+   * · 목표 평단가 역산(기존 보유 기준 · 현재가로 추가 매수 가정) = 기존 수량 × (기존 평단 − 목표 평단) ÷ (목표 평단 − 현재가)
+   */
+  var AVGDOWN_PRESETS = {
+    kospi: {
+      id: "kospi", label: "국내 코스피", currency: "KRW",
+      feePct: 0.015, taxPct: 0.20,
+      taxNote: "2026년 코스피 매도 세금: 증권거래세 0.05% + 농어촌특별세 0.15% = 합계 0.20% (2026-01-01 시행)",
+    },
+    kosdaq: {
+      id: "kosdaq", label: "국내 코스닥", currency: "KRW",
+      feePct: 0.015, taxPct: 0.20,
+      taxNote: "2026년 코스닥 매도 세금: 증권거래세 0.20% (농어촌특별세 없음 · 2026-01-01 시행)",
+    },
+    etf: {
+      id: "etf", label: "국내 ETF", currency: "KRW",
+      feePct: 0.015, taxPct: 0.00,
+      taxNote: "국내 상장 ETF 매도: 증권거래세·농어촌특별세 면제 (0%)",
+    },
+    us: {
+      id: "us", label: "미국 주식", currency: "USD",
+      feePct: 0.07, taxPct: 0.00,
+      taxNote: "미국 주식 매도 세율 기본 0% (SEC Fee·환전 스프레드 등은 별도 — 증권사·거래소 안내 확인)",
+    },
+  };
+  var AVGDOWN_DEFAULTS = {
+    market: "kospi", feePct: 0.015, taxPct: 0.20, includeFee: true,
+    avgPrice: 10000, qty: 100,
+    buys: [{ price: 8000, qty: 100 }],
+    currentPrice: 0, targetAvg: 0,
+  };
+  var AVGDOWN_MAX_BUYS = 5;
+
+  function avgDownCalc(params) {
+    var p = params || {};
+    var market = AVGDOWN_PRESETS[p.market] ? p.market : "kospi";
+    var preset = AVGDOWN_PRESETS[market];
+    var currency = preset.currency;
+    var feePct = clamp(num(p.feePct, preset.feePct), 0, 10);
+    var taxPct = clamp(num(p.taxPct, preset.taxPct), 0, 10);
+    var includeFee = p.includeFee !== false;
+    var avgPrice = clamp(num(p.avgPrice, 0), 0, 1e9);
+    var qty = clamp(num(p.qty, 0), 0, 1e12);
+    var f = feePct / 100;
+    var t = taxPct / 100;
+
+    var existingAmount = avgPrice * qty;
+    var srcBuys = Array.isArray(p.buys) ? p.buys.slice(0, AVGDOWN_MAX_BUYS) : [];
+    var buys = [];
+    var addQty = 0;
+    var addAmount = 0;
+    var cumQty = qty;
+    var cumAmount = existingAmount;
+
+    for (var i = 0; i < srcBuys.length; i++) {
+      var b = srcBuys[i] || {};
+      var bp = clamp(num(b.price, 0), 0, 1e9);
+      var bq = clamp(num(b.qty, 0), 0, 1e12);
+      if (bp <= 0 || bq <= 0) continue;
+      var amt = bp * bq;
+      addQty += bq;
+      addAmount += amt;
+      cumQty += bq;
+      cumAmount += amt;
+      buys.push({
+        step: buys.length + 1, price: bp, qty: bq, amount: amt, fee: amt * f,
+        cumQty: cumQty, cumAmount: cumAmount, cumAvg: cumQty > 0 ? cumAmount / cumQty : 0,
+        pnlPct: null,
+      });
+    }
+
+    var totalQty = qty + addQty;
+    var totalAmount = existingAmount + addAmount;
+    var addFee = addAmount * f;
+    var totalBuyFee = totalAmount * f;
+    var totalCost = totalAmount + totalBuyFee;
+    var newAvg = totalQty > 0 ? totalAmount / totalQty : 0;
+    var avgChangePct = newAvg > 0 && avgPrice > 0 ? (newAvg / avgPrice - 1) * 100 : 0;
+
+    var netFactor = 1 - f - t;
+    var breakevenPrice;
+    if (!includeFee) breakevenPrice = newAvg;
+    else breakevenPrice = totalQty > 0 && netFactor > 0 ? totalCost / (totalQty * netFactor) : 0;
+    var breakevenUpliftPct = newAvg > 0 ? (breakevenPrice / newAvg - 1) * 100 : 0;
+
+    var rawCur = clamp(num(p.currentPrice, 0), 0, 1e9);
+    var lastBuyPrice = buys.length ? buys[buys.length - 1].price : 0;
+    var currentPrice;
+    var currentPriceSource;
+    if (rawCur > 0) { currentPrice = rawCur; currentPriceSource = "input"; }
+    else if (lastBuyPrice > 0) { currentPrice = lastBuyPrice; currentPriceSource = "lastBuy"; }
+    else if (avgPrice > 0) { currentPrice = avgPrice; currentPriceSource = "avgPrice"; }
+    else { currentPrice = 0; currentPriceSource = "none"; }
+
+    var evalAmount = currentPrice * totalQty;
+    var pnlAmount = evalAmount - totalAmount;
+    var returnPct = newAvg > 0 && currentPrice > 0 ? (currentPrice / newAvg - 1) * 100 : 0;
+    var costBasis = includeFee ? totalCost : totalAmount;
+    var netProceed = includeFee ? evalAmount * netFactor : evalAmount;
+    var netPnlAmount = netProceed - costBasis;
+    var netReturnPct = costBasis > 0 ? (netPnlAmount / costBasis) * 100 : 0;
+
+    var recoverToAvgPct = currentPrice > 0 && newAvg > 0 ? (newAvg / currentPrice - 1) * 100 : 0;
+    var recoverToBreakevenPct = currentPrice > 0 && breakevenPrice > 0 ? (breakevenPrice / currentPrice - 1) * 100 : 0;
+    var dropPct = currentPrice > 0 && newAvg > 0 && currentPrice < newAvg ? (1 - currentPrice / newAvg) * 100 : 0;
+    var asymmetryRatio = dropPct > 0 && recoverToAvgPct > 0 ? recoverToAvgPct / dropPct : null;
+
+    var rows = [{
+      step: 0, label: "기존 보유", price: avgPrice, qty: qty, amount: existingAmount,
+      cumQty: qty, cumAmount: existingAmount, cumAvg: qty > 0 ? avgPrice : 0,
+      pnlPct: qty > 0 && avgPrice > 0 && currentPrice > 0 ? (currentPrice / avgPrice - 1) * 100 : null,
+    }];
+    for (var k = 0; k < buys.length; k++) {
+      var bb = buys[k];
+      bb.pnlPct = currentPrice > 0 && bb.cumAvg > 0 ? (currentPrice / bb.cumAvg - 1) * 100 : null;
+      rows.push({
+        step: bb.step, label: bb.step + "차", price: bb.price, qty: bb.qty, amount: bb.amount,
+        cumQty: bb.cumQty, cumAmount: bb.cumAmount, cumAvg: bb.cumAvg, pnlPct: bb.pnlPct,
+      });
+    }
+
+    var minPrice = Infinity;
+    var maxPrice = -Infinity;
+    var pts = [];
+    if (avgPrice > 0) pts.push(avgPrice);
+    for (var bi = 0; bi < buys.length; bi++) pts.push(buys[bi].price);
+    if (newAvg > 0) pts.push(newAvg);
+    if (breakevenPrice > 0) pts.push(breakevenPrice);
+    if (currentPrice > 0) pts.push(currentPrice);
+    for (var pi = 0; pi < pts.length; pi++) {
+      if (pts[pi] < minPrice) minPrice = pts[pi];
+      if (pts[pi] > maxPrice) maxPrice = pts[pi];
+    }
+    if (!pts.length) { minPrice = 0; maxPrice = 0; }
+
+    // 목표 평단가 역산 (기존 보유 기준 · 현재가로 추가 매수 가정)
+    var targetAvg = clamp(num(p.targetAvg, 0), 0, 1e9);
+    var target = { targetAvg: targetAvg, status: "none", needQty: 0, needAmount: 0, needFee: 0, message: "" };
+    if (targetAvg > 0) {
+      if (qty <= 0 || avgPrice <= 0) {
+        target.status = "no_holding";
+        target.message = "기존 보유 수량과 평균 단가를 입력해야 목표 평단을 역산할 수 있습니다.";
+      } else if (targetAvg >= avgPrice) {
+        target.status = "already";
+        target.message = "이미 기존 평균단가(" + formatPrice(avgPrice, currency) + ")가 목표(" + formatPrice(targetAvg, currency) + ") 이하입니다. 추가 매수가 필요 없습니다.";
+      } else if (currentPrice <= 0) {
+        target.status = "no_price";
+        target.message = "현재가(또는 추가 매수 단가)를 입력해야 목표 평단을 역산할 수 있습니다.";
+      } else if (targetAvg <= currentPrice) {
+        target.status = "unreachable";
+        target.message = "현재가(" + formatPrice(currentPrice, currency) + ") 이하로는 도달 불가 — 매수 단가가 목표 평단 이하이면 평단을 목표까지 내릴 수 없습니다.";
+      } else {
+        var needQty = qty * (avgPrice - targetAvg) / (targetAvg - currentPrice);
+        if (!isFinite(needQty) || needQty > 1e12) {
+          target.status = "too_large";
+          target.message = "목표 평단이 현재가에 너무 가까워 필요 수량이 비현실적으로 커집니다. 목표를 조금 더 낮춰 보세요.";
+        } else {
+          target.status = "ok";
+          target.needQty = needQty;
+          target.needAmount = needQty * currentPrice;
+          target.needFee = target.needAmount * f;
+          target.message = "목표 " + formatPrice(targetAvg, currency) + "까지 현재가 " + formatPrice(currentPrice, currency) + " 기준 " + formatQty(needQty) + "주 추가 매수 (수수료 제외 순수 평단 기준)";
+        }
+      }
+    }
+
+    return {
+      market: market,
+      marketLabel: preset.label,
+      marketNote: preset.taxNote,
+      currency: currency,
+      feePct: feePct,
+      taxPct: taxPct,
+      includeFee: includeFee,
+      avgPrice: avgPrice,
+      qty: qty,
+      existingAmount: existingAmount,
+      buys: buys,
+      addQty: addQty,
+      addAmount: addAmount,
+      addFee: addFee,
+      totalQty: totalQty,
+      totalAmount: totalAmount,
+      totalBuyFee: totalBuyFee,
+      totalCost: totalCost,
+      newAvg: newAvg,
+      avgChangePct: avgChangePct,
+      breakevenPrice: breakevenPrice,
+      breakevenUpliftPct: breakevenUpliftPct,
+      currentPrice: currentPrice,
+      currentPriceSource: currentPriceSource,
+      evalAmount: evalAmount,
+      pnlAmount: pnlAmount,
+      returnPct: returnPct,
+      costBasis: costBasis,
+      netProceed: netProceed,
+      netPnlAmount: netPnlAmount,
+      netReturnPct: netReturnPct,
+      recoverToAvgPct: recoverToAvgPct,
+      recoverToBreakevenPct: recoverToBreakevenPct,
+      dropPct: dropPct,
+      asymmetryRatio: asymmetryRatio,
+      target: target,
+      rows: rows,
+      minPrice: minPrice,
+      maxPrice: maxPrice,
+    };
+  }
+
+  function avgDownToMarkdown(res) {
+    if (!res || !res.rows) return "";
+    var r = res;
+    var cur = r.currency;
+    var money = function (v) { return cur === "USD" ? formatUSD(v) : formatKRW(v); };
+    var price = function (v) { return formatPrice(v, cur); };
+    var srcLabel = r.currentPriceSource === "input" ? "입력한 현재가"
+      : r.currentPriceSource === "lastBuy" ? "마지막 추가 매수 단가"
+      : r.currentPriceSource === "avgPrice" ? "기존 평균단가(현재가 미입력)" : "없음";
+    var L = [];
+    L.push("# 물타기·평단가 계산 결과");
+    L.push("");
+    L.push("> 계산 결과는 입력한 가정치 기준 참고치이며 투자 권유나 수익 보장이 아닙니다. 세법·수수료는 변동될 수 있으니 실제 거래·신고 전 증권사·국세청 안내를 확인하세요.");
+    L.push("");
+    L.push("## 입력 가정");
+    L.push("- 시장 프리셋: " + r.marketLabel + " (" + cur + ")");
+    L.push("- 매매 수수료율(편도): " + formatPct(r.feePct, 4) + " · 매도 세율: " + formatPct(r.taxPct, 4) + " · 수수료·세금 반영: " + (r.includeFee ? "예" : "아니오"));
+    L.push("- 기존 보유: 평균 단가 " + price(r.avgPrice) + " × " + formatQty(r.qty) + "주 = " + money(r.existingAmount));
+    if (r.buys.length) {
+      for (var i = 0; i < r.buys.length; i++) {
+        var b = r.buys[i];
+        L.push("- 추가 " + b.step + "차: " + price(b.price) + " × " + formatQty(b.qty) + "주 = " + money(b.amount));
+      }
+    } else {
+      L.push("- 추가 매수: 없음");
+    }
+    L.push("- 현재가: " + (r.currentPrice > 0 ? price(r.currentPrice) + " (" + srcLabel + ")" : "미입력"));
+    L.push("");
+    L.push("## 요약");
+    L.push("| 항목 | 값 | 비고 |");
+    L.push("|---|---:|---|");
+    L.push("| 새 평균단가 (수수료 제외) | " + price(r.newAvg) + " | 기존 " + price(r.avgPrice) + " 대비 " + (r.avgChangePct >= 0 ? "+" : "") + r.avgChangePct.toFixed(2) + "% · 총 " + formatQty(r.totalQty) + "주 |");
+    L.push("| 실질 본전가 | " + price(r.breakevenPrice) + " | " + (r.includeFee ? "수수료·매도세 반영 · 순수 평단 대비 " + (r.breakevenUpliftPct >= 0 ? "+" : "") + r.breakevenUpliftPct.toFixed(2) + "%" : "수수료·세금 미반영 (순수 평단과 동일)") + " |");
+    L.push("| 총 매수 원금 | " + money(r.totalAmount) + " | 기존 " + money(r.existingAmount) + " + 추가 " + money(r.addAmount) + (r.includeFee ? " · 매수 수수료 " + money(r.totalBuyFee) + " 별도" : "") + " |");
+    L.push("| 현재가 기준 손익률 | " + (r.returnPct >= 0 ? "+" : "") + r.returnPct.toFixed(2) + "% | 현재가 " + (r.currentPrice > 0 ? price(r.currentPrice) : "—") + " · 평가손익 " + money(r.pnlAmount) + " · 평가금 " + money(r.evalAmount) + " |");
+    L.push("| 본전 회복 필요 상승률 | " + (r.recoverToBreakevenPct >= 0 ? "+" : "") + r.recoverToBreakevenPct.toFixed(2) + "% | 현재가 → 실질 본전가 · 순수 평단까지 " + (r.recoverToAvgPct >= 0 ? "+" : "") + r.recoverToAvgPct.toFixed(2) + "% · 하락폭 " + r.dropPct.toFixed(2) + "% |");
+    L.push("| 수수료·세금 반영 실현 가정 손익 | " + money(r.netPnlAmount) + " | " + (r.netReturnPct >= 0 ? "+" : "") + r.netReturnPct.toFixed(2) + "% · 총 투입 원금 " + money(r.costBasis) + " 기준 |");
+    L.push("");
+    L.push("## 차수별 누적");
+    L.push("| 차수 | 단가 | 수량 | 매수금 | 누적 수량 | 누적 평단 | 현재 평가손익% |");
+    L.push("|---|---:|---:|---:|---:|---:|---:|");
+    for (var k = 0; k < r.rows.length; k++) {
+      var row = r.rows[k];
+      L.push("| " + row.label + " | " + price(row.price) + " | " + formatQty(row.qty) + " | " + money(row.amount) + " | " + formatQty(row.cumQty) + " | " + price(row.cumAvg) + " | " + (row.pnlPct === null ? "—" : (row.pnlPct >= 0 ? "+" : "") + row.pnlPct.toFixed(2) + "%") + " |");
+    }
+    L.push("");
+    L.push("## 목표 평단가 역산");
+    if (r.target.status === "none") {
+      L.push("- 목표 평단가 미입력");
+    } else {
+      L.push("- " + r.target.message);
+      if (r.target.status === "ok") {
+        L.push("- 필요 수량: " + formatQty(r.target.needQty) + "주 · 필요 금액: " + money(r.target.needAmount) + " · 매수 수수료(가정): " + money(r.target.needFee));
+      }
+    }
+    L.push("");
+    L.push("※ 단순 수학 계산이며 투자·세무 자문이 아닙니다.");
+    return L.join("\n");
+  }
+
+  /* ---------- 9. 배당·월배당 계산기 (입력 가정치 기반 순수 수학) ----------
+   * · 원천징수(2026년 기준): 국내 상장주식·국내 ETF 분배금 15.4% / 미국 15.0% / 중국 14.4% / 직접 입력
+   * · 경계선: 연 금융소득 1,000만 원 초과 → 건강보험 피부양자 자격 탈락 주의(참고)
+   *           연 금융소득 2,000만 원 초과 → 금융소득종합과세(5월 확정신고)
+   * · 월별 배당 달력: 지급 주기(월·분기·반기·연 1회 4월)에 따라 세후 연 배당금을 해당 월에 배분
+   */
+  var DIVIDEND_KINDS = {
+    kr: { id: "kr", label: "국내 15.4%", ratePct: 15.4 },
+    us: { id: "us", label: "미국 15.0%", ratePct: 15.0 },
+    cn: { id: "cn", label: "중국 14.4%", ratePct: 14.4 },
+    custom: { id: "custom", label: "직접 입력", ratePct: null },
+  };
+  var DIVIDEND_FREQS = {
+    monthly: { id: "monthly", label: "월 배당", months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] },
+    quarterly: { id: "quarterly", label: "분기(3·6·9·12)", months: [3, 6, 9, 12] },
+    semiannual: { id: "semiannual", label: "반기(6·12)", months: [6, 12] },
+    annual: { id: "annual", label: "연 1회(4월)", months: [4] },
+  };
+  var DIVIDEND_THRESHOLD1 = 10000000;
+  var DIVIDEND_THRESHOLD2 = 20000000;
+  var DIVIDEND_MAX_HOLDINGS = 8;
+  var DIVIDEND_DEFAULTS = {
+    fxRate: 1450, extraIncome: 0, targetMonthly: 1000000,
+    holdings: [
+      { name: "배당 포트폴리오 A", kind: "kr", principal: 30000000, yieldPct: 4.0, freq: "quarterly", customRatePct: 15.4 },
+      { name: "ETF B", kind: "us", principal: 20000000, yieldPct: 6.0, freq: "monthly", customRatePct: 15.4 },
+    ],
+  };
+
+  function dividendCalc(params) {
+    var p = params || {};
+    var fxRate = clamp(num(p.fxRate, DIVIDEND_DEFAULTS.fxRate), 1, 100000);
+    var extraIncome = clamp(num(p.extraIncome, 0), 0, 1e15);
+    var targetMonthly = clamp(num(p.targetMonthly, 0), 0, 1e12);
+    var src = Array.isArray(p.holdings) ? p.holdings.slice(0, DIVIDEND_MAX_HOLDINGS) : [];
+
+    var months = [];
+    for (var m = 1; m <= 12; m++) months.push({ month: m, gross: 0, tax: 0, net: 0 });
+
+    var holdings = [];
+    var totalPrincipal = 0, totalGross = 0, totalTax = 0, totalNet = 0;
+
+    for (var i = 0; i < src.length; i++) {
+      var hh = src[i] || {};
+      var kind = DIVIDEND_KINDS[hh.kind] ? hh.kind : "kr";
+      var kdef = DIVIDEND_KINDS[kind];
+      var taxRatePct = kind === "custom" ? clamp(num(hh.customRatePct, 15.4), 0, 100) : kdef.ratePct;
+      var principal = clamp(num(hh.principal, 0), 0, 1e15);
+      var yieldPct = clamp(num(hh.yieldPct, 0), 0, 50);
+      var freq = DIVIDEND_FREQS[hh.freq] ? hh.freq : "quarterly";
+      var fdef = DIVIDEND_FREQS[freq];
+      var name = typeof hh.name === "string" && hh.name.trim() ? hh.name.trim().slice(0, 40) : ("종목 " + (i + 1));
+
+      var grossAnnual = principal * yieldPct / 100;
+      var taxAnnual = grossAnnual * taxRatePct / 100;
+      var netAnnual = grossAnnual - taxAnnual;
+      var netMonthlyAvg = netAnnual / 12;
+      var payCount = fdef.months.length;
+      var perGross = grossAnnual / payCount;
+      var perTax = taxAnnual / payCount;
+      var perNet = netAnnual / payCount;
+      for (var j = 0; j < payCount; j++) {
+        var mm = months[fdef.months[j] - 1];
+        mm.gross += perGross;
+        mm.tax += perTax;
+        mm.net += perNet;
+      }
+      holdings.push({
+        index: i, name: name, kind: kind, kindLabel: kdef.label,
+        kindText: kind === "custom" ? "직접 " + taxRatePct.toFixed(1) + "%" : kdef.label,
+        taxRatePct: taxRatePct, principal: principal, yieldPct: yieldPct,
+        freq: freq, freqLabel: fdef.label, payMonths: fdef.months.slice(),
+        grossAnnual: grossAnnual, taxAnnual: taxAnnual, netAnnual: netAnnual,
+        netMonthlyAvg: netMonthlyAvg,
+        effectiveTaxPct: grossAnnual > 0 ? (taxAnnual / grossAnnual) * 100 : 0,
+      });
+      totalPrincipal += principal;
+      totalGross += grossAnnual;
+      totalTax += taxAnnual;
+      totalNet += netAnnual;
+    }
+
+    var totalNetMonthly = totalNet / 12;
+    var grossYieldPct = totalPrincipal > 0 ? (totalGross / totalPrincipal) * 100 : 0;
+    var netYieldPct = totalPrincipal > 0 ? (totalNet / totalPrincipal) * 100 : 0;
+    var effectiveTaxRatePct = totalGross > 0 ? (totalTax / totalGross) * 100 : 0;
+
+    var maxMonthNet = 0;
+    for (var q = 0; q < 12; q++) if (months[q].net > maxMonthNet) maxMonthNet = months[q].net;
+
+    var financialIncome = totalGross + extraIncome;
+    var status = financialIncome > DIVIDEND_THRESHOLD2 ? "over" : financialIncome > DIVIDEND_THRESHOLD1 ? "careful" : "safe";
+    var statusLabel = status === "over" ? "종합과세 대상" : status === "careful" ? "피부양자 주의" : "안전";
+    var headroom1 = Math.max(0, DIVIDEND_THRESHOLD1 - financialIncome);
+    var headroom2 = Math.max(0, DIVIDEND_THRESHOLD2 - financialIncome);
+    var over1 = Math.max(0, financialIncome - DIVIDEND_THRESHOLD1);
+    var over2 = Math.max(0, financialIncome - DIVIDEND_THRESHOLD2);
+    var gaugePct = clamp((financialIncome / DIVIDEND_THRESHOLD2) * 100, 0, 100);
+
+    var target = {
+      targetMonthly: targetMonthly, status: "none", netYieldPct: netYieldPct,
+      requiredPrincipal: 0, additionalPrincipal: 0, alreadyReached: false,
+      requiredGrossAnnual: 0, requiredFinancialIncome: 0,
+      requiredStatus: "safe", message: "",
+    };
+    if (targetMonthly > 0) {
+      if (netYieldPct > 0) {
+        var requiredPrincipal = (targetMonthly * 12) / (netYieldPct / 100);
+        var requiredGrossAnnual = grossYieldPct > 0 ? (requiredPrincipal * grossYieldPct) / 100 : 0;
+        var requiredFinancialIncome = requiredGrossAnnual + extraIncome;
+        target.status = "ok";
+        target.requiredPrincipal = requiredPrincipal;
+        target.additionalPrincipal = Math.max(0, requiredPrincipal - totalPrincipal);
+        target.alreadyReached = totalNetMonthly >= targetMonthly;
+        target.requiredGrossAnnual = requiredGrossAnnual;
+        target.requiredFinancialIncome = requiredFinancialIncome;
+        target.requiredStatus = requiredFinancialIncome > DIVIDEND_THRESHOLD2 ? "over" : requiredFinancialIncome > DIVIDEND_THRESHOLD1 ? "careful" : "safe";
+      } else {
+        target.status = "no_yield";
+        target.message = "예상 연 배당률(가정치)이 0%면 필요한 투자금을 역산할 수 없습니다.";
+      }
+    }
+
+    return {
+      fxRate: fxRate,
+      extraIncome: extraIncome,
+      targetMonthly: targetMonthly,
+      holdings: holdings,
+      months: months,
+      maxMonthNet: maxMonthNet,
+      totalPrincipal: totalPrincipal,
+      totalGross: totalGross,
+      totalTax: totalTax,
+      totalNet: totalNet,
+      totalNetMonthly: totalNetMonthly,
+      grossYieldPct: grossYieldPct,
+      netYieldPct: netYieldPct,
+      effectiveTaxRatePct: effectiveTaxRatePct,
+      financialIncome: financialIncome,
+      threshold1: DIVIDEND_THRESHOLD1,
+      threshold2: DIVIDEND_THRESHOLD2,
+      status: status,
+      statusLabel: statusLabel,
+      headroom1: headroom1,
+      headroom2: headroom2,
+      over1: over1,
+      over2: over2,
+      gaugePct: gaugePct,
+      target: target,
+    };
+  }
+
+  function dividendToMarkdown(res) {
+    if (!res || !res.holdings) return "";
+    var r = res;
+    var L = [];
+    L.push("# 배당·월배당 시뮬레이션 결과");
+    L.push("");
+    L.push("> 계산 결과는 입력한 가정치 기준 참고치이며 투자 권유나 수익 보장이 아닙니다. 세법·수수료는 변동될 수 있으니 실제 거래·신고 전 증권사·국세청 안내를 확인하세요.");
+    L.push("");
+    L.push("## 요약");
+    L.push("| 항목 | 금액 | 비고 |");
+    L.push("|---|---:|---|");
+    L.push("| 세전 연 배당 (가정) | " + formatKRW(r.totalGross) + " | 투자 원금 " + formatKRW(r.totalPrincipal) + " · 가중평균 배당률 " + r.grossYieldPct.toFixed(2) + "% |");
+    L.push("| 세후 연 배당 | " + formatKRW(r.totalNet) + " | 원천징수 " + formatKRW(r.totalTax) + " 차감 후 · 평균 세후 배당률 " + r.netYieldPct.toFixed(2) + "% |");
+    L.push("| 세후 월 평균 | " + formatKRW(r.totalNetMonthly) + " | 세후 연 배당 ÷ 12 |");
+    L.push("| 예상 원천징수 세액 | " + formatKRW(r.totalTax) + " | 실효세율 " + r.effectiveTaxRatePct.toFixed(2) + "% (국내 15.4% · 미국 15.0% · 중국 14.4% · 직접 입력) |");
+    L.push("");
+    L.push("## 금융소득 경계선");
+    L.push("- 총 금융소득(배당 세전 + 추가 이자): " + formatKRW(r.financialIncome) + " (배당 세전 " + formatKRW(r.totalGross) + " + 추가 이자 " + formatKRW(r.extraIncome) + ")");
+    L.push("- 판정: " + r.statusLabel + " (연 1,000만 원 초과 시 건강보험 피부양자 자격 탈락 주의 · 연 2,000만 원 초과 시 금융소득종합과세)");
+    L.push("- 1,000만 원까지 남은 금액: " + formatKRW(r.headroom1) + " · 2,000만 원까지 남은 금액: " + formatKRW(r.headroom2));
+    if (r.over1 > 0) L.push("- 1,000만 원 초과 금액: " + formatKRW(r.over1));
+    if (r.over2 > 0) L.push("- 2,000만 원 초과 금액: " + formatKRW(r.over2));
+    L.push("");
+    L.push("## 12개월 월별 세후 배당금 달력 (가정)");
+    L.push("| 월 | 세전 | 원천징수 | 세후 |");
+    L.push("|---|---:|---:|---:|");
+    for (var i = 0; i < r.months.length; i++) {
+      var mm = r.months[i];
+      L.push("| " + mm.month + "월 | " + formatKRW(mm.gross) + " | " + formatKRW(mm.tax) + " | " + formatKRW(mm.net) + " |");
+    }
+    L.push("");
+    L.push("## 종목별 상세");
+    L.push("| 종목 | 구분 | 투자 원금 | 예상 배당률(가정) | 지급 주기 | 세전 연 배당 | 원천징수 | 세후 연 배당 | 세후 월평균 |");
+    L.push("|---|---|---:|---:|---|---:|---:|---:|---:|");
+    for (var h = 0; h < r.holdings.length; h++) {
+      var x = r.holdings[h];
+      L.push("| " + x.name.replace(/\|/g, "/") + " | " + x.kindText + " | " + formatKRW(x.principal) + " | " + x.yieldPct.toFixed(2) + "% | " + x.freqLabel + " | " + formatKRW(x.grossAnnual) + " | " + formatKRW(x.taxAnnual) + " | " + formatKRW(x.netAnnual) + " | " + formatKRW(x.netMonthlyAvg) + " |");
+    }
+    L.push("");
+    L.push("## 목표 월 세후 배당금 역산");
+    if (r.target.status === "none") {
+      L.push("- 목표 월 세후 배당금 미입력");
+    } else if (r.target.status === "no_yield") {
+      L.push("- " + r.target.message);
+    } else {
+      L.push("- 목표 월 세후 배당금: " + formatKRW(r.target.targetMonthly) + " · 평균 세후 배당률(가정): " + r.target.netYieldPct.toFixed(2) + "%");
+      L.push("- 필요 투자 원금: " + formatKRW(r.target.requiredPrincipal) + (r.target.alreadyReached ? " (현재 세후 월평균 " + formatKRW(r.totalNetMonthly) + " — 이미 목표 달성)" : " · 현재 대비 추가 " + formatKRW(r.target.additionalPrincipal)));
+      L.push("- 이때 세전 연 배당(가정): " + formatKRW(r.target.requiredGrossAnnual) + " · 총 금융소득(추가 이자 포함): " + formatKRW(r.target.requiredFinancialIncome));
+    }
+    L.push("");
+    L.push("- 환율 참고: " + formatKRW(r.fxRate) + "/USD (원화 환산 도우미 전용)");
+    L.push("※ 단순 가정치 기반 시뮬레이션이며 투자·세무 자문이 아닙니다.");
+    return L.join("\n");
+  }
+
   /* ---------- 숫자 서식 ---------- */
   function thousands(intStr) {
     return String(intStr).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -568,7 +1048,26 @@
 
   function formatUSD(v) {
     var n = num(v, 0);
-    return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    var abs = Math.abs(n);
+    var rounded = Math.round(abs * 100) / 100;
+    var parts = rounded.toFixed(2).split(".");
+    var neg = n < 0 && rounded !== 0;
+    return (neg ? "-$" : "$") + thousands(parts[0]) + "." + parts[1];
+  }
+
+  function formatQty(v) {
+    var n = Math.round(num(v, 0) * 100) / 100;
+    var neg = n < 0;
+    var parts = Math.abs(n).toFixed(2).split(".");
+    var frac = parts[1].replace(/0+$/, "");
+    return (neg ? "-" : "") + thousands(parts[0]) + (frac ? "." + frac : "");
+  }
+
+  function formatPrice(v, currency) {
+    var n = num(v, 0);
+    if (currency === "USD") return formatUSD(n);
+    var neg = n < 0 && Math.round(Math.abs(n)) !== 0;
+    return (neg ? "-" : "") + thousands(String(Math.round(Math.abs(n)))) + "원";
   }
 
   function formatPct(v, digits) {
@@ -598,8 +1097,23 @@
     COMPOUND_DEFAULTS: COMPOUND_DEFAULTS,
     compoundGrowth: compoundGrowth,
     compoundToMarkdown: compoundToMarkdown,
+    AVGDOWN_PRESETS: AVGDOWN_PRESETS,
+    AVGDOWN_DEFAULTS: AVGDOWN_DEFAULTS,
+    AVGDOWN_MAX_BUYS: AVGDOWN_MAX_BUYS,
+    avgDownCalc: avgDownCalc,
+    avgDownToMarkdown: avgDownToMarkdown,
+    DIVIDEND_KINDS: DIVIDEND_KINDS,
+    DIVIDEND_FREQS: DIVIDEND_FREQS,
+    DIVIDEND_THRESHOLD1: DIVIDEND_THRESHOLD1,
+    DIVIDEND_THRESHOLD2: DIVIDEND_THRESHOLD2,
+    DIVIDEND_MAX_HOLDINGS: DIVIDEND_MAX_HOLDINGS,
+    DIVIDEND_DEFAULTS: DIVIDEND_DEFAULTS,
+    dividendCalc: dividendCalc,
+    dividendToMarkdown: dividendToMarkdown,
     formatKRW: formatKRW,
     formatUSD: formatUSD,
+    formatQty: formatQty,
+    formatPrice: formatPrice,
     formatPct: formatPct,
   };
 });
