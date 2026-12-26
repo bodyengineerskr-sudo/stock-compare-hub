@@ -3,56 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>물타기 계산기·평단가·본전 회복 상승률 가이드 (2026 증권거래세 0.20%) | 주식비용 비교허브</title>
+<title>물타기 계산기·평단가·본전 회복 상승률 가이드 (2026 증권거래세 0.20%) | 주식메이트</title>
 <meta name="description" content="물타기(추가 매수) 후 새 평단가와 2026년 증권거래세(코스피 0.05% + 농어촌특별세 0.15% = 0.20%, 코스닥 0.20%, 국내 ETF 0%)·매수 수수료를 반영한 실질 본전가, 하락폭 대비 본전 회복 필요 상승률의 비대칭(-50%→+100%)을 calc.js로 검증한 예시로 정리했습니다. 순수 수학 계산이며 투자 권유가 아닙니다.">
 <meta name="keywords" content="물타기 계산기, 평단가 계산, 2026 증권거래세 0.20%, 본전 회복 상승률, 실질 본전가, 물타기 평단가 공식, 코스피 거래세 0.05%, 농어촌특별세 0.15%, 코스닥 0.20%, 국내 ETF 거래세 0%">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<link rel="canonical" href="https://bodyengineerskr-sudo.github.io/stock-compare-hub/guides/averaging-down-breakeven-math.html">
+<link rel="canonical" href="https://jusikmate.kro.kr/guides/averaging-down-breakeven-math.html">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="article">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:site_name" content="주식비용 비교허브">
+<meta property="og:site_name" content="주식메이트">
 <meta property="og:title" content="물타기 계산기·평단가·본전 회복 상승률 가이드 (2026 증권거래세 0.20%)">
 <meta property="og:description" content="새 평단가 공식, 2026년 증권거래세 0.20%(코스피 0.05%+농특세 0.15%·코스닥 0.20%·ETF 0%), 실질 본전가와 -50%→+100% 비대칭을 calc.js로 검증.">
-<meta property="og:url" content="https://bodyengineerskr-sudo.github.io/stock-compare-hub/guides/averaging-down-breakeven-math.html">
-<meta property="og:image" content="https://bodyengineerskr-sudo.github.io/stock-compare-hub/assets/og-card.png">
+<meta property="og:url" content="https://jusikmate.kro.kr/guides/averaging-down-breakeven-math.html">
+<meta property="og:image" content="https://jusikmate.kro.kr/assets/og-card.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="물타기 계산기·평단가·본전 회복 상승률 가이드">
 <meta name="twitter:description" content="물타기 후 평단가는 내려가도 본전 회복 상승률은 더 큽니다. 2026 거래세 0.20%와 실질 본전가 계산 예시.">
-<meta name="twitter:image" content="https://bodyengineerskr-sudo.github.io/stock-compare-hub/assets/og-card.png">
-<link rel="stylesheet" href="../styles.css?v=20261226p5">
-<link rel="stylesheet" href="guide.css?v=20261226p5">
+<meta name="twitter:image" content="https://jusikmate.kro.kr/assets/og-card.png">
+<link rel="stylesheet" href="../styles.css?v=20261226p6">
+<link rel="stylesheet" href="guide.css?v=20261226p6">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "Article",
-      "@id": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/guides/averaging-down-breakeven-math.html#article",
+      "@id": "https://jusikmate.kro.kr/guides/averaging-down-breakeven-math.html#article",
       "headline": "물타기 계산기·평단가·실질 본전가 계산 가이드",
       "description": "물타기(추가 매수) 후 새 평단가와 2026년 증권거래세(코스피 0.20%, 코스닥 0.20%, 국내 ETF 0%)·매수 수수료를 반영한 실질 본전가, 하락률 대비 본전 회복 상승률의 비대칭, 목표 평단가 역산을 정리한 가이드. 순수 수학 계산이며 투자 권유가 아닙니다.",
       "inLanguage": "ko-KR",
       "datePublished": "2026-12-26",
       "dateModified": "2026-12-26",
       "isAccessibleForFree": true,
-      "author": { "@type": "Organization", "name": "주식비용 비교허브", "url": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/" },
-      "publisher": { "@type": "Organization", "name": "주식비용 비교허브", "url": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/" },
-      "mainEntityOfPage": { "@type": "WebPage", "@id": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/guides/averaging-down-breakeven-math.html" },
+      "author": { "@type": "Organization", "name": "주식메이트", "url": "https://jusikmate.kro.kr/" },
+      "publisher": { "@type": "Organization", "name": "주식메이트", "url": "https://jusikmate.kro.kr/" },
+      "mainEntityOfPage": { "@type": "WebPage", "@id": "https://jusikmate.kro.kr/guides/averaging-down-breakeven-math.html" },
       "about": ["물타기 계산기", "평단가 계산", "2026 증권거래세 0.20%", "본전 회복 상승률"]
     },
     {
       "@type": "BreadcrumbList",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "주식비용 비교허브", "item": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/" },
-        { "@type": "ListItem", "position": 2, "name": "가이드", "item": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/guides/averaging-down-breakeven-math.html" },
-        { "@type": "ListItem", "position": 3, "name": "물타기 계산기·평단가·본전 회복 상승률 가이드", "item": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/guides/averaging-down-breakeven-math.html" }
+        { "@type": "ListItem", "position": 1, "name": "주식메이트", "item": "https://jusikmate.kro.kr/" },
+        { "@type": "ListItem", "position": 2, "name": "가이드", "item": "https://jusikmate.kro.kr/guides/averaging-down-breakeven-math.html" },
+        { "@type": "ListItem", "position": 3, "name": "물타기 계산기·평단가·본전 회복 상승률 가이드", "item": "https://jusikmate.kro.kr/guides/averaging-down-breakeven-math.html" }
       ]
     },
     {
       "@type": "FAQPage",
-      "@id": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/guides/averaging-down-breakeven-math.html#faq",
+      "@id": "https://jusikmate.kro.kr/guides/averaging-down-breakeven-math.html#faq",
       "mainEntity": [
         {
           "@type": "Question",
@@ -103,7 +103,7 @@
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <div class="brand-text">
-        <p class="brand-name">주식비용 비교허브</p>
+        <p class="brand-name">주식메이트</p>
         <p class="brand-tag">가이드 — 물타기·평단가·본전 회복 상승률</p>
       </div>
     </div>
@@ -114,7 +114,7 @@
 <main id="main" class="wrap guide-main">
 
   <nav class="guide-crumb" aria-label="현재 위치">
-    <a href="../index.html">주식비용 비교허브 홈</a>
+    <a href="../index.html">주식메이트 홈</a>
     <span class="sep" aria-hidden="true">›</span>
     <span>가이드</span>
     <span class="sep" aria-hidden="true">›</span>
@@ -397,10 +397,10 @@
 
 <footer class="site-footer">
   <div class="wrap">
-    <p><strong>주식비용 비교허브</strong> — 국내·미국주식 거래비용 비교, 해외주식 양도소득세 간편 계산, 매매 원칙 복기, 2027년 1월 규제 체크포인트.</p>
+    <p><strong>주식메이트</strong> — 국내·미국주식 거래비용 비교, 해외주식 양도소득세 간편 계산, 매매 원칙 복기, 2027년 1월 규제 체크포인트.</p>
     <p class="hint">이 가이드는 정보 제공 목적이며 투자 권유·세무 자문·법률 자문이 아닙니다. 특정 증권사와 제휴 관계가 없으며 계좌개설 소개 링크를 받지 않습니다.</p>
     <nav class="guide-nav" aria-label="가이드 모음">
-      <a href="../index.html"><span>주식비용 비교허브 홈</span><span class="sub">실질 총비용 계산기 · 증권사 비교표 · 양도세 계산기</span></a>
+      <a href="../index.html"><span>주식메이트 홈</span><span class="sub">실질 총비용 계산기 · 증권사 비교표 · 양도세 계산기</span></a>
       <a href="2027-overseas-stock-event-ban.html"><span>2027년 1월 해외주식 현금·경품 이벤트 금지 총정리</span><span class="sub">GUIDE 01 · 2027-01-01 시행</span></a>
       <a href="fx-95-percent-discount-trap.html"><span>환전 95% 우대의 함정</span><span class="sub">GUIDE 02 · 기본 스프레드와 실질 비용 계산법</span></a>
       <a href="us-stock-capital-gains-tax-250.html"><span>해외주식 양도소득세 250만 원 공제·손익통산</span><span class="sub">GUIDE 03 · 22% 계산 예시</span></a>
