@@ -36,6 +36,8 @@
     fxRate: FX_DEFAULT,
     includeFx: true,
     includeTax: true,
+    // Phase 12: 조건 나란히 비교 모드 — "current"(기본, Phase 11 화면 그대로) | "fx"(정규 vs 시간 외·주말) | "tier"(우대 vs 기본)
+    compareMode: "current",
     compareQuery: "",
     compareSort: "name",
     // Phase 6: 10초 스타일 증권사 진단
@@ -513,6 +515,12 @@
     clear(chart);
     var max = Math.max.apply(null, results.map(function (r) { return r.monthly; })) || 1;
     var unit = state.trades;
+    // Phase 12 — 미국주식 + 환전 포함 시 각 막대 아래에 정규시간 ↔ 시간 외·주말 1줄 비교 표시
+    var fxCmp = (state.market === "us" && state.includeFx) ? C.sideBySideCompare(data, input, "fx") : null;
+    var fxCmpById = {};
+    if (fxCmp && fxCmp.active) {
+      for (var fci = 0; fci < fxCmp.rows.length; fci++) fxCmpById[fxCmp.rows[fci].id] = fxCmp.rows[fci];
+    }
     for (var r = 0; r < results.length; r++) {
       var res = results[r];
       var segs;
@@ -540,14 +548,23 @@
           title: labelForSeg(segs[s].k, state.market) + " " + won(segs[s].v)
         }));
       }
-      chart.appendChild(h("div", { class: "bar-row" }, [
+      var barKids = [
         h("div", { class: "bar-head" }, [
           h("span", { class: "bar-rank", text: String(r + 1) }),
           h("span", { class: "bar-name", text: res.name + (res.subscription > 0 ? " (구독료 포함)" : "") }),
           h("span", { class: "bar-total", text: won(res.monthly) + " / 월" })
         ]),
         track
-      ]));
+      ];
+      if (fxCmpById[res.id]) {
+        var fxRow = fxCmpById[res.id];
+        barKids.push(h("div", {
+          class: "bar-compare" + (Math.round(fxRow.diff) > 0 ? " is-up" : ""),
+          "data-broker-id": fxRow.id,
+          text: fxRow.line
+        }));
+      }
+      chart.appendChild(h("div", { class: "bar-row" }, barKids));
     }
 
     // details
@@ -559,6 +576,121 @@
 
     // Phase 11 — 구독료 손익분기 1줄 배지 (달고나랩 피드백)
     renderBreakevenBadge(input);
+
+    // Phase 12 — 조건 나란히 비교 토글·힌트·비교 패널 (오늘의 생활노트 피드백)
+    renderCompareModes(input);
+  }
+
+  /* Phase 12 — 조건 나란히 비교(오늘의 생활노트 피드백)
+   * 기본 '현재만'은 Phase 11 화면 그대로. 미국주식이면 "밤·주말 환전 시 최대 +XX만 원 차이"
+   * 힌트 배지를 띄우고, [정규 vs 시간 외] · [우대 vs 기본] 버튼을 누르면 증권사별 두 조건을
+   * 나란히 놓은 카드(3열)를 렌더링한다. 국내주식은 환전 시간대 비교가 없어 fx 버튼을 비활성화한다. */
+  function renderCompareModes(input) {
+    var bar = $("calc-compare-bar");
+    var panel = $("calc-compare-panel");
+    var hint = $("calc-compare-hint");
+    if (!bar || !panel) return;
+    var isUs = state.market === "us";
+    if (state.compareMode !== "fx" && state.compareMode !== "tier") state.compareMode = "current";
+    if (!isUs && state.compareMode === "fx") state.compareMode = "current";
+
+    var btns = bar.querySelectorAll("[data-compare-mode]");
+    for (var i = 0; i < btns.length; i++) {
+      var btn = btns[i];
+      var mode = btn.getAttribute("data-compare-mode");
+      var disabled = mode === "fx" && !isUs;
+      btn.disabled = disabled;
+      btn.classList.toggle("is-disabled", disabled);
+      if (disabled) btn.setAttribute("title", "국내주식은 환전 시간대 비교가 없어 [우대 vs 기본]만 볼 수 있어요");
+      else btn.removeAttribute("title");
+      var on = !disabled && state.compareMode === mode;
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+
+    var fx = isUs ? C.sideBySideCompare(data, input, "fx") : null;
+    if (hint) {
+      var showHint = state.compareMode === "current" && isUs && fx && fx.active && !!fx.hint;
+      hint.hidden = !showHint;
+      clear(hint);
+      if (showHint) {
+        hint.appendChild(h("span", { class: "ch-text", text: fx.hint }));
+        hint.appendChild(h("span", { class: "ch-arrow", "aria-hidden": "true", text: "→" }));
+      }
+    }
+
+    clear(panel);
+    if (state.compareMode === "current") { panel.hidden = true; panel.removeAttribute("data-compare-panel"); return; }
+    var cmp = C.sideBySideCompare(data, input, state.compareMode);
+    if (!cmp.active) { panel.hidden = true; panel.removeAttribute("data-compare-panel"); return; }
+    panel.hidden = false;
+    panel.setAttribute("data-compare-panel", cmp.kind);
+    panel.setAttribute("aria-label", cmp.kind === "fx" ? "정규시간 vs 시간 외·주말 나란히 비교" : "우대 적용 vs 기본 요율 나란히 비교");
+
+    var subBits = [marketLabel(state.market)];
+    if (cmp.kind === "fx") subBits.push(scenarioLabel(state.scenario));
+    else subBits.push(state.fxMode === "offhours" ? "시간 외·주말 환전" : "정규시간 환전");
+    subBits.push(comma(state.amountKRW) + "원 × 월 " + state.trades + "회 왕복");
+    if (state.market === "us") {
+      subBits.push("환전 스프레드 " + (state.includeFx ? "포함" : "미포함") + " · 환율 " + comma(state.fxRate) + "원/USD");
+    } else {
+      subBits.push("매도 세금 0.20% " + (state.includeTax ? "포함" : "미포함"));
+    }
+    panel.appendChild(h("div", { class: "cp-head" }, [
+      h("h3", { text: cmp.kind === "fx" ? "⚖️ 정규시간 vs 시간 외·주말" : "⚖️ 우대 적용 vs 기본 요율" }),
+      h("p", { class: "hint cp-sub", text: subBits.join(" · ") })
+    ]));
+    if (cmp.note) panel.appendChild(h("p", { class: "hint cp-note", text: cmp.note }));
+
+    if (Math.round(cmp.maxDiff) > 0) {
+      var maxRow = null;
+      for (var x = 0; x < cmp.rows.length; x++) if (cmp.rows[x].isMax) { maxRow = cmp.rows[x]; break; }
+      if (maxRow) {
+        panel.appendChild(h("p", {
+          class: "cp-top",
+          text: "최대 차이: " + cmp.maxDiffName + " " + C.signedCompareWon(cmp.maxDiff) + " (" + maxRow.a.rankText + " → " + maxRow.b.rankText + ")"
+        }));
+      }
+    }
+
+    var list = h("div", { class: "compare-list", role: "list" });
+    for (var r = 0; r < cmp.rows.length; r++) {
+      var row = cmp.rows[r];
+      var diffUp = Math.round(row.diff) > 0;
+      list.appendChild(h("div", {
+        class: "cmp-card" + (row.isMax ? " is-max" : ""),
+        role: "listitem",
+        "data-cmp-broker": row.id
+      }, [
+        h("div", { class: "cmp-card-head" }, [
+          h("span", { class: "bar-rank", text: String(row.a.rank) }),
+          h("b", { class: "cmp-name", text: row.name }),
+          row.isMax ? h("span", { class: "cmp-max-tag", text: "최대 차이" }) : null
+        ]),
+        h("div", { class: "cmp-grid" }, [
+          h("div", { class: "cmp-cell is-a" }, [
+            h("span", { class: "cmp-cell-label", text: cmp.labelA }),
+            h("b", { class: "cmp-cell-val", text: won(row.a.monthly) }),
+            h("span", { class: "cmp-cell-sub", text: row.a.rankText })
+          ]),
+          h("div", { class: "cmp-cell is-b" }, [
+            h("span", { class: "cmp-cell-label", text: cmp.labelB }),
+            h("b", { class: "cmp-cell-val", text: won(row.b.monthly) }),
+            h("span", { class: "cmp-cell-sub", text: row.b.rankText })
+          ]),
+          h("div", { class: "cmp-cell is-diff" }, [
+            h("span", { class: "cmp-cell-label", text: "차이" }),
+            h("b", { class: "cmp-cell-val " + (diffUp ? "is-up" : "is-zero"), text: C.signedCompareWon(row.diff) }),
+            h("span", { class: "cmp-cell-sub", text: row.rankShift === 0 ? "순위 유지" : "순위 " + row.rankShiftText })
+          ])
+        ])
+      ]));
+    }
+    panel.appendChild(list);
+    panel.appendChild(h("p", {
+      class: "hint cp-foot",
+      text: "월 비용 기준 · 7곳 중 순위(동점은 공동 순위) · 차이 = " + cmp.labelB + " − " + cmp.labelA + " · 2026-12-26 공개 자료 기준 추정치"
+    }));
   }
 
   /* 구독료가 있는 증권사(예: NH 나무 월 2,900원)와 구독료 0원 최저 비용 증권사를 비교해
@@ -720,6 +852,28 @@
     var taxInc = $("in-taxinclude");
     taxInc.checked = state.includeTax;
     taxInc.addEventListener("change", function () { state.includeTax = taxInc.checked; saveSettings(); renderCalculator(); });
+
+    // Phase 12 — 조건 나란히 비교 토글([정규 vs 시간 외] · [우대 vs 기본] · [현재만]) + 힌트 배지 클릭
+    var compareBar = $("calc-compare-bar");
+    if (compareBar) {
+      compareBar.addEventListener("click", function (ev) {
+        var t = ev.target;
+        while (t && t !== compareBar && !(t.getAttribute && t.getAttribute("data-compare-mode"))) t = t.parentNode;
+        if (!t || t === compareBar || t.disabled) return;
+        var mode = t.getAttribute("data-compare-mode");
+        if (mode === "fx" && state.market !== "us") return;
+        state.compareMode = (mode === "fx" || mode === "tier") ? mode : "current";
+        renderCompareModes(calcInput());
+      });
+    }
+    var compareHint = $("calc-compare-hint");
+    if (compareHint) {
+      compareHint.addEventListener("click", function () {
+        if (state.market !== "us") return;
+        state.compareMode = "fx";
+        renderCompareModes(calcInput());
+      });
+    }
   }
 
   /* =========================================================

@@ -294,6 +294,159 @@
     return out;
   }
 
+  /* ---------- 조건 나란히 비교 (Phase 12 · 오늘의 생활노트 피드백) ----------
+   * kind = "fx"   : 정규시간(fxMode regular) vs 시간 외·주말(fxMode offhours) — 미국주식 전용
+   * kind = "tier" : 우대 적용(scenario event) vs 기본 요율(scenario base)
+   * 증권사별 두 조건의 월 비용·순위(동점은 공동 순위)·차이·순위 변동을 data 정본에서 실시간 계산한다.
+   * 행: { id, name, a:{monthly, rank, rankText}, b:{monthly, rank, rankText}, diff, rankShift,
+   *       rankShiftText, isMax, line }
+   *   · diff = b.monthly − a.monthly (a = 기준, b = 비교 대상)
+   *   · rankShift = b.rank − a.rank  (>0 순위 하락 ▼N, <0 순위 상승 ▲N, 0 유지)
+   *   · rows 는 a.monthly 오름차순(동일 금액이면 b.monthly → id 오름차순)
+   * 숫자는 하드코딩하지 않고 data/brokers_2026_12.json 정본에서 evaluateAll 로 계산한다.
+   */
+  function rankCompetition(list) {
+    var ranks = {}, counts = {};
+    var prev = null, prevRank = 0;
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i].monthly;
+      var rank = (prev !== null && Math.abs(m - prev) < 0.005) ? prevRank : i + 1;
+      ranks[list[i].id] = rank;
+      counts[rank] = (counts[rank] || 0) + 1;
+      prev = m; prevRank = rank;
+    }
+    return { ranks: ranks, counts: counts };
+  }
+
+  function rankLabel(rank, count) {
+    return (count > 1 ? "공동 " : "") + rank + "위";
+  }
+
+  function signedCompareWon(v) {
+    var r = Math.round(num(v, 0));
+    return r > 0 ? "+" + formatKRW(r) : formatKRW(r);
+  }
+
+  function sideBySideCompare(data, input, kind) {
+    var inp = input || {};
+    var k = kind === "tier" ? "tier" : "fx";
+    var market = inp.market === "us" ? "us" : "domestic";
+    var scenario = inp.scenario === "base" ? "base" : "event";
+    var amount = Math.max(0, num(inp.amountKRW, 0));
+    var trades = clamp(num(inp.tradesPerMonth, 1), 0, 10000);
+    var out = {
+      kind: k,
+      market: market,
+      active: false,
+      reason: "",
+      labelA: k === "tier" ? "우대 적용" : "정규시간",
+      labelB: k === "tier" ? "기본 요율" : "시간 외·주말",
+      shortA: k === "tier" ? "우대" : "정규",
+      scenario: scenario,
+      includeFx: inp.includeFx !== false,
+      amountKRW: amount,
+      tradesPerMonth: trades,
+      rows: [],
+      maxDiff: 0,
+      maxDiffId: null,
+      maxDiffName: null,
+      changedCount: 0,
+      hint: "",
+      note: "",
+    };
+    if (k === "fx" && market !== "us") { out.reason = "domestic_no_fx"; return out; }
+    if (amount <= 0 || trades <= 0) { out.reason = "no_data"; return out; }
+
+    var inpA = {}, inpB = {}, key;
+    for (key in inp) if (Object.prototype.hasOwnProperty.call(inp, key)) { inpA[key] = inp[key]; inpB[key] = inp[key]; }
+    if (k === "tier") {
+      inpA.scenario = "event";
+      inpB.scenario = "base";
+    } else {
+      inpA.fxMode = "regular";
+      inpB.fxMode = "offhours";
+    }
+    var resA = evaluateAll(data, inpA);
+    var resB = evaluateAll(data, inpB);
+    if (!resA.length || !resB.length) { out.reason = "no_data"; return out; }
+
+    var rankA = rankCompetition(resA);
+    var rankB = rankCompetition(resB);
+    var mapB = {};
+    for (var j = 0; j < resB.length; j++) mapB[resB[j].id] = resB[j];
+
+    var rows = [];
+    for (var i = 0; i < resA.length; i++) {
+      var ra = resA[i];
+      var rb = mapB[ra.id];
+      if (!rb) continue;
+      var diff = rb.monthly - ra.monthly;
+      var rankShift = rankB.ranks[ra.id] - rankA.ranks[ra.id];
+      rows.push({
+        id: ra.id,
+        name: ra.name,
+        a: {
+          monthly: ra.monthly,
+          rank: rankA.ranks[ra.id],
+          rankText: rankLabel(rankA.ranks[ra.id], rankA.counts[rankA.ranks[ra.id]]),
+        },
+        b: {
+          monthly: rb.monthly,
+          rank: rankB.ranks[ra.id],
+          rankText: rankLabel(rankB.ranks[ra.id], rankB.counts[rankB.ranks[ra.id]]),
+        },
+        diff: diff,
+        rankShift: rankShift,
+        rankShiftText: rankShift > 0 ? "▼" + rankShift : (rankShift < 0 ? "▲" + (-rankShift) : "유지"),
+        isMax: false,
+        line: "",
+      });
+    }
+    if (!rows.length) { out.reason = "no_data"; return out; }
+
+    rows.sort(function (x, y) {
+      var da = x.a.monthly - y.a.monthly;
+      if (Math.abs(da) >= 0.005) return da;
+      var db = x.b.monthly - y.b.monthly;
+      if (Math.abs(db) >= 0.005) return db;
+      return x.id < y.id ? -1 : (x.id > y.id ? 1 : 0);
+    });
+
+    var maxDiff = 0, maxId = null, maxName = null, changed = 0;
+    for (var r = 0; r < rows.length; r++) {
+      var rw = rows[r];
+      if (Math.round(rw.diff) > 0) changed += 1;
+      if (rw.diff > maxDiff) { maxDiff = rw.diff; maxId = rw.id; maxName = rw.name; }
+    }
+    for (var m = 0; m < rows.length; m++) {
+      var row = rows[m];
+      row.isMax = (row.id === maxId && Math.round(maxDiff) > 0);
+      row.line = out.shortA + " " + formatKRW(row.a.monthly) + " (" + row.a.rankText + ")" +
+        " ↔ " + out.labelB + " " + formatKRW(row.b.monthly) + " (" + row.b.rankText + ")" +
+        " · 차이 " + signedCompareWon(row.diff);
+    }
+
+    out.rows = rows;
+    out.maxDiff = maxDiff;
+    out.maxDiffId = maxId;
+    out.maxDiffName = maxName;
+    out.changedCount = changed;
+    out.active = true;
+
+    if (k === "fx") {
+      if (!out.includeFx) {
+        out.note = "환전 스프레드를 포함하지 않아 정규시간·시간 외·주말 차이가 0원으로 표시됩니다. ‘환전 스프레드 포함’을 체크하면 실제 차이를 볼 수 있어요.";
+      }
+      if (Math.round(maxDiff) > 0) {
+        var amtText = maxDiff >= 10000 ? formatManwonWon(maxDiff) : formatKRW(Math.round(maxDiff));
+        out.hint = "밤·주말 환전 시 최대 +" + amtText + " 차이 — 나란히 비교 보기";
+      }
+    } else if (Math.round(maxDiff) <= 0) {
+      out.note = "우대 적용과 기본 요율이 같은 조건이라 차이가 0원입니다.";
+    }
+    return out;
+  }
+
   /* ---------- 미국주식 양도소득세 간편 계산 ----------
    * Phase 11 — 매수(취득일)·매도(양도일) 환율 분리 + 환차익 분해
    *   원화 매도금액 = 매도 달러 × 매도 환율
@@ -1241,6 +1394,8 @@
     evaluateBroker: evaluateBroker,
     evaluateAll: evaluateAll,
     subscriptionBreakeven: subscriptionBreakeven,
+    sideBySideCompare: sideBySideCompare,
+    signedCompareWon: signedCompareWon,
     formatManwonWon: formatManwonWon,
     formatVolumeShort: formatVolumeShort,
     withJosa: withJosa,
