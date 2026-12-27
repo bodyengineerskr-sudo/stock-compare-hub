@@ -16,8 +16,8 @@
 <script>try{if(localStorage.getItem('jm_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <link rel="canonical" href="https://bodyengineerskr-sudo.github.io/stock-compare-hub/">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="icon" type="image/png" href="assets/favicon-64.png?v=20261227p10">
-<link rel="manifest" href="manifest.json?v=20261227p10">
+<link rel="icon" type="image/png" href="assets/favicon-64.png?v=20261227p11">
+<link rel="manifest" href="manifest.json?v=20261227p11">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <!-- Google tag (gtag.js) — GA4 방문·이벤트 익명 통계 (G-KHJTLCZCTM 1개만) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-KHJTLCZCTM"></script>
@@ -40,7 +40,7 @@
 <meta name="twitter:title" content="주식메이트 — 주식 수수료 비교 계산기 2026 (실질 총비용·환전·양도세·매매 복기)">
 <meta name="twitter:description" content="증권사 7곳 실부담 비용 계산, 해외주식 양도세, 매매 원칙 복기, 2027년 1월 규제 변경 포인트.">
 <meta name="twitter:image" content="https://bodyengineerskr-sudo.github.io/stock-compare-hub/assets/og-card.png">
-<link rel="stylesheet" href="styles.css?v=20261227p10">
+<link rel="stylesheet" href="styles.css?v=20261227p11">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -131,7 +131,7 @@
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="#cost" data-goto-tab="cost" aria-label="주식메이트 홈">
-<img src="assets/icon-192.png?v=20261227p10" alt="주식메이트 로고" class="jm-logo-img" width="32" height="32">
+<img src="assets/icon-192.png?v=20261227p11" alt="주식메이트 로고" class="jm-logo-img" width="32" height="32">
       <span class="brand-text">
         <span class="brand-name">주식메이트</span>
       </span>
@@ -281,6 +281,7 @@
 
       <div class="calc-results" aria-live="polite">
         <div class="summary-grid" id="calc-summary"></div>
+        <p class="breakeven-badge" id="calc-breakeven" role="status" aria-live="polite" hidden></p>
 
         <div class="card chart-card">
           <div class="card-head">
@@ -416,21 +417,45 @@
           <input id="in-profit" type="number" step="0.01" value="5000" inputmode="decimal">
           <span class="hint">수익과 손실을 합산한 값을 넣으세요. 손실이면 음수로 입력합니다. 해외주식은 같은 해 손익을 통산합니다.</span>
         </div>
-        <div class="field">
-          <label for="in-taxfx">적용 환율 (원/USD)</label>
-          <input id="in-taxfx" type="number" step="5" min="500" max="3000" value="1450" inputmode="decimal">
-          <span class="hint">실제로는 매도일 환율로 환산해 원화 손익을 계산합니다. 여러 번 거래했다면 증권사·거래별 환율이 달라질 수 있습니다.</span>
-        </div>
         <div class="chips" aria-label="손익 빠른 선택">
           <button type="button" class="chip" data-profit="0">0</button>
           <button type="button" class="chip" data-profit="1724.14">250만 원 경계</button>
           <button type="button" class="chip" data-profit="5000">$5,000</button>
           <button type="button" class="chip" data-profit="10000">$10,000</button>
         </div>
+        <div class="tax-fx-grid">
+          <div class="field">
+            <label for="in-taxfx-buy">매수 환율 <span class="hint">취득일 기준환율</span></label>
+            <input id="in-taxfx-buy" type="number" step="5" min="500" max="3000" value="1450" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="in-taxfx">매도 환율 <span class="hint">양도일 기준환율</span></label>
+            <input id="in-taxfx" type="number" step="5" min="500" max="3000" value="1450" inputmode="decimal">
+          </div>
+        </div>
+        <div class="tax-fx-tools">
+          <button type="button" class="btn btn-small" id="tax-fx-sync">매수·매도 환율 동일하게 맞추기</button>
+          <span class="hint" id="tax-fx-diff">매수·매도 환율이 같아 단일 환율로 계산합니다 (차이 0원).</span>
+        </div>
+        <div class="tax-fx-grid">
+          <div class="field">
+            <label for="in-taxbuy">취득가액 (USD) <span class="hint">매수 금액 · 선택</span></label>
+            <input id="in-taxbuy" type="number" step="0.01" min="0" value="0" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="in-taxcost">필요경비 (원) <span class="hint">선택</span></label>
+            <input id="in-taxcost" type="number" step="1000" min="0" value="0" inputmode="numeric">
+          </div>
+        </div>
+        <span class="hint">실제 신고처럼 <b>매수 환율(취득일)</b>과 <b>매도 환율(양도일)</b>을 따로 넣습니다. 취득가액(매수 금액)을 입력하면 매도 금액 = 취득가액 + 실현손익으로 보고 <b>환차익·환차손</b>까지 원화 양도차익에 반영합니다. 비워 두면(0) 실현손익 × 매도 환율로 계산합니다.</span>
       </form>
 
       <div class="tax-results" aria-live="polite">
         <div class="summary-grid" id="tax-summary"></div>
+        <div class="card tax-fx-breakdown" id="tax-fx-breakdown">
+          <div class="card-head"><h3>환차익 분해 · 순수 주가 손익 vs 환율 변동분</h3></div>
+          <dl class="kv" id="tax-fx-rows"></dl>
+        </div>
         <div class="card">
           <div class="card-head"><h3>계산 과정</h3></div>
           <ol class="steps" id="tax-steps"></ol>
@@ -438,7 +463,7 @@
         <div class="card jm-share-link-card" id="tax-share-card">
           <div class="card-head">
             <h3>이 조건 저장·공유</h3>
-            <p class="hint">손익·환율 그대로 다시 열리는 공유 링크를 복사하거나, 현재 계산 요약을 마크다운으로 복사합니다.</p>
+            <p class="hint">손익·매수·매도 환율 그대로 다시 열리는 공유 링크를 복사하거나, 현재 계산 요약을 마크다운으로 복사합니다.</p>
             <div class="card-actions">
               <button type="button" class="btn btn-small" id="tax-copy">결과 복사</button>
               <button type="button" class="btn btn-small jm-share-link-btn" id="tax-link" data-share-tab="tax" data-share-msg="tax-link-msg">링크 복사</button>
@@ -469,8 +494,8 @@
       <div class="card">
         <h3>계산 전 확인할 것</h3>
         <ul class="tight">
-          <li>손익은 <b>달러 기준 실현손익</b>을 먼저 합산한 뒤 매도일 환율로 원화 환산합니다.</li>
-          <li>환전 손익(원화→달러 매수·매도 환율 차이)은 양도차익과 별개로 다뤄질 수 있어, 증권사 손익 내역의 기준을 확인하세요.</li>
+          <li>실제 신고는 <b>매도금액 × 매도일(결제일) 기준환율 − 매수금액 × 취득일(결제일) 기준환율 − 필요경비</b>로 원화 양도차익을 계산합니다. 위 계산기의 [매수 환율]·[매도 환율]에 각각 넣으면 환차익까지 반영됩니다.</li>
+          <li>환율이 오르면 취득금액만큼 환차익이 양도차익에 더해지고, 내리면 환차손이 차감됩니다. 계산기의 ‘환차익 분해’에서 순수 주가 손익과 환율 변동분을 나눠 확인하세요.</li>
           <li>250만 원 기본공제는 <b>국내·국외 주식 합산 연 250만 원</b>입니다(국외만 대상이 아님).</li>
           <li>지방소득세 2%는 국세 20%의 10%로, 합산 22%로 계산합니다.</li>
           <li>증권사에서 연말에 발급하는 <b>해외주식 양도소득 내역</b>을 대조하면 누락을 줄일 수 있습니다.</li>
@@ -846,7 +871,7 @@
           </div>
           <div class="field inquiry-contact-value">
             <label for="inquiry-contact-value">연락처 <span class="hint">3~120자 · 응대 목적 외 미사용</span></label>
-            <input id="inquiry-contact-value" type="text" maxlength="120" autocomplete="off" placeholder="예: name@example.com">
+            <input id="inquiry-contact-value" type="text" maxlength="120" autocomplete="off" placeholder="예: 이메일 또는 카카오톡 ID">
           </div>
         </div>
         <label class="check" for="inquiry-consent">
@@ -1414,7 +1439,7 @@
     <form class="alert-form" id="alert-form" novalidate>
       <label class="sr-only" for="alert-email">이메일 주소</label>
       <div class="alert-row">
-        <input id="alert-email" name="email" type="email" inputmode="email" maxlength="254" autocomplete="email" placeholder="이메일 주소 (예: name@example.com)" aria-label="이메일 주소">
+        <input id="alert-email" name="email" type="email" inputmode="email" maxlength="254" autocomplete="email" placeholder="이메일 주소 (예: 홍길동)" aria-label="이메일 주소">
         <button type="submit" class="btn btn-primary" id="alert-submit">무료 알림 신청</button>
       </div>
       <div class="alert-topics" role="group" aria-label="관심 주제 선택">
@@ -1505,7 +1530,7 @@
   <!-- ===================== Phase 10 — 자체 디지털 상품 1호 쇼케이스 (유료 상품 · 광고 포함 별도 표기) ===================== -->
   <section class="own-sheet-showcase" id="own-sheet-showcase" aria-labelledby="oss-title">
     <div class="oss-media">
-      <img src="assets/sheet_preview_thumb.jpg?v=20261227p10" alt="올인원 투자 관리 시트 v1.0 대시보드 미리보기 — 6개 시트와 자동 계산 KPI" width="960" height="675" loading="lazy" decoding="async">
+      <img src="assets/sheet_preview_thumb.jpg?v=20261227p11" alt="올인원 투자 관리 시트 v1.0 대시보드 미리보기 — 6개 시트와 자동 계산 KPI" width="960" height="675" loading="lazy" decoding="async">
     </div>
     <div class="oss-body">
       <span class="oss-badge">유료 상품 · 정보 제공용 · 광고 포함</span>
@@ -1562,7 +1587,7 @@
       </div>
       <div class="field">
         <label for="partner-email">담당자 이메일</label>
-        <input id="partner-email" type="email" inputmode="email" maxlength="120" autocomplete="email" placeholder="예: partner@company.com">
+        <input id="partner-email" type="email" inputmode="email" maxlength="120" autocomplete="email" placeholder="예: 담당자 이메일">
       </div>
       <div class="field">
         <label for="partner-summary">회사/채널명 + 문의 내용 <span class="hint">10~2000자 · 리딩·금칙어 자동 검사</span></label>
@@ -1590,13 +1615,13 @@
   <div class="wrap"><div class="notice notice-warn">이 페이지의 계산기·비교표는 JavaScript를 사용합니다. 브라우저에서 JavaScript를 허용해 주세요. 5번 탭의 규제 요약과 안내는 JavaScript 없이도 볼 수 있습니다.</div></div>
 </noscript>
 
-<script src="data/brokers_2026_12.js?v=20261227p10"></script>
-<script src="data/marketplace_tools.js?v=20261227p10"></script>
-<script src="config.js?v=20261227p10"></script>
-<script src="calc.js?v=20261227p10"></script>
-<script src="filter_leading.js?v=20261227p10"></script>
-<script src="matching_builder.js?v=20261227p10"></script>
-<script src="supabase_client.js?v=20261227p10"></script>
-<script src="app.js?v=20261227p10"></script>
+<script src="data/brokers_2026_12.js?v=20261227p11"></script>
+<script src="data/marketplace_tools.js?v=20261227p11"></script>
+<script src="config.js?v=20261227p11"></script>
+<script src="calc.js?v=20261227p11"></script>
+<script src="filter_leading.js?v=20261227p11"></script>
+<script src="matching_builder.js?v=20261227p11"></script>
+<script src="supabase_client.js?v=20261227p11"></script>
+<script src="app.js?v=20261227p11"></script>
 </body>
 </html>

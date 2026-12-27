@@ -179,11 +179,158 @@
     return results;
   }
 
-  /* ---------- 미국주식 양도소득세 간편 계산 ---------- */
-  function capitalGainsTax(profitUsd, fxRate) {
-    var usd = num(profitUsd, 0);
-    var rate = clamp(num(fxRate, DEFAULTS.fxRate), 1, 100000);
-    var profitKRW = usd * rate;
+  /* ---------- 구독료 손익분기 (Phase 11 · 달고나랩 피드백) ----------
+   * 현재 시장·요율·환전 조건에서 월 구독료가 있는 증권사(monthly_subscription_krw > 0)와
+   * 구독료 0원 최저 비용 증권사를 비교해 '월 거래액 손익분기'를 계산한다.
+   *   구독 증권사 월비용 = 월 거래액 × r_구독 + 구독료
+   *   구독 없는 1위 월비용 = 월 거래액 × r_무구독
+   *   → 손익분기 월 거래액 = 구독료 ÷ (r_무구독 − r_구독)
+   * 요율 r 은 현재 1회 거래금액에서 evaluateBroker 로 계산한 1회 왕복 비용 ÷ 1회 거래금액.
+   * 모든 숫자는 data/brokers_2026_12.json 정본에서 계산하며 하드코딩하지 않는다.
+   * 월 거래액 = 1회 거래금액 × 월 왕복 매매 횟수(계산기 1회 거래금액 단위와 동일, 매수 1회 기준).
+   */
+  function formatManwonWon(v) {
+    var man = Math.round(num(v, 0) / 10000);
+    if (Math.abs(man) < 10000) return thousands(String(Math.max(0, man))) + "만 원";
+    var neg = man < 0;
+    var absMan = Math.abs(man);
+    var eok = Math.floor(absMan / 10000);
+    var rest = absMan % 10000;
+    return (neg ? "-" : "") + thousands(String(eok)) + "억" + (rest ? " " + thousands(String(rest)) + "만" : "") + " 원";
+  }
+
+  function formatVolumeShort(v) {
+    var n = Math.max(0, num(v, 0));
+    if (n >= 10000 && Math.abs(n / 10000 - Math.round(n / 10000)) < 1e-6) return formatManwonWon(n);
+    return formatKRW(n);
+  }
+
+  /* 한글 조사(이/가) — 증권사 이름 끝 글자의 받침 유무로 결정 (예: 나무+가, 키움증권+이) */
+  function withJosa(word, afterBatchim, afterNoBatchim) {
+    var s = String(word === null || word === undefined ? "" : word);
+    var ch = s.charCodeAt(s.length - 1);
+    var hasBatchim = ch >= 0xAC00 && ch <= 0xD7A3 && ((ch - 0xAC00) % 28) > 0;
+    return s + (hasBatchim ? afterBatchim : afterNoBatchim);
+  }
+
+  function subscriptionBreakeven(data, input) {
+    var inp = input || {};
+    var market = inp.market === "us" ? "us" : "domestic";
+    var scenario = inp.scenario === "base" ? "base" : "event";
+    var amount = Math.max(0, num(inp.amountKRW, 0));
+    var trades = clamp(num(inp.tradesPerMonth, 1), 0, 10000);
+    var volume = amount * trades;
+    var results = evaluateAll(data, inp);
+    var out = {
+      active: false,
+      hasSubscription: false,
+      market: market,
+      scenario: scenario,
+      amountKRW: amount,
+      tradesPerMonth: trades,
+      currentMonthlyVolume: volume,
+      subBroker: null,
+      zeroBroker: null,
+      breakevenKRW: null,
+      breakevenManwon: null,
+      aboveBreakeven: null,
+      monthlyDiff: 0,
+      diffRatePct: 0,
+      currentCheapestId: results.length ? results[0].id : "",
+      currentCheapestName: results.length ? results[0].name : "",
+      reason: "no_subscription",
+      message: "",
+    };
+    var zeroList = [], subList = [];
+    for (var i = 0; i < results.length; i++) {
+      if (results[i].subscription > 0) subList.push(results[i]);
+      else zeroList.push(results[i]);
+    }
+    if (!subList.length) return out; // 기본 요율처럼 구독 증권사가 없는 조건
+    out.hasSubscription = true;
+    if (!zeroList.length || amount <= 0 || trades <= 0) { out.reason = "no_data"; return out; }
+
+    var sub = subList[0];   // 결과는 월비용 오름차순 → 구독 증권사 중 1위
+    var zero = zeroList[0]; // 구독료 0원 증권사 중 1위
+    out.subBroker = {
+      id: sub.id, name: sub.name, subscription: sub.subscription, roundTrip: sub.roundTrip,
+      monthly: sub.monthly, annual: sub.annual, ratePct: (sub.roundTrip / amount) * 100,
+    };
+    out.zeroBroker = {
+      id: zero.id, name: zero.name, subscription: 0, roundTrip: zero.roundTrip,
+      monthly: zero.monthly, annual: zero.annual, ratePct: (zero.roundTrip / amount) * 100,
+    };
+    var diffRatePct = out.zeroBroker.ratePct - out.subBroker.ratePct; // 1회 왕복 요율 차이(%p)
+    out.diffRatePct = diffRatePct;
+    out.monthlyDiff = Math.abs(sub.monthly - zero.monthly);
+    var subCostText = formatKRW(sub.subscription);
+
+    if (diffRatePct <= 1e-12) {
+      out.reason = "never";
+      out.aboveBreakeven = false;
+      out.message = sub.name + "는 구독료(월 " + subCostText + ")가 있는데 1회 왕복 요율도 " + zero.name +
+        "보다 낮지 않아(각각 " + formatPct(out.subBroker.ratePct, 4) + " vs " + formatPct(out.zeroBroker.ratePct, 4) +
+        ") 거래액을 늘려도 구독이 유리해지는 구간이 없어요";
+      return out;
+    }
+
+    var breakeven = sub.subscription / (diffRatePct / 100); // 월 거래액(원)
+    out.breakevenKRW = breakeven;
+    out.breakevenManwon = Math.ceil(breakeven / 10000 - 1e-9);
+    out.aboveBreakeven = volume >= breakeven - 1e-6;
+    out.reason = out.aboveBreakeven ? "above" : "below";
+    out.active = true;
+
+    var beAmountText = "월 약 " + formatManwonWon(out.breakevenManwon * 10000);
+    var beText = beAmountText + " 이상";
+    var curText = "월 거래액 " + formatVolumeShort(volume);
+    if (out.aboveBreakeven) {
+      out.message = "현재 " + curText + "은 구독 손익분기(" + beAmountText + ") 이상 — 구독료(" + subCostText + ") 포함해도 " +
+        withJosa(sub.name, "이", "가") + " " + zero.name + "보다 월 " + formatKRW(out.monthlyDiff) + " 유리해요";
+    } else {
+      out.message = "구독료(" + subCostText + ") 포함 시 " + withJosa(zero.name, "이", "가") + " 더 유리 — " + beText + " 거래 시 " +
+        sub.name + " 구독이 유리해요 (현재 " + curText + " 기준 월 " + formatKRW(out.monthlyDiff) + " 차이)";
+    }
+    return out;
+  }
+
+  /* ---------- 미국주식 양도소득세 간편 계산 ----------
+   * Phase 11 — 매수(취득일)·매도(양도일) 환율 분리 + 환차익 분해
+   *   원화 매도금액 = 매도 달러 × 매도 환율
+   *   원화 매수금액 = 매수 달러 × 매수 환율
+   *   원화 양도차익 = 원화 매도금액 − 원화 매수금액 − 원화 환산 필요경비
+   *   순수 주가 손익(원 환산) = 실현손익(USD) × 매도 환율
+   *   환차익(환율 변동분) = 매수 달러 × (매도 환율 − 매수 환율)
+   *   → 순수 주가 손익 + 환차익 − 필요경비 = 원화 양도차익
+   * 취득가액(매수 달러)을 0(미입력)으로 두면 매도 달러 = 실현손익(USD)이 되어
+   * 기존 단일 환율 계산(실현손익 × 환율)과 100% 같은 결과가 나온다(하위호환).
+   * 호출: capitalGainsTax(profitUsd, fxRate) · capitalGainsTax(profitUsd, fxBuy, fxSell, opts) ·
+   *       capitalGainsTax({ profitUsd, fxBuy, fxSell, buyUsd, costKRW })
+   */
+  function capitalGainsTax(profitUsdOrParams, fxBuyArg, fxSellArg, opts) {
+    var p;
+    if (profitUsdOrParams && typeof profitUsdOrParams === "object") {
+      p = profitUsdOrParams;
+    } else {
+      p = {
+        profitUsd: profitUsdOrParams,
+        fxBuy: fxBuyArg,
+        fxSell: fxSellArg,
+        buyUsd: opts && opts.buyUsd,
+        costKRW: opts && opts.costKRW,
+      };
+    }
+    var usd = num(p.profitUsd, 0);
+    var fxBuy = clamp(num(p.fxBuy, DEFAULTS.fxRate), 1, 100000);
+    var fxSell = clamp(num(p.fxSell === undefined || p.fxSell === null ? fxBuy : p.fxSell, fxBuy), 1, 100000);
+    var buyUsd = Math.max(0, num(p.buyUsd, 0));
+    var costKRW = Math.max(0, num(p.costKRW, 0));
+    var sellUsd = buyUsd + usd;                 // 매도 달러 = 취득(매수) 달러 + 실현손익(달러)
+    var proceedsKRW = sellUsd * fxSell;        // 원화 매도금액
+    var costBasisKRW = buyUsd * fxBuy;         // 원화 매수금액
+    var profitKRW = proceedsKRW - costBasisKRW - costKRW; // 원화 양도차익
+    var stockGainKRW = usd * fxSell;           // 순수 주가 손익(원 환산)
+    var fxGainKRW = buyUsd * (fxSell - fxBuy); // 환차익(+) / 환차손(−)
     var positive = Math.max(0, profitKRW);
     var deductionUsed = Math.min(positive, DEFAULTS.deductionKRW);
     var taxable = Math.max(0, profitKRW - DEFAULTS.deductionKRW);
@@ -192,7 +339,17 @@
     var tax = national + local;
     return {
       profitUsd: usd,
-      fxRate: rate,
+      fxRate: fxSell,
+      fxBuy: fxBuy,
+      fxSell: fxSell,
+      buyUsd: buyUsd,
+      sellUsd: sellUsd,
+      costKRW: costKRW,
+      proceedsKRW: proceedsKRW,
+      costBasisKRW: costBasisKRW,
+      stockGainKRW: stockGainKRW,
+      fxGainKRW: fxGainKRW,
+      hasBuyAmount: buyUsd > 0,
       profitKRW: profitKRW,
       deductionUsed: deductionUsed,
       taxable: taxable,
@@ -1083,6 +1240,10 @@
     usSideFee: usSideFee,
     evaluateBroker: evaluateBroker,
     evaluateAll: evaluateAll,
+    subscriptionBreakeven: subscriptionBreakeven,
+    formatManwonWon: formatManwonWon,
+    formatVolumeShort: formatVolumeShort,
+    withJosa: withJosa,
     capitalGainsTax: capitalGainsTax,
     sanitizeEntry: sanitizeEntry,
     checklistStats: checklistStats,

@@ -44,7 +44,11 @@
     wizard: { purpose: "review", budget: "free", tool: "sheets" },
     lastWizDraft: "",
     taxProfitUsd: 5000,
-    taxFxRate: FX_DEFAULT,
+    // Phase 11: 매수(취득일)·매도(양도일) 환율 분리 + 취득가액·필요경비 (기본값은 두 환율 모두 1,450원 → 기존과 동일 결과)
+    taxFxBuy: FX_DEFAULT,
+    taxFxSell: FX_DEFAULT,
+    taxBuyUsd: 0,
+    taxCostKRW: 0,
     payVolume: 10000000,
     reviewEntries: [],
     // 6. 도구 제작·매칭
@@ -164,7 +168,12 @@
       if (typeof s.includeTax === "boolean") state.includeTax = s.includeTax;
       if (s.compareSort) state.compareSort = s.compareSort;
       if (isFinite(s.taxProfitUsd)) state.taxProfitUsd = s.taxProfitUsd;
-      if (isFinite(s.taxFxRate) && s.taxFxRate > 0) state.taxFxRate = s.taxFxRate;
+      // 새 설정(taxFxBuy/taxFxSell)이 없고 옛 설정(taxFxRate)만 있으면 두 환율에 같은 값 적용(하위호환)
+      if (isFinite(s.taxFxRate) && s.taxFxRate > 0 && !isFinite(s.taxFxSell)) { state.taxFxBuy = s.taxFxRate; state.taxFxSell = s.taxFxRate; }
+      if (isFinite(s.taxFxBuy) && s.taxFxBuy > 0) state.taxFxBuy = s.taxFxBuy;
+      if (isFinite(s.taxFxSell) && s.taxFxSell > 0) state.taxFxSell = s.taxFxSell;
+      if (isFinite(s.taxBuyUsd) && s.taxBuyUsd >= 0) state.taxBuyUsd = Math.min(s.taxBuyUsd, 1e12);
+      if (isFinite(s.taxCostKRW) && s.taxCostKRW >= 0) state.taxCostKRW = Math.min(s.taxCostKRW, 1e15);
       if (isFinite(s.payVolume) && s.payVolume >= 0) state.payVolume = s.payVolume;
     } catch (e) { /* ignore */ }
   }
@@ -174,7 +183,8 @@
       scenario: state.scenario, fxMode: state.fxMode, fxRate: state.fxRate,
       includeFx: state.includeFx, includeTax: state.includeTax,
       compareSort: state.compareSort, taxProfitUsd: state.taxProfitUsd,
-      taxFxRate: state.taxFxRate, payVolume: state.payVolume
+      taxFxBuy: state.taxFxBuy, taxFxSell: state.taxFxSell, taxBuyUsd: state.taxBuyUsd, taxCostKRW: state.taxCostKRW,
+      taxFxRate: state.taxFxSell, payVolume: state.payVolume
     }));
   }
   function loadReview() {
@@ -546,6 +556,28 @@
     for (var d = 0; d < results.length; d++) {
       details.appendChild(buildBrokerDetail(results[d], d, input));
     }
+
+    // Phase 11 — 구독료 손익분기 1줄 배지 (달고나랩 피드백)
+    renderBreakevenBadge(input);
+  }
+
+  /* 구독료가 있는 증권사(예: NH 나무 월 2,900원)와 구독료 0원 최저 비용 증권사를 비교해
+   * 현재 조건의 월 거래액 손익분기를 계산한 1줄 문구를 결과 영역 상단에 표시한다. */
+  function renderBreakevenBadge(input) {
+    var el = $("calc-breakeven");
+    if (!el) return;
+    var be = C.subscriptionBreakeven(data, input);
+    clear(el);
+    if (!be.active || !be.message) {
+      el.hidden = true;
+      el.classList.remove("is-above", "is-below");
+      return;
+    }
+    el.hidden = false;
+    el.classList.toggle("is-above", !!be.aboveBreakeven);
+    el.classList.toggle("is-below", !be.aboveBreakeven);
+    el.appendChild(h("span", { class: "be-icon", "aria-hidden": "true", text: be.aboveBreakeven ? "✅" : "💡" }));
+    el.appendChild(h("span", { class: "be-text", text: be.message }));
   }
 
   function labelForSeg(k, market) {
@@ -1023,19 +1055,49 @@
   }
 
   /* =========================================================
-   * 3. 양도소득세 계산기
+   * 3. 양도소득세 계산기 (Phase 11 — 매수·매도 환율 분리 + 환차익 분해)
    * ========================================================= */
+  function fxText(v) {
+    var n = Number(v);
+    if (!isFinite(n)) return "0";
+    return n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  }
+  function fmtUsdPlain(v) {
+    var n = typeof v === "number" && isFinite(v) ? v : 0;
+    return "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  }
+  function signedWonText(v) {
+    var n = Math.round(Number(v) || 0);
+    return (n > 0 ? "+" : "") + won(v);
+  }
+  function taxCalcInput() {
+    return {
+      profitUsd: state.taxProfitUsd,
+      fxBuy: state.taxFxBuy,
+      fxSell: state.taxFxSell,
+      buyUsd: state.taxBuyUsd,
+      costKRW: state.taxCostKRW
+    };
+  }
+
   function renderTax() {
-    var r = C.capitalGainsTax(state.taxProfitUsd, state.taxFxRate);
+    var r = C.capitalGainsTax(taxCalcInput());
     var summary = $("tax-summary");
     clear(summary);
+    var profitText = fmtUsdPlain(r.profitUsd);
+    var card1Sub;
+    if (r.buyUsd > 0) {
+      card1Sub = "매도 " + fmtUsdPlain(r.sellUsd) + " × " + fxText(r.fxSell) + "원 − 매수 " + fmtUsdPlain(r.buyUsd) + " × " + fxText(r.fxBuy) + "원" + (r.costKRW > 0 ? " − 경비 " + won(r.costKRW) : "");
+    } else {
+      card1Sub = profitText + " × " + fxText(r.fxSell) + "원" + (r.costKRW > 0 ? " − 필요경비 " + won(r.costKRW) : "");
+    }
     var cards = [
-      { label: "원화 환산 손익", value: won(r.profitKRW), sub: "$" + r.profitUsd.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " × " + comma(r.fxRate) + "원" },
+      { label: "원화 양도차익", value: won(r.profitKRW), sub: card1Sub },
       { label: "기본공제 적용", value: won(r.deductionUsed), sub: "연 250만 원 한도" },
-      { label: "과세표준", value: won(r.taxable), sub: "손익 − 250만 원 (0 이상)" },
+      { label: "과세표준", value: won(r.taxable), sub: "양도차익 − 250만 원 (0 이상)" },
       { label: "추정 세액 (22%)", value: won(r.tax), sub: "국세 20% " + won(r.nationalTax) + " + 지방 " + won(r.localTax) },
-      { label: "세후 손익", value: won(r.afterTaxKRW), sub: "원화 환산 손익 − 추정 세액" },
-      { label: "실효세율", value: pctText(r.effectiveRatePct, 2), sub: "추정 세액 ÷ 원화 환산 손익" }
+      { label: "세후 손익", value: won(r.afterTaxKRW), sub: "원화 양도차익 − 추정 세액" },
+      { label: "실효세율", value: pctText(r.effectiveRatePct, 2), sub: "추정 세액 ÷ 원화 양도차익" }
     ];
     for (var i = 0; i < cards.length; i++) {
       summary.appendChild(h("div", { class: "stat-card" }, [
@@ -1045,14 +1107,53 @@
       ]));
     }
 
+    // 환차익 분해 — 순수 주가 손익(달러 기준) vs 환차익/환차손(환율 변동분)
+    var fxRows = $("tax-fx-rows");
+    if (fxRows) {
+      clear(fxRows);
+      var addRow = function (k, v, cls) {
+        fxRows.appendChild(h("div", { class: "kv-row" + (cls ? " " + cls : "") }, [
+          h("dt", { text: k }),
+          h("dd", { text: v })
+        ]));
+      };
+      addRow("순수 주가 손익(달러 기준)", profitText + " × 매도 환율 " + fxText(r.fxSell) + "원 = " + won(r.stockGainKRW));
+      if (!r.hasBuyAmount) {
+        addRow("환차익 · 환차손(환율 변동분)", "0원 — 취득가액(매수 금액)을 입력하면 환율 변동분까지 반영돼요");
+      } else if (r.fxGainKRW >= 0) {
+        addRow("환차익(환율 변동분)", "취득 " + fmtUsdPlain(r.buyUsd) + " × (매도 " + fxText(r.fxSell) + "원 − 매수 " + fxText(r.fxBuy) + "원) = " + signedWonText(r.fxGainKRW));
+      } else {
+        addRow("환차손(환율 변동분)", "취득 " + fmtUsdPlain(r.buyUsd) + " × (매도 " + fxText(r.fxSell) + "원 − 매수 " + fxText(r.fxBuy) + "원) = " + signedWonText(r.fxGainKRW));
+      }
+      if (r.costKRW > 0) addRow("필요경비 차감", "− " + won(r.costKRW));
+      addRow("= 원화 양도차익", won(r.profitKRW), "is-total");
+    }
+
+    // 환율 차이 안내 (입력 폼 아래 1줄)
+    var diffEl = $("tax-fx-diff");
+    if (diffEl) {
+      if (r.fxBuy === r.fxSell) {
+        diffEl.textContent = "매수·매도 환율이 같아 단일 환율로 계산합니다 (차이 0원).";
+      } else {
+        diffEl.textContent = "환율 차이 " + fxText(Math.abs(r.fxSell - r.fxBuy)) + "원 — 매수 " + fxText(r.fxBuy) + "원 → 매도 " + fxText(r.fxSell) + "원" +
+          (r.hasBuyAmount ? " · 환차" + (r.fxGainKRW >= 0 ? "익 " : "손 ") + signedWonText(r.fxGainKRW) : " · 취득가액을 입력하면 환차익까지 반영");
+      }
+    }
+
     var steps = $("tax-steps");
     clear(steps);
-    var lines = [
-      ["연간 실현손익 합산", "$" + r.profitUsd.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " × " + comma(r.fxRate) + "원 = " + won(r.profitKRW)],
-      ["기본공제 250만 원 차감", "과세표준 = max(0, " + won(r.profitKRW) + " − 2,500,000) = " + won(r.taxable)],
-      ["세율 적용", "국세 20% = " + won(r.nationalTax) + " + 지방소득세 2% = " + won(r.localTax) + " → 합계 " + won(r.tax)],
-      ["결과", r.hasTax ? "추정 세액 " + won(r.tax) + " · 세후 약 " + won(r.afterTaxKRW) : (r.profitKRW <= 0 ? "손실(또는 0)이므로 양도소득세는 0원입니다. 같은 해 다른 해외주식 이익과 손익통산하세요." : "250만 원 공제 이하이므로 양도소득세는 0원입니다.")]
-    ];
+    var lines = [];
+    if (r.buyUsd > 0) {
+      lines.push(["원화 매도금액", "매도 " + fmtUsdPlain(r.sellUsd) + " × 매도 환율 " + fxText(r.fxSell) + "원 = " + won(r.proceedsKRW)]);
+      lines.push(["원화 매수금액", "매수 " + fmtUsdPlain(r.buyUsd) + " × 매수 환율 " + fxText(r.fxBuy) + "원 = " + won(r.costBasisKRW)]);
+      lines.push(["원화 양도차익", "매도 " + won(r.proceedsKRW) + " − 매수 " + won(r.costBasisKRW) + (r.costKRW > 0 ? " − 필요경비 " + won(r.costKRW) : "") + " = " + won(r.profitKRW)]);
+      lines.push(["환차익 분해", "순수 주가 손익 " + profitText + " × " + fxText(r.fxSell) + "원 = " + won(r.stockGainKRW) + " · " + (r.fxGainKRW >= 0 ? "환차익 " : "환차손 ") + signedWonText(r.fxGainKRW)]);
+    } else {
+      lines.push(["연간 실현손익 합산", profitText + " × " + fxText(r.fxSell) + "원 = " + won(r.stockGainKRW) + (r.costKRW > 0 ? " − 필요경비 " + won(r.costKRW) + " = " + won(r.profitKRW) : "")]);
+    }
+    lines.push(["기본공제 250만 원 차감", "과세표준 = max(0, " + won(r.profitKRW) + " − 2,500,000) = " + won(r.taxable)]);
+    lines.push(["세율 적용", "국세 20% = " + won(r.nationalTax) + " + 지방소득세 2% = " + won(r.localTax) + " → 합계 " + won(r.tax)]);
+    lines.push(["결과", r.hasTax ? "추정 세액 " + won(r.tax) + " · 세후 약 " + won(r.afterTaxKRW) : (r.profitKRW <= 0 ? "손실(또는 0)이므로 양도소득세는 0원입니다. 같은 해 다른 해외주식 이익과 손익통산하세요." : "250만 원 공제 이하이므로 양도소득세는 0원입니다.")]);
     for (var s = 0; s < lines.length; s++) {
       steps.appendChild(h("li", null, h("div", { class: "steps-text" }, [
         h("b", { text: lines[s][0] }),
@@ -1063,22 +1164,43 @@
 
   function initTax() {
     var profitEl = $("in-profit");
-    var fxEl = $("in-taxfx");
-    profitEl.value = String(state.taxProfitUsd);
-    fxEl.value = String(state.taxFxRate);
-    profitEl.addEventListener("input", function () {
+    var fxBuyEl = $("in-taxfx-buy");
+    var fxSellEl = $("in-taxfx");
+    var buyEl = $("in-taxbuy");
+    var costEl = $("in-taxcost");
+    var syncBtn = $("tax-fx-sync");
+    function clampFx(v) { return Math.max(1, Math.min(100000, v || FX_DEFAULT)); }
+    if (profitEl) profitEl.value = String(state.taxProfitUsd);
+    if (fxBuyEl) fxBuyEl.value = String(state.taxFxBuy);
+    if (fxSellEl) fxSellEl.value = String(state.taxFxSell);
+    if (buyEl) buyEl.value = String(state.taxBuyUsd);
+    if (costEl) costEl.value = String(state.taxCostKRW);
+    if (profitEl) profitEl.addEventListener("input", function () {
       state.taxProfitUsd = parseNumber(profitEl.value); saveSettings(); renderTax();
     });
-    fxEl.addEventListener("input", function () {
-      var v = Math.max(1, Math.min(100000, parseNumber(fxEl.value) || FX_DEFAULT));
-      state.taxFxRate = v; saveSettings(); renderTax();
+    if (fxBuyEl) fxBuyEl.addEventListener("input", function () {
+      state.taxFxBuy = clampFx(parseNumber(fxBuyEl.value)); saveSettings(); renderTax();
+    });
+    if (fxSellEl) fxSellEl.addEventListener("input", function () {
+      state.taxFxSell = clampFx(parseNumber(fxSellEl.value)); saveSettings(); renderTax();
+    });
+    if (buyEl) buyEl.addEventListener("input", function () {
+      state.taxBuyUsd = Math.max(0, Math.min(1e12, parseNumber(buyEl.value) || 0)); saveSettings(); renderTax();
+    });
+    if (costEl) costEl.addEventListener("input", function () {
+      state.taxCostKRW = Math.max(0, Math.min(1e15, parseNumber(costEl.value) || 0)); saveSettings(); renderTax();
+    });
+    if (syncBtn) syncBtn.addEventListener("click", function () {
+      state.taxFxBuy = state.taxFxSell;
+      if (fxBuyEl) fxBuyEl.value = String(state.taxFxBuy);
+      saveSettings(); renderTax();
     });
     var chips = document.querySelectorAll(".tax-form .chip");
     for (var i = 0; i < chips.length; i++) {
       (function (btn) {
         btn.addEventListener("click", function () {
           state.taxProfitUsd = Number(btn.dataset.profit);
-          profitEl.value = String(state.taxProfitUsd);
+          if (profitEl) profitEl.value = String(state.taxProfitUsd);
           saveSettings(); renderTax();
         });
       })(chips[i]);
@@ -3171,6 +3293,9 @@
     return allowed.indexOf(v) !== -1 ? v : fallback;
   }
   function normalizeBackupSettings(s) {
+    var legacyFx = (typeof s.taxFxRate === "number" && isFinite(s.taxFxRate)) ? Math.max(1, Math.min(100000, s.taxFxRate)) : null;
+    var taxFxBuy = backupNumber(s.taxFxBuy, legacyFx !== null ? legacyFx : state.taxFxBuy, 1, 100000, false);
+    var taxFxSell = backupNumber(s.taxFxSell, legacyFx !== null ? legacyFx : state.taxFxSell, 1, 100000, false);
     return {
       market: backupEnum(s.market, ["us", "domestic"], state.market),
       amountKRW: backupNumber(s.amountKRW, state.amountKRW, 1, 1e12, false),
@@ -3182,7 +3307,11 @@
       includeTax: typeof s.includeTax === "boolean" ? s.includeTax : state.includeTax,
       compareSort: backupEnum(s.compareSort, ["name", "domestic_event", "domestic_base", "us_event", "us_base", "fx_event"], state.compareSort),
       taxProfitUsd: backupNumber(s.taxProfitUsd, state.taxProfitUsd, -1e12, 1e12, false),
-      taxFxRate: backupNumber(s.taxFxRate, state.taxFxRate, 1, 100000, false),
+      taxFxBuy: taxFxBuy,
+      taxFxSell: taxFxSell,
+      taxBuyUsd: backupNumber(s.taxBuyUsd, 0, 0, 1e12, false),
+      taxCostKRW: backupNumber(s.taxCostKRW, 0, 0, 1e15, false),
+      taxFxRate: taxFxSell, // 옛 백업 형식 호환용 별칭
       payVolume: backupNumber(s.payVolume, state.payVolume, 0, 1e15, false)
     };
   }
@@ -3297,7 +3426,8 @@
           scenario: state.scenario, fxMode: state.fxMode, fxRate: state.fxRate,
           includeFx: state.includeFx, includeTax: state.includeTax,
           compareSort: state.compareSort, taxProfitUsd: state.taxProfitUsd,
-          taxFxRate: state.taxFxRate, payVolume: state.payVolume
+          taxFxBuy: state.taxFxBuy, taxFxSell: state.taxFxSell, taxBuyUsd: state.taxBuyUsd, taxCostKRW: state.taxCostKRW,
+          taxFxRate: state.taxFxSell, payVolume: state.payVolume
         },
         review: state.reviewEntries,
         specs: state.savedSpecs,
@@ -3406,8 +3536,14 @@
     syncSeg("[data-fxmode]", "fxmode", state.fxMode);
     var profitEl = $("in-profit");
     if (profitEl) profitEl.value = String(state.taxProfitUsd);
+    var taxFxBuyEl = $("in-taxfx-buy");
+    if (taxFxBuyEl) taxFxBuyEl.value = String(state.taxFxBuy);
     var taxFxEl = $("in-taxfx");
-    if (taxFxEl) taxFxEl.value = String(state.taxFxRate);
+    if (taxFxEl) taxFxEl.value = String(state.taxFxSell);
+    var taxBuyEl = $("in-taxbuy");
+    if (taxBuyEl) taxBuyEl.value = String(state.taxBuyUsd);
+    var taxCostEl = $("in-taxcost");
+    if (taxCostEl) taxCostEl.value = String(state.taxCostKRW);
     var sortEl = $("cmp-sort");
     if (sortEl) sortEl.value = state.compareSort;
     var payEl = $("in-payvolume");
@@ -3434,7 +3570,8 @@
       state.scenario = st.scenario; state.fxMode = st.fxMode; state.fxRate = st.fxRate;
       state.includeFx = st.includeFx; state.includeTax = st.includeTax;
       state.compareSort = st.compareSort; state.taxProfitUsd = st.taxProfitUsd;
-      state.taxFxRate = st.taxFxRate; state.payVolume = st.payVolume;
+      state.taxFxBuy = st.taxFxBuy; state.taxFxSell = st.taxFxSell; state.taxBuyUsd = st.taxBuyUsd; state.taxCostKRW = st.taxCostKRW;
+      state.payVolume = st.payVolume;
       saveSettings();
       syncSettingsInputs();
       renderCalculator();
@@ -3804,7 +3941,10 @@
       add("tx", state.includeTax ? "1" : "0");
     } else if (tab === "tax") {
       add("p", shareNumText(state.taxProfitUsd));
-      add("fx", shareNumText(state.taxFxRate));
+      add("fxBuy", shareNumText(state.taxFxBuy));
+      add("fxSell", shareNumText(state.taxFxSell));
+      if (state.taxBuyUsd > 0) add("buy", shareNumText(state.taxBuyUsd));
+      if (state.taxCostKRW > 0) add("cost", shareNumText(state.taxCostKRW));
     } else if (tab === "compound") {
       var c = state.compound;
       add("ci", shareNumText(c.initial));
@@ -3913,7 +4053,12 @@
     }
     if (tab === "tax") {
       v = shareParseNum(sp, "p", -1e9, 1e9); if (v !== null) state.taxProfitUsd = v;
-      v = shareParseNum(sp, "fx", 500, 3000); if (v !== null) state.taxFxRate = v;
+      // 기존 단일 fx 링크는 매수·매도 환율을 같은 값으로 복원(하위호환), 새 fxBuy/fxSell 이 있으면 그것을 우선
+      v = shareParseNum(sp, "fx", 500, 3000); if (v !== null) { state.taxFxBuy = v; state.taxFxSell = v; }
+      v = shareParseNum(sp, "fxBuy", 500, 3000); if (v !== null) state.taxFxBuy = v;
+      v = shareParseNum(sp, "fxSell", 500, 3000); if (v !== null) state.taxFxSell = v;
+      v = shareParseNum(sp, "buy", 0, 1e12); if (v !== null) state.taxBuyUsd = v;
+      v = shareParseNum(sp, "cost", 0, 1e15); if (v !== null) state.taxCostKRW = v;
       return;
     }
     if (tab === "compound") {
@@ -4009,6 +4154,9 @@
       L.push("- 매도 세금 0.20% " + (state.includeTax ? "포함" : "미포함"));
     }
     L.push("");
+    var be = C.subscriptionBreakeven(data, calcInput());
+    if (be.active && be.message) L.push("- 구독료 손익분기: " + be.message);
+    L.push("");
     L.push("| 순위 | 증권사 | 1회 왕복 | 월간 | 연간 |");
     L.push("|---|---|---:|---:|---:|");
     for (var i = 0; i < results.length; i++) {
@@ -4020,11 +4168,19 @@
   }
 
   function taxResultMarkdown() {
-    var r = C.capitalGainsTax(state.taxProfitUsd, state.taxFxRate);
+    var r = C.capitalGainsTax(taxCalcInput());
     var L = [];
     L.push("## 주식메이트 미국주식 양도소득세 간편 계산 결과");
     L.push("");
-    L.push("- 연간 해외주식 실현손익: $" + r.profitUsd.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " × " + comma(r.fxRate) + "원 = " + won(r.profitKRW));
+    if (r.buyUsd > 0) {
+      L.push("- 원화 매도금액: 매도 " + fmtUsdPlain(r.sellUsd) + " × 매도 환율 " + fxText(r.fxSell) + "원 = " + won(r.proceedsKRW));
+      L.push("- 원화 매수금액: 매수 " + fmtUsdPlain(r.buyUsd) + " × 매수 환율 " + fxText(r.fxBuy) + "원 = " + won(r.costBasisKRW));
+      if (r.costKRW > 0) L.push("- 필요경비: " + won(r.costKRW));
+      L.push("- 원화 양도차익: " + won(r.profitKRW));
+      L.push("- 환차익 분해: 순수 주가 손익 " + fmtUsdPlain(r.profitUsd) + " × " + fxText(r.fxSell) + "원 = " + won(r.stockGainKRW) + " · " + (r.fxGainKRW >= 0 ? "환차익 " : "환차손 ") + signedWonText(r.fxGainKRW));
+    } else {
+      L.push("- 연간 해외주식 실현손익: " + fmtUsdPlain(r.profitUsd) + " × 매도 환율 " + fxText(r.fxSell) + "원 = " + won(r.profitKRW) + (r.costKRW > 0 ? " (필요경비 " + won(r.costKRW) + " 차감 후)" : ""));
+    }
     L.push("- 기본공제 적용: " + won(r.deductionUsed) + " (연 250만 원 한도)");
     L.push("- 과세표준: " + won(r.taxable));
     L.push("- 추정 세액 (22%): " + won(r.tax) + " (국세 20% " + won(r.nationalTax) + " + 지방소득세 2% " + won(r.localTax) + ")");
@@ -4233,7 +4389,7 @@
       var email = (emailEl && emailEl.value ? emailEl.value : "").trim().toLowerCase();
       if (!validLeadEmail(email)) {
         if (emailEl) { emailEl.classList.add("is-invalid"); emailEl.focus(); }
-        setStatusMsg("alert-msg", "이메일 주소를 정확히 입력해 주세요. (예: name@example.com)", "err");
+        setStatusMsg("alert-msg", "이메일 주소를 정확히 입력해 주세요.", "err");
         return;
       }
       if (!consentEl || !consentEl.checked) {
@@ -4322,7 +4478,7 @@
         return;
       }
       if (contactType === "email" && !validLeadEmail(contactValue.toLowerCase())) {
-        setMsg("inquiry-msg", "이메일 형식을 확인해 주세요. (예: name@example.com)");
+        setMsg("inquiry-msg", "이메일 형식을 확인해 주세요.");
         var cv2 = $("inquiry-contact-value"); if (cv2) cv2.focus();
         return;
       }
@@ -4421,7 +4577,7 @@
       var email = (emailEl && emailEl.value ? emailEl.value : "").trim().toLowerCase();
       var summary = (summaryEl ? summaryEl.value : "").trim();
       if (!validLeadEmail(email) || email.length > 120) {
-        setMsg("partner-msg", "담당자 이메일을 정확히 입력해 주세요. (예: partner@company.com)");
+        setMsg("partner-msg", "담당자 이메일을 정확히 입력해 주세요.");
         if (emailEl) emailEl.focus();
         return;
       }

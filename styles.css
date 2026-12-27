@@ -1471,3 +1471,29 @@ body.jm-modal-open { overflow: hidden; }
   word-break: keep-all; overflow-wrap: anywhere;
 }
 :root[data-theme="dark"] .pwa-toast { background: #e8edf3; color: #101418; border-color: #26323f; }
+
+/* ---------- Phase 11 — 구독료 손익분기 배지(달고나랩 피드백) · 양도세 매수/매도 환율 분리 ---------- */
+.breakeven-badge {
+  display: flex; align-items: flex-start; gap: 8px;
+  margin: 0; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--brand-soft); color: var(--text);
+  font-size: 13px; font-weight: 700; line-height: 1.55;
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+.breakeven-badge .be-icon { flex: 0 0 auto; line-height: 1.4; }
+.breakeven-badge .be-text { min-width: 0; }
+.breakeven-badge.is-above { border-color: var(--good); background: var(--good-soft); }
+.breakeven-badge.is-below { border-color: var(--warn-line); background: var(--warn-soft); }
+
+.tax-fx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.tax-fx-grid .field label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
+.tax-fx-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.tax-fx-tools .hint { margin: 0; flex: 1 1 160px; min-width: 0; }
+.tax-fx-breakdown .kv-row { flex-direction: column; gap: 2px; }
+.tax-fx-breakdown .kv dd { text-align: left; font-weight: 700; }
+.tax-fx-breakdown .kv-row.is-total { border-top: 1px solid var(--line); margin-top: 2px; padding-top: 9px; }
+.tax-fx-breakdown .kv-row.is-total dt, .tax-fx-breakdown .kv-row.is-total dd { color: var(--text); font-weight: 800; }
+@media (max-width: 420px) {
+  .tax-fx-grid { gap: 8px; }
+  .tax-fx-grid .field input { padding-inline: 8px; }
+}
