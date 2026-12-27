@@ -1,7 +1,7 @@
-# 주식메이트 — 정적 GitHub Pages
+# 주식메이트 — 정적 GitHub Pages (서브패스 /stock-compare-hub/)
 User-agent: *
 Allow: /
-Disallow: /tests/
-Disallow: /tools/
+Disallow: /stock-compare-hub/tests/
+Disallow: /stock-compare-hub/tools/
 
-Sitemap: https://jusikmate.kro.kr/sitemap.xml
+Sitemap: https://bodyengineerskr-sudo.github.io/stock-compare-hub/sitemap.xml

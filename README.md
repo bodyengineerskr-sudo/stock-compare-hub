@@ -1,6 +1,6 @@
-# 주식메이트 (jusikmate.kro.kr) — 정적 웹앱
+# 주식메이트 (https://bodyengineerskr-sudo.github.io/stock-compare-hub/) — 정적 웹앱
 
-**주식메이트 (`https://jusikmate.kro.kr`)** — 국내·미국주식 증권사 7곳의 **실질 총비용 계산기**, **10초 스타일 증권사 진단(탭 2 최상단)**, **양도소득세 간편 계산기**, **3문항 자동화·도구 맞춤 매칭(탭 6 최상단)**, **복리·적립식 계산기(탭 7)**, **물타기·평단가 계산기(탭 8)**, **배당·월배당 계산기(탭 9)**, **1클릭 공유 카드 PNG(복리·물타기·배당)**, **결과 공유 링크(탭 1·3·7·8·9)**, **비리딩 매매 복기 체크리스트(+리딩 자동 필터)**, **2027년 1월 체크포인트**, **비리딩 도구 제작·매칭 디렉토리(탭 6) + 법적 고지·신뢰센터(`legal.html`)**, **SEO 가이드 7편(`guides/`)**, **PWA `manifest.json` + 앱 아이콘 3종**, **브랜드 `404.html`**을 담은 무료 정적 웹앱입니다.
+**주식메이트 (`https://bodyengineerskr-sudo.github.io/stock-compare-hub/`)** — 국내·미국주식 증권사 7곳의 **실질 총비용 계산기**, **10초 스타일 증권사 진단(탭 2 최상단)**, **양도소득세 간편 계산기**, **3문항 자동화·도구 맞춤 매칭(탭 6 최상단)**, **복리·적립식 계산기(탭 7)**, **물타기·평단가 계산기(탭 8)**, **배당·월배당 계산기(탭 9)**, **1클릭 공유 카드 PNG(복리·물타기·배당)**, **결과 공유 링크(탭 1·3·7·8·9)**, **비리딩 매매 복기 체크리스트(+리딩 자동 필터)**, **2027년 1월 체크포인트**, **비리딩 도구 제작·매칭 디렉토리(탭 6) + 법적 고지·신뢰센터(`legal.html`)**, **SEO 가이드 7편(`guides/`)**, **PWA `manifest.json` + 앱 아이콘 3종**, **브랜드 `404.html`**을 담은 무료 정적 웹앱입니다.
 
 ## 현행 상태 (2026-12-27 · `?v=20261227p10`)
 
@@ -11,8 +11,8 @@
 - **결과 공유 링크**: 탭 1·3·7·8·9의 '결과 복사' 옆 '링크 복사' → 입력값·탭을 URL 파라미터로 복원(새 브라우저에서도 100% 동일 재현, 화이트리스트·범위 클램핑)
 - **연말 양도세 마감 자동 전환 띠배너**: `2026-12-30 09:50 KST` 이전에는 "미국주식 양도세 마감 12/29(화) · 12/30 오전 9:50 전후"(→ 마감 가이드), 같은 시각 이후에는 "2027-01 해외주식 현금·경품 금지 · 10초 점검"(→ `#event` 2027 체크 탭)으로 자동 전환. 페이지를 열어 둔 채 시각을 넘겨도 타이머로 전환
 - **가이드 7편** (`guides/`): 2026 미국주식 양도세 마지막 매도일(12/29) · 2027년 1월 해외주식 현금·경품 이벤트 금지 · 환전 95% 우대의 함정 · 해외주식 양도소득세 250만 원 공제 · 복리·72법칙·실질가치 · 물타기·평단가·실질 본전가 · 배당금·배당소득세·금융소득 경계선
-- **PWA 설치 지원**: `manifest.json`(`name`/`short_name`/`lang: ko`/`start_url: "./"`/`scope: "./"`/`display: standalone`/`theme_color: #1b5cff`) + `assets/icon-192.png` · `assets/icon-512.png` · `assets/apple-touch-icon.png`. `index.html`·`legal.html`·`guides/*.html` 헤드에 `manifest` · `apple-touch-icon` · `theme-color #1b5cff` 연결. 순수 HTTP 환경에서는 Service Worker가 등록되지 않으므로 경량 `manifest.json`만 사용합니다
-- **브랜드 `404.html`**: `meta robots noindex`, 인라인 경량 CSS(라이트/다크), 루트 상대 링크(`/`, `/#cost`, `/#tax`, `/guides/2026-us-stock-tax-deadline-dec29.html`)로 어느 깊이의 없는 주소에서도 깨지지 않음. 외부 CDN·제휴 링크 0건
+- **PWA 설치 지원**: `manifest.json`(`name`/`short_name`/`lang: ko`/`start_url: "/stock-compare-hub/"`/`scope: "/stock-compare-hub/"`/`display: standalone`/`theme_color: #1b5cff`) + `assets/icon-192.png` · `assets/icon-512.png` · `assets/apple-touch-icon.png`. `index.html`·`legal.html`·`guides/*.html` 헤드에 `manifest` · `apple-touch-icon` · `theme-color #1b5cff` 연결. 순수 HTTP 환경에서는 Service Worker가 등록되지 않으므로 경량 `manifest.json`만 사용합니다
+- **브랜드 `404.html`**: `meta robots noindex`, 인라인 경량 CSS(라이트/다크), 서브패스 절대 링크(`/stock-compare-hub/`, `/stock-compare-hub/#cost`, `/stock-compare-hub/#tax`, `/stock-compare-hub/guides/2026-us-stock-tax-deadline-dec29.html`)로 어느 깊이의 없는 주소에서도 깨지지 않음. 외부 CDN·제휴 링크 0건
 - **Phase 9 (2026-12-27)**: ① **기본 밝은 테마 고정** + 헤더 `🌙/☀️` 토글(`:root[data-theme="dark"]` · localStorage `jm_theme`, 다크 폰에서도 기본 LIGHT) ② **무료 이메일 알림 구독** `#alert-signup` → Supabase `alert_subscribers` ③ **탭 6 견적 실접수** `#inquiry-submit-btn` + 푸터 **협업·광고 문의** 모달 → `tool_inquiries`(`filter_leading.js` flagged 차단, `Prefer: return=minimal`) ④ **GA4** `G-KHJTLCZCTM` 익명 통계 + 커스텀 이벤트 4종(`select_tab`·`share_click`·`alert_subscribe`·`inquiry_submit`) ⑤ **새 브랜드 로고** 헤더 마크(`assets/icon-192.png?v=20261227p10`) · `favicon-64.png` · 탭 6 자체 한국어 상품 1건(리틀리 `https://litt.ly/jusikmate`, ₩9,900)
 - **Phase 10 (2026-12-27)**: ① **홈 유료 시트 쇼케이스** `#own-sheet-showcase`(가이드 매거진 바로 아래 · `#alert-signup` → `#guides-showcase` 순서 유지) — `assets/sheet_preview_thumb.jpg`(960×675 · 93.8KB) · 배지 `유료 상품 · 정보 제공용 · 광고 포함` · 제목 `올인원 투자 관리 시트 v1.0 (런칭 특가 9,900원)` · 정가 `19,000원` 취소선 `48%↓` · 버튼 `리틀리에서 자세히 보기 →`(`https://litt.ly/jusikmate`, `target="_blank" rel="noopener noreferrer sponsored"`) · 면책 1줄 ② **PWA 설치 칩** `#pwa-install-btn` `📲 앱처럼 설치`(푸터 상단) — `beforeinstallprompt` 네이티브 설치 팝업 · 미지원 시 1줄 토스트(`Safari 공유 버튼 → '홈 화면에 추가'`) · standalone 자동 숨김 ③ **가이드 7편 하단 `.guide-cta-box`** — 무료 계산기(`../`) + 유료 시트(9,900원 · sponsored) 투명 표기 ④ **GA4** `sheet_cta_click`(`home_showcase`·`tab6`) · `pwa_install_click`(`native`·`guide`)
 - **캐시 버스팅**: `index.html`·`legal.html`·`guides/*.html`·`404.html`의 CSS/JS·manifest·로고·favicon·시트 썸네일 링크를 **`?v=20261227p10`** 로 통일(수정 시 함께 갱신)
@@ -36,8 +36,8 @@
 | `index.html` | 앱 셸(히어로 · 3×3 아이콘 메뉴 그리드[role=tablist] · 9탭 · 진단/매칭 카드 · 공유 카드 버튼 · 결과 공유 링크 버튼 · 자동 전환 띠배너 · 이메일 알림 카드 · 협업 문의 모달 · 가이드 매거진 7편 · 유료 시트 쇼케이스 · PWA 설치 칩/토스트 · SEO 메타·JSON-LD · 검색 인증 메타 3종 · PWA 헤드 태그 · GA4 · `?v=20261227p10`) |
 | `legal.html` | 법적 고지·신뢰센터(면책·금소법 제22조·전금법 제21205호·비리딩 차단 기준·개인정보처리방침·비금융 제휴 고지) |
 | `manifest.json` | PWA 웹 앱 매니페스트(`name`/`short_name`/`lang`/`start_url`/`scope`/`display`/`background_color`/`theme_color`/`icons` 192·512) |
-| `404.html` | 브랜드 404 페이지(noindex · 인라인 CSS · 라이트/다크 · 주요 버튼 4종 · 루트 상대 링크 · 외부 CDN 0) |
-| `CNAME` | 커스텀 도메인 `jusikmate.kro.kr` |
+| `404.html` | 브랜드 404 페이지(noindex · 인라인 CSS · 라이트/다크 · 주요 버튼 4종 · 서브패스 `/stock-compare-hub/` 절대 링크 · 외부 CDN 0) |
+| (없음) | `CNAME` — 2026-12-27 GitHub Pages 커스텀 도메인 `jusikmate.kro.kr` 해제로 제거(원격 저장소에서도 삭제됨). 정식 주소는 `https://bodyengineerskr-sudo.github.io/stock-compare-hub/`(정식 HTTPS)이며, `jusikmate.kro.kr`은 내도메인.한국 웹 포워딩으로 이 주소에 연결합니다 |
 | `guides/guide.css` · `guides/*.html` | **SEO 가이드 7편** — `2026-us-stock-tax-deadline-dec29.html`(연말 양도세 마지막 매도일 12/29·12/30 09:50), `2027-overseas-stock-event-ban.html`(2027년 1월 해외주식 현금·경품 이벤트 금지), `fx-95-percent-discount-trap.html`(환전 95% 우대의 함정), `us-stock-capital-gains-tax-250.html`(해외주식 양도소득세 250만 원 공제·손익통산), `compound-rule-72-real-value.html`(복리·72법칙·실질가치), `averaging-down-breakeven-math.html`(물타기·평단가·2026 거래세 0.20%), `dividend-tax-20m-health-insurance.html`(배당 원천징수·금융소득 1,000만·2,000만 경계선). `../styles.css` 공유 · JSON-LD Article+BreadcrumbList+FAQPage · canonical/OG · PWA 헤드 태그 |
 | `phase3_launch/` · `phase7_launch/` | **배포 제외** — 카드뉴스 PNG·게시 문구·SEO 제출 체크리스트·카드 생성기 |
 | `styles.css` | 반응형(390~1280px)·기본 밝은 테마 + `:root[data-theme="dark"]` 토글·`word-break: keep-all` + 히어로/타일 그리드/FAB/퀴즈·매칭/공유 바/띠배너 변형/가이드 매거진/알림 카드/문의 모달 |
@@ -56,7 +56,7 @@
 | `schema_supabase_phase2.sql` · `schema_supabase_leads.sql` | Supabase(PostgreSQL) **6+1 테이블**·RLS·트리거·RPC + Phase 9 리드 2테이블(`alert_subscribers`·`tool_inquiries`, anon INSERT만) — **배포 제외** |
 | `SUPABASE_SETUP.md` · `PLAN_V2_HARDENED.md` | 내부 설계·설정 문서 — **배포 제외** |
 | `kpi_tracker_mna.csv` · `launch_scripts_ko.md` | 내부 운영 템플릿·대본 — **배포 제외** |
-| `sitemap.xml` · `robots.txt` · `.nojekyll` · `CNAME` | SEO·커스텀 도메인 설정(사이트맵 9 URL: 홈·`legal.html`·가이드 7편 — 전부 `https://jusikmate.kro.kr/...`) |
+| `sitemap.xml` · `robots.txt` · `.nojekyll` | SEO 설정 — 사이트맵 9 URL(홈·`legal.html`·가이드 7편) 전부 `https://bodyengineerskr-sudo.github.io/stock-compare-hub/...` · `robots.txt` `Sitemap` 동일 + `/stock-compare-hub/tests/`·`/stock-compare-hub/tools/` 차단 |
 | `assets/favicon.svg` · `assets/og-card.png` · `assets/hero_jm_3d.png` | JM 파비콘 · OG 이미지(1200×630 · 3D 로고 `icon-512.png` + 정사각 630×630 크롭 안전영역 중앙 배치 · Phase 6.1 문구) · 히어로 3D 일러스트(투명 PNG) |
 | `assets/icon-192.png` · `assets/icon-512.png` · `assets/apple-touch-icon.png` · `assets/favicon-64.png` | 새 브랜드 로고(3D 화이트&골드) 아이콘 4종(192·512·180·64) — **배포 대상**. 후보 파일 `brand_logo_v1_royal.png`·`brand_logo_v2_navy_gold.png`·`brand_logo_v3_3d_friendly.png`·`brand_logo_master.png` 는 **배포 제외** |
 | `assets/sheet_preview_thumb.jpg` | Phase 10 홈 유료 시트 쇼케이스 썸네일(960×675 · 93.8KB JPG · `products/all_in_one_sheet_v1/preview_dashboard.png` 경량 최적화, 원본 무수정) — **배포 대상** |
@@ -64,20 +64,20 @@
 
 ---
 
-## 커스텀 도메인 배포 (`jusikmate.kro.kr`)
+## GitHub Pages 배포 (서브패스 `/stock-compare-hub/` · 정식 HTTPS)
 
-> 실제 배포·푸시는 브라우저 작업이 끝난 뒤 별도로 진행합니다. `CNAME` 파일에 `jusikmate.kro.kr` 이 들어 있어 GitHub Pages·Cloudflare Pages 등에서 커스텀 도메인이 자동 연결됩니다.
+> 정식 주소는 **`https://bodyengineerskr-sudo.github.io/stock-compare-hub/`** 입니다(2026-12-27 전환). `jusikmate.kro.kr` 커스텀 도메인은 해제했고, 기존 도메인은 내도메인.한국 웹 포워딩으로 이 주소에 연결합니다. 모든 웹 자원은 상대 경로(`./`·`../`)와 서브패스 절대 경로(`/stock-compare-hub/...` — `404.html`·`manifest.json`·`robots.txt`)만 사용하므로 서브패스에서 깨지지 않습니다.
 
 **A. GitHub 웹 UI로 업로드 (가장 빠름)**
-1. GitHub → **New repository** → Public 저장소 생성 → **Add file → Upload files** 로 이 폴더의 공개 파일(`index.html`, `legal.html`, `manifest.json`, `404.html`, `styles.css`, `app.js`, `calc.js`, `filter_leading.js`, `matching_builder.js`, `config.js`, `supabase_client.js`, `data/`, `assets/`, `guides/`, `sitemap.xml`, `robots.txt`, `.nojekyll`, `CNAME`, `README.md`) 업로드 → Commit.
+1. GitHub 저장소(`stock-compare-hub`) → **Add file → Upload files** 로 이 폴더의 공개 파일(`index.html`, `legal.html`, `manifest.json`, `404.html`, `styles.css`, `app.js`, `calc.js`, `filter_leading.js`, `matching_builder.js`, `config.js`, `supabase_client.js`, `data/`, `assets/`, `guides/`, `sitemap.xml`, `robots.txt`, `.nojekyll`, `README.md`) 업로드 → Commit. **`CNAME` 파일은 올리지 않습니다**(올리면 커스텀 도메인이 다시 붙어 `github.io`가 301 리다이렉트됩니다).
 2. **Settings → Pages → Build and deployment** → Source: `Deploy from a branch` · Branch `main` / `/(root)` → Save.
-3. **Settings → Pages → Custom domain** 에 `jusikmate.kro.kr` 확인 → DNS(또는 Cloudflare Pages Custom domains)에서 도메인 연결 → **Enforce HTTPS** 체크.
-4. 1~2분 뒤 `https://jusikmate.kro.kr/` 접속 확인(HTTPS 인증서 발급까지 최대 수십 분). GitHub Pages는 루트의 `404.html`을 없는 주소 응답에 자동 사용합니다.
+3. **Settings → Pages → Custom domain** 은 비워 둡니다(기본 `github.io` 도메인은 자동 HTTPS, `Enforce HTTPS` 체크).
+4. 1~2분 뒤 `https://bodyengineerskr-sudo.github.io/stock-compare-hub/` 접속 확인. GitHub Pages는 루트의 `404.html`을 없는 주소 응답에 자동 사용합니다(서브패스 `/stock-compare-hub/` 기준 링크).
 
 **B. 수동 배포 폴더에는 제외할 항목**
 `tests/`, `tools/`, `phase3_launch/`, `phase7_launch/`, `PLAN_V2_HARDENED.md`, `SUPABASE_SETUP.md`, `schema_supabase_phase2.sql`, `kpi_tracker_mna.csv`, `launch_scripts_ko.md` (내부 문서·테스트·도구).
 
-(선택) Google Search Console에 `https://jusikmate.kro.kr/sitemap.xml` 제출. `index.html`의 검색 인증 메타 3종(`google-site-verification` 2개 · `msvalidate.01` 1개)은 **원문 그대로 유지**합니다.
+(선택) Google Search Console에 `https://bodyengineerskr-sudo.github.io/stock-compare-hub/sitemap.xml` 제출. `index.html`의 검색 인증 메타 3종(`google-site-verification` 2개 · `msvalidate.01` 1개)은 **원문 그대로 유지**합니다.
 
 ---
 

@@ -4,20 +4,20 @@
   "description": "국내·미국주식 증권사 수수료·환전·양도세·복리·물타기·배당 계산기와 매매 복기 체크리스트를 제공하는 무료 웹앱.",
   "lang": "ko",
   "dir": "ltr",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/stock-compare-hub/",
+  "scope": "/stock-compare-hub/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#1b5cff",
   "icons": [
     {
-      "src": "assets/icon-192.png",
+      "src": "./assets/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "assets/icon-512.png",
+      "src": "./assets/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

@@ -9,10 +9,10 @@
 <meta name="theme-color" content="#1b5cff">
 <meta name="theme-color" content="#ffffff">
 <script>try{if(localStorage.getItem('jm_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="icon" type="image/png" href="/assets/favicon-64.png?v=20261227p10">
-<link rel="manifest" href="/manifest.json?v=20261227p10">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="icon" href="/stock-compare-hub/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" href="/stock-compare-hub/assets/favicon-64.png?v=20261227p10">
+<link rel="manifest" href="/stock-compare-hub/manifest.json?v=20261227p10">
+<link rel="apple-touch-icon" href="/stock-compare-hub/assets/apple-touch-icon.png">
 <style>
   :root {
     --bg: #f2f6fb;
@@ -205,8 +205,8 @@
 <body data-page="404">
 <div class="nf-header">
   <div class="nf-wrap nf-header-in">
-    <a class="nf-brand" href="/" aria-label="주식메이트 홈으로">
-      <img src="/assets/icon-192.png?v=20261227p10" alt="주식메이트 로고" class="jm-logo-img" width="32" height="32">
+    <a class="nf-brand" href="/stock-compare-hub/" aria-label="주식메이트 홈으로">
+      <img src="/stock-compare-hub/assets/icon-192.png?v=20261227p10" alt="주식메이트 로고" class="jm-logo-img" width="32" height="32">
       <span>주식메이트</span>
     </a>
     <button type="button" class="nf-theme" id="theme-toggle" aria-label="다크모드 전환" aria-pressed="false" title="다크모드 전환">🌙</button>
@@ -223,19 +223,19 @@
           <h1 class="nf-title" id="nf-title">찾으시는 페이지가 없어요</h1>
           <p class="nf-lede">주소가 바뀌었거나 오타가 있을 수 있어요. 아래 버튼에서 원하는 계산기나 가이드로 바로 이동해 보세요.</p>
           <nav class="nf-actions" aria-label="주요 페이지 바로가기">
-            <a class="nf-btn nf-btn-primary" id="nf-home" href="/">
+            <a class="nf-btn nf-btn-primary" id="nf-home" href="/stock-compare-hub/">
               <b>홈으로 돌아가기 →</b>
               <span>주식메이트 메인 계산기로 이동</span>
             </a>
-            <a class="nf-btn" id="nf-cost" href="/#cost">
+            <a class="nf-btn" id="nf-cost" href="/stock-compare-hub/#cost">
               <b>실질 비용 계산기</b>
               <span>수수료·환전·SEC Fee 합산 비교</span>
             </a>
-            <a class="nf-btn" id="nf-tax" href="/#tax">
+            <a class="nf-btn" id="nf-tax" href="/stock-compare-hub/#tax">
               <b>양도세 250만 원</b>
               <span>해외주식 양도소득세 간편 계산</span>
             </a>
-            <a class="nf-btn nf-btn-hot" id="nf-deadline" href="/guides/2026-us-stock-tax-deadline-dec29.html">
+            <a class="nf-btn nf-btn-hot" id="nf-deadline" href="/stock-compare-hub/guides/2026-us-stock-tax-deadline-dec29.html">
               <b>연말 양도세 D-2 가이드</b>
               <span>12/29(화) 마지막 매도일 총정리</span>
             </a>
@@ -248,7 +248,7 @@
 
 <footer class="nf-foot">
   <span><strong>주식메이트</strong> — 국내·미국주식 수수료·양도세·복리 계산기</span>
-  <a href="/legal.html">법적 고지·신뢰센터</a>
+  <a href="/stock-compare-hub/legal.html">법적 고지·신뢰센터</a>
 </footer>
 <script>(function(){var b=document.getElementById('theme-toggle');function dark(){return document.documentElement.getAttribute('data-theme')==='dark';}function paint(){if(!b)return;b.textContent=dark()?'☀️':'🌙';b.setAttribute('aria-label',dark()?'밝은 테마로 전환':'다크모드 전환');b.setAttribute('aria-pressed',dark()?'true':'false');}if(b){b.addEventListener('click',function(){var next=dark()?'light':'dark';if(next==='dark')document.documentElement.setAttribute('data-theme','dark');else document.documentElement.removeAttribute('data-theme');try{localStorage.setItem('jm_theme',next);}catch(e){}paint();});}paint();})();</script>
 </body>

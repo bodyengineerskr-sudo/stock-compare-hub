@@ -3663,8 +3663,8 @@
     }
     // 워터마크 · 고지
     ctx.textAlign = "left"; ctx.fillStyle = "#ffffff";
-    shareFit(ctx, "주식메이트 · jusikmate.kro.kr · 정보 제공 목적(가정치)", "800", 28, 952, 18);
-    ctx.fillText("주식메이트 · jusikmate.kro.kr · 정보 제공 목적(가정치)", 64, 928);
+    shareFit(ctx, "주식메이트 · https://bodyengineerskr-sudo.github.io/stock-compare-hub/ · 정보 제공 목적(가정치)", "800", 28, 952, 18);
+    ctx.fillText("주식메이트 · https://bodyengineerskr-sudo.github.io/stock-compare-hub/ · 정보 제공 목적(가정치)", 64, 928);
     ctx.fillStyle = "rgba(255,255,255,.82)";
     shareFit(ctx, "수익률/결과는 가정치이며 투자를 보장하지 않습니다", "500", 25, 952, 18);
     ctx.fillText("수익률/결과는 가정치이며 투자를 보장하지 않습니다", 64, 986);
