@@ -16,8 +16,8 @@
 <script>try{if(localStorage.getItem('jm_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <link rel="canonical" href="https://bodyengineerskr-sudo.github.io/stock-compare-hub/">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="icon" type="image/png" href="assets/favicon-64.png?v=20261227p12">
-<link rel="manifest" href="manifest.json?v=20261227p12">
+<link rel="icon" type="image/png" href="assets/favicon-64.png?v=20261228p13">
+<link rel="manifest" href="manifest.json?v=20261228p13">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <!-- Google tag (gtag.js) — GA4 방문·이벤트 익명 통계 (G-KHJTLCZCTM 1개만) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-KHJTLCZCTM"></script>
@@ -40,7 +40,7 @@
 <meta name="twitter:title" content="주식메이트 — 주식 수수료 비교 계산기 2026 (실질 총비용·환전·양도세·매매 복기)">
 <meta name="twitter:description" content="증권사 7곳 실부담 비용 계산, 해외주식 양도세, 매매 원칙 복기, 2027년 1월 규제 변경 포인트.">
 <meta name="twitter:image" content="https://bodyengineerskr-sudo.github.io/stock-compare-hub/assets/og-card.png">
-<link rel="stylesheet" href="styles.css?v=20261227p12">
+<link rel="stylesheet" href="styles.css?v=20261228p13">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -131,7 +131,7 @@
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="#cost" data-goto-tab="cost" aria-label="주식메이트 홈">
-<img src="assets/icon-192.png?v=20261227p12" alt="주식메이트 로고" class="jm-logo-img" width="32" height="32">
+<img src="assets/icon-192.png?v=20261228p13" alt="주식메이트 로고" class="jm-logo-img" width="32" height="32">
       <span class="brand-text">
         <span class="brand-name">주식메이트</span>
       </span>
@@ -294,6 +294,18 @@
         </div>
         <button type="button" class="compare-hint" id="calc-compare-hint" hidden></button>
         <div class="compare-panel" id="calc-compare-panel" role="region" aria-label="조건 나란히 비교 결과" hidden></div>
+
+        <!-- Phase 13 / v1.3 — 계산 결과 직후 단일 문맥 CTA 박스 (유료 상품 · 비강압 · 법적 안전) -->
+        <div class="result-cta-box" id="cost-result-cta" data-cta-box="cost_result" aria-labelledby="cost-cta-title">
+          <p class="rcb-kicker">주식메이트 올인원 시트 · 9,900원 · 1회 구매</p>
+          <p class="rcb-title" id="cost-cta-title">이 비교 결과, 매달 내 거래내역에 자동 적용해 두세요</p>
+          <p class="rcb-desc">수수료·환전 우대·세금까지 한 번에 자동 집계되는 <b>올인원 투자 관리 시트</b>(9,900원 · 1회 구매)로 내 실질 비용을 매달 바로 관리할 수 있어요.</p>
+          <div class="rcb-actions">
+            <a class="btn btn-primary rcb-main" id="cost-cta-btn" href="https://litt.ly/jusikmate" target="_blank" rel="noopener noreferrer" data-cta="cost_result">9,900원 시트 보기 →</a>
+            <button type="button" class="rcb-sub" id="cost-cta-alert" data-alert-jump="cost_result">계산 결과·요율 변경 알림만 이메일로 무료 받기 →</button>
+          </div>
+          <p class="rcb-fine">유료 상품 · 정보 제공용 · 투자 권유·세무 자문 아님 · 실제 청구액은 증권사·환율 조건에 따라 달라질 수 있음</p>
+        </div>
 
         <div class="card chart-card">
           <div class="card-head">
@@ -464,6 +476,19 @@
 
       <div class="tax-results" aria-live="polite">
         <div class="summary-grid" id="tax-summary"></div>
+
+        <!-- Phase 13 / v1.3 — 양도세 결과 직후 단일 문맥 CTA (신고 대행 없음 · 시트/도구 세팅 문의만) -->
+        <div class="result-cta-box" id="tax-result-cta" data-cta-box="tax_result" aria-labelledby="tax-cta-title">
+          <p class="rcb-kicker">주식메이트 올인원 시트 · 9,900원 · 1회 구매</p>
+          <p class="rcb-title" id="tax-cta-title">종목이 여러 개면 환율 2칸을 수기로 넣을 때마다 오차가 커집니다</p>
+          <p class="rcb-desc">매수·매도 환율 분리 계산과 기본공제 250만 원 잔여 한도 자동 추적이 들어간 <b>올인원 투자 관리 시트</b>(9,900원)로 연간 양도세를 미리 정리해 두세요.</p>
+          <div class="rcb-actions">
+            <a class="btn btn-primary rcb-main" id="tax-cta-btn" href="https://litt.ly/jusikmate" target="_blank" rel="noopener noreferrer" data-cta="tax_result">9,900원 시트 보기 →</a>
+            <button type="button" class="rcb-sub" id="tax-cta-inquiry" data-jump-inquiry="tax_result">신고 대행 없음 · 시트/도구 세팅 문의만 →</button>
+          </div>
+          <p class="rcb-fine">본 계산 결과는 참고용 시뮬레이션이며 최종 신고·세무 판단은 국세청 및 세무 전문가 기준을 따르세요. · 유료 상품 · 정보 제공용</p>
+        </div>
+
         <div class="card tax-fx-breakdown" id="tax-fx-breakdown">
           <div class="card-head"><h3>환차익 분해 · 순수 주가 손익 vs 환율 변동분</h3></div>
           <dl class="kv" id="tax-fx-rows"></dl>
@@ -1451,7 +1476,7 @@
     <form class="alert-form" id="alert-form" novalidate>
       <label class="sr-only" for="alert-email">이메일 주소</label>
       <div class="alert-row">
-        <input id="alert-email" name="email" type="email" inputmode="email" maxlength="254" autocomplete="email" placeholder="이메일 주소 (예: 홍길동)" aria-label="이메일 주소">
+        <input id="alert-email" name="email" type="email" inputmode="email" maxlength="254" autocomplete="email" placeholder="이메일 주소 (예: you@example.com)" aria-label="이메일 주소">
         <button type="submit" class="btn btn-primary" id="alert-submit">무료 알림 신청</button>
       </div>
       <div class="alert-topics" role="group" aria-label="관심 주제 선택">
@@ -1542,7 +1567,7 @@
   <!-- ===================== Phase 10 — 자체 디지털 상품 1호 쇼케이스 (유료 상품 · 광고 포함 별도 표기) ===================== -->
   <section class="own-sheet-showcase" id="own-sheet-showcase" aria-labelledby="oss-title">
     <div class="oss-media">
-      <img src="assets/sheet_preview_thumb.jpg?v=20261227p12" alt="올인원 투자 관리 시트 v1.0 대시보드 미리보기 — 6개 시트와 자동 계산 KPI" width="960" height="675" loading="lazy" decoding="async">
+      <img src="assets/sheet_preview_thumb.jpg?v=20261228p13" alt="올인원 투자 관리 시트 v1.0 대시보드 미리보기 — 6개 시트와 자동 계산 KPI" width="960" height="675" loading="lazy" decoding="async">
     </div>
     <div class="oss-body">
       <span class="oss-badge">유료 상품 · 정보 제공용 · 광고 포함</span>
@@ -1550,7 +1575,7 @@
       <p class="oss-price"><span class="oss-now">9,900원</span><s class="oss-was">19,000원</s><span class="oss-off">48%↓</span></p>
       <p class="oss-sum">수수료 7곳·양도세 250만 원·매매일지·물타기·배당·복리 — 수식 774개 · 에러 0건 · Excel/Google Sheets</p>
       <div class="oss-actions">
-        <a class="btn btn-primary oss-cta" id="own-sheet-cta" href="https://litt.ly/jusikmate" target="_blank" rel="noopener noreferrer sponsored" data-cta="home_showcase">리틀리에서 자세히 보기 →</a>
+        <a class="btn btn-primary oss-cta" id="own-sheet-cta" href="https://litt.ly/jusikmate" target="_blank" rel="noopener noreferrer sponsored" data-cta="bottom_showcase">리틀리에서 자세히 보기 →</a>
       </div>
       <p class="hint oss-disclaimer">투자 권유·세무 자문 아님 · [SAMPLE] 허구 예시 포함 · 제휴/유료 도구는 별도 표기</p>
     </div>
@@ -1627,13 +1652,13 @@
   <div class="wrap"><div class="notice notice-warn">이 페이지의 계산기·비교표는 JavaScript를 사용합니다. 브라우저에서 JavaScript를 허용해 주세요. 5번 탭의 규제 요약과 안내는 JavaScript 없이도 볼 수 있습니다.</div></div>
 </noscript>
 
-<script src="data/brokers_2026_12.js?v=20261227p12"></script>
-<script src="data/marketplace_tools.js?v=20261227p12"></script>
-<script src="config.js?v=20261227p12"></script>
-<script src="calc.js?v=20261227p12"></script>
-<script src="filter_leading.js?v=20261227p12"></script>
-<script src="matching_builder.js?v=20261227p12"></script>
-<script src="supabase_client.js?v=20261227p12"></script>
-<script src="app.js?v=20261227p12"></script>
+<script src="data/brokers_2026_12.js?v=20261228p13"></script>
+<script src="data/marketplace_tools.js?v=20261228p13"></script>
+<script src="config.js?v=20261228p13"></script>
+<script src="calc.js?v=20261228p13"></script>
+<script src="filter_leading.js?v=20261228p13"></script>
+<script src="matching_builder.js?v=20261228p13"></script>
+<script src="supabase_client.js?v=20261228p13"></script>
+<script src="app.js?v=20261228p13"></script>
 </body>
 </html>

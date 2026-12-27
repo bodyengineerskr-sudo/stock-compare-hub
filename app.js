@@ -4409,17 +4409,102 @@
   var PWA_DEFERRED_PROMPT = null;
   var PWA_TOAST_MS = 4000;
 
-  /** 올인원 시트 CTA 클릭 GA4 이벤트 — 홈 쇼케이스(location=home_showcase) · 탭 6(location=tab6) */
+  /** 올인원 시트 CTA 클릭 GA4 이벤트 — 위치별 cta_location(cost_result · tax_result · bottom_showcase · tab6 · home_showcase)
+   *  기존 location 파라미터도 함께 보내 이전 GA4 보고서와 호환을 유지한다. 개인정보·금액은 전송하지 않는다. */
+  var SHEET_CTA_LOCATIONS = { cost_result: 1, tax_result: 1, bottom_showcase: 1, home_showcase: 1, tab6: 1 };
   function trackSheetCtaClick(location) {
-    trackEvent("sheet_cta_click", { location: location === "tab6" ? "tab6" : "home_showcase" });
+    var loc = location && SHEET_CTA_LOCATIONS[location] ? location : "home_showcase";
+    trackEvent("sheet_cta_click", { cta_location: loc, location: loc });
   }
 
   function initSheetShowcase() {
-    var cta = $("own-sheet-cta");
-    if (!cta) return;
-    cta.addEventListener("click", function () {
-      trackSheetCtaClick(cta.getAttribute("data-cta") || "home_showcase");
-    });
+    var ctas = document.querySelectorAll("a[data-cta]");
+    for (var i = 0; i < ctas.length; i++) {
+      (function (cta) {
+        cta.addEventListener("click", function () {
+          trackSheetCtaClick(cta.getAttribute("data-cta") || "home_showcase");
+        });
+      })(ctas[i]);
+    }
+  }
+
+  /* =========================================================
+   * Phase 13 / v1.3 — 결과 직후 CTA 보조 링크(알림 스크롤·포커스 / 세팅 문의 이동) · calc_complete 계측
+   * ========================================================= */
+  var CALC_COMPLETE_DELAY_MS = 650;
+  var calcCompleteTimers = {};
+
+  /** 사용자가 입력을 바꾸고 계산이 끝난 뒤(디바운스) calc_complete 이벤트를 1회 보낸다 — tab 외 개인정보 없음 */
+  function trackCalcComplete(tab) {
+    if (!tab) return;
+    if (calcCompleteTimers[tab]) clearTimeout(calcCompleteTimers[tab]);
+    calcCompleteTimers[tab] = setTimeout(function () {
+      calcCompleteTimers[tab] = null;
+      trackEvent("calc_complete", { tab: tab });
+    }, CALC_COMPLETE_DELAY_MS);
+  }
+
+  function initCalcCompleteTracking() {
+    var map = [
+      ["panel-cost", "cost"],
+      ["panel-tax", "tax"],
+      ["panel-compound", "compound"],
+      ["panel-avgdown", "avgdown"],
+      ["panel-dividend", "dividend"]
+    ];
+    for (var i = 0; i < map.length; i++) {
+      (function (panelId, tab) {
+        var panel = $(panelId);
+        if (!panel) return;
+        var onChange = function () { trackCalcComplete(tab); };
+        panel.addEventListener("input", onChange);
+        panel.addEventListener("change", onChange);
+        panel.addEventListener("click", function (ev) {
+          var t = ev.target;
+          while (t && t !== panel) {
+            if (t.classList && (t.classList.contains("chip") || t.classList.contains("seg-btn") || t.classList.contains("compare-hint"))) { trackCalcComplete(tab); return; }
+            if (t.id === "tax-fx-sync") { trackCalcComplete(tab); return; }
+            t = t.parentNode;
+          }
+        });
+      })(map[i][0], map[i][1]);
+    }
+  }
+
+  /** 무료 알림 보조 링크 → #alert-signup 으로 부드럽게 스크롤하고 #alert-email 에 포커스 */
+  function focusAlertSignup() {
+    var sec = $("alert-signup");
+    var email = $("alert-email");
+    if (!sec) return;
+    scrollToEl(sec);
+    sec.classList.remove("is-highlight");
+    void sec.offsetWidth;
+    sec.classList.add("is-highlight");
+    setTimeout(function () { sec.classList.remove("is-highlight"); }, 2400);
+    if (email) {
+      setTimeout(function () {
+        try { email.focus({ preventScroll: true }); } catch (e1) { try { email.focus(); } catch (e2) { /* ignore */ } }
+      }, 420);
+    }
+  }
+
+  function initResultCtas() {
+    var alertLinks = document.querySelectorAll("[data-alert-jump]");
+    for (var i = 0; i < alertLinks.length; i++) {
+      alertLinks[i].addEventListener("click", function (ev) {
+        ev.preventDefault();
+        focusAlertSignup();
+      });
+    }
+    var inquiryLinks = document.querySelectorAll("[data-jump-inquiry]");
+    for (var j = 0; j < inquiryLinks.length; j++) {
+      inquiryLinks[j].addEventListener("click", function (ev) {
+        ev.preventDefault();
+        setTab("matching", { scrollPanel: false, track: true });
+        var target = $("spec-builder") || $("panel-matching");
+        window.setTimeout(function () { scrollToEl(target); }, 60);
+      });
+    }
   }
 
   function pwaIsStandalone() {
@@ -4573,6 +4658,7 @@
       }).then(function (r) {
         if (btn) btn.disabled = false;
         if (r && r.ok && r.stored) {
+          trackEvent("email_signup", { status: "success" });
           trackEvent("alert_subscribe", { source_tab: "home" });
           setStatusMsg("alert-msg", "신청 완료! 새 요율·마감 소식만 딱 정리해서 보내드릴게요.", "ok");
           if (emailEl) emailEl.value = "";
@@ -4580,7 +4666,7 @@
           return;
         }
         if (r && r.code === "duplicate") { setStatusMsg("alert-msg", "이미 신청된 이메일이에요!", "warn"); return; }
-        if (r && r.code === "local") { setStatusMsg("alert-msg", "로컬 모드에서는 신청이 서버에 저장되지 않습니다.", "warn"); return; }
+        if (r && r.code === "local") { trackEvent("email_signup", { status: "local_fallback" }); setStatusMsg("alert-msg", "로컬 모드에서는 신청이 서버에 저장되지 않습니다.", "warn"); return; }
         if (r && r.code === "network") { setStatusMsg("alert-msg", "네트워크 연결을 확인한 뒤 다시 신청해 주세요.", "err"); return; }
         setStatusMsg("alert-msg", "신청에 실패했어요. 잠시 후 다시 시도해 주세요.", "err");
       });
@@ -4670,6 +4756,7 @@
       }).then(function (r) {
         btn.disabled = false;
         if (r && r.ok && r.stored) {
+          trackEvent("matching_submit", { status: "success" });
           trackEvent("inquiry_submit", { source_tab: "matching", category: category });
           showFilterBox("inquiry-filter", res, "접수 완료 · clean");
           if (BE.recordMatchingRequest) BE.recordMatchingRequest();
@@ -4677,7 +4764,7 @@
           setMsg("inquiry-msg", "견적 요청이 접수되었습니다! 확인 후 남겨주신 연락처로 답변드릴게요. 결제는 크몽·Fiverr 등 외부 정식 플랫폼에서만 진행합니다.");
           return;
         }
-        if (r && r.code === "local") { setMsg("inquiry-msg", "로컬 모드에서는 접수가 서버에 저장되지 않습니다."); return; }
+        if (r && r.code === "local") { trackEvent("matching_submit", { status: "local_fallback" }); setMsg("inquiry-msg", "로컬 모드에서는 접수가 서버에 저장되지 않습니다."); return; }
         if (r && r.code === "network") { setMsg("inquiry-msg", "네트워크 연결을 확인한 뒤 다시 접수해 주세요."); return; }
         setMsg("inquiry-msg", "접수에 실패했어요. 잠시 후 다시 시도해 주세요.");
       });
@@ -4804,6 +4891,12 @@
         pwaIsStandalone: pwaIsStandalone,
         pwaIsIOS: pwaIsIOS
       });
+      window.JMPhase13 = Object.freeze({
+        trackSheetCtaClick: trackSheetCtaClick,
+        trackCalcComplete: trackCalcComplete,
+        SHEET_CTA_LOCATIONS: SHEET_CTA_LOCATIONS,
+        CALC_COMPLETE_DELAY_MS: CALC_COMPLETE_DELAY_MS
+      });
     }
   } catch (eExpose) { /* ignore */ }
 
@@ -4836,6 +4929,7 @@
     initAlertSignup();
     initInquirySubmit();
     initPartnerModal();
+    initCalcCompleteTracking();
     renderCalculator();
     renderCompare();
     renderTax();
@@ -4853,6 +4947,7 @@
   function start() {
     initTheme();
     initSheetShowcase();
+    initResultCtas();
     initPwaInstall();
     // JSON(정본)을 우선 시도하고, file:// 처럼 fetch가 막힌 환경에서는 내장 데이터 래퍼를 사용한다.
     var useEmbedded = function () {
