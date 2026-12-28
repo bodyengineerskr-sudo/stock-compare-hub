@@ -1485,7 +1485,7 @@ body.jm-modal-open { overflow: hidden; }
 .breakeven-badge.is-above { border-color: var(--good); background: var(--good-soft); }
 .breakeven-badge.is-below { border-color: var(--warn-line); background: var(--warn-soft); }
 
-.tax-fx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.tax-fx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
 .tax-fx-grid .field label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
 .tax-fx-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .tax-fx-tools .hint { margin: 0; flex: 1 1 160px; min-width: 0; }
@@ -1628,3 +1628,34 @@ body.jm-modal-open { overflow: hidden; }
   box-shadow: 0 0 0 4px var(--brand-soft), var(--shadow);
   transition: box-shadow .2s ease, border-color .2s ease;
 }
+
+/* ==========================================================================
+   Phase 14 / v1.4 — 무료 자동 참고환율 배지 · 최신 환율 적용 버튼
+   · #in-fx(탭 1) · #in-taxfx(탭 3 매도) · #dv-fx(탭 9) 공통
+   ========================================================================== */
+.fx-ref-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+  min-width: 0; margin-top: 2px;
+}
+.fx-ref-badge {
+  flex: 0 0 auto; display: inline-flex; align-items: center;
+  padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--brand-2);
+  font-size: 11px; font-weight: 800; line-height: 1.5; white-space: nowrap;
+}
+.fx-ref-bar[data-state="ok"] .fx-ref-badge { border-color: var(--good); background: var(--good-soft); color: var(--good); }
+.fx-ref-bar[data-state="error"] .fx-ref-badge { border-color: var(--warn-line); background: var(--warn-soft); color: var(--warn); }
+.fx-ref-bar[data-state="manual"] .fx-ref-badge,
+.fx-ref-bar[data-state="shared"] .fx-ref-badge { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-2); }
+.fx-ref-meta {
+  flex: 1 1 170px; min-width: 0;
+  font-size: 12px; line-height: 1.5; color: var(--muted); font-weight: 600;
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+.fx-ref-bar[data-state="error"] .fx-ref-meta { color: var(--warn); font-weight: 700; }
+.fx-ref-apply {
+  flex: 0 0 auto; min-height: 32px; padding: 4px 10px; font-size: 12px; font-weight: 800;
+  white-space: nowrap;
+}
+.fx-ref-apply.is-loading { opacity: 0.55; cursor: wait; }
+.fx-ref-locknote { color: var(--muted); font-weight: 600; }

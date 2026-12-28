@@ -40,7 +40,7 @@
 <meta name="twitter:title" content="주식메이트 — 주식 수수료 비교 계산기 2026 (실질 총비용·환전·양도세·매매 복기)">
 <meta name="twitter:description" content="증권사 7곳 실부담 비용 계산, 해외주식 양도세, 매매 원칙 복기, 2027년 1월 규제 변경 포인트.">
 <meta name="twitter:image" content="https://bodyengineerskr-sudo.github.io/stock-compare-hub/assets/og-card.png">
-<link rel="stylesheet" href="styles.css?v=20261228p13">
+<link rel="stylesheet" href="styles.css?v=20261228p14">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -265,7 +265,12 @@
           <div class="field">
             <label for="in-fx">적용 환율 (원/USD)</label>
             <input id="in-fx" name="fxRate" type="number" min="500" max="3000" step="5" value="1450" inputmode="decimal">
-            <span class="hint">달러당 원 단위로 고시하는 증권사(미래에셋, KB 글로벌원마켓플러스) 환산에 사용합니다.</span>
+            <div class="fx-ref-bar" id="fx-ref-cost" data-fx-ref="cost" data-state="loading" role="status" aria-live="polite">
+              <span class="fx-ref-badge" id="fx-badge-cost">참고환율</span>
+              <span class="fx-ref-meta" id="fx-meta-cost">무료 참고환율 불러오는 중… · 직접 수정 가능</span>
+              <button type="button" class="btn btn-small fx-ref-apply" id="fx-apply-cost" data-fx-apply="cost">최신 환율 적용</button>
+            </div>
+            <span class="hint">달러당 원 단위로 고시하는 증권사(미래에셋, KB 글로벌원마켓플러스) 환산에 사용합니다. 자동 참고환율은 1일 1회 갱신되는 무료 공개 환율이며 실시간 체결가·국세청 기준환율이 아닙니다.</span>
           </div>
           <label class="check" for="in-fxinclude">
             <input type="checkbox" id="in-fxinclude" checked>
@@ -451,6 +456,7 @@
           <div class="field">
             <label for="in-taxfx-buy">매수 환율 <span class="hint">취득일 기준환율</span></label>
             <input id="in-taxfx-buy" type="number" step="5" min="500" max="3000" value="1450" inputmode="decimal">
+            <span class="hint fx-ref-locknote">과거 매수(취득일) 환율은 자동으로 바뀌지 않습니다.</span>
           </div>
           <div class="field">
             <label for="in-taxfx">매도 환율 <span class="hint">양도일 기준환율</span></label>
@@ -461,6 +467,12 @@
           <button type="button" class="btn btn-small" id="tax-fx-sync">매수·매도 환율 동일하게 맞추기</button>
           <span class="hint" id="tax-fx-diff">매수·매도 환율이 같아 단일 환율로 계산합니다 (차이 0원).</span>
         </div>
+        <div class="fx-ref-bar" id="fx-ref-tax" data-fx-ref="tax" data-state="loading" role="status" aria-live="polite">
+          <span class="fx-ref-badge" id="fx-badge-tax">참고환율</span>
+          <span class="fx-ref-meta" id="fx-meta-tax">무료 참고환율 불러오는 중… · 직접 수정 가능</span>
+          <button type="button" class="btn btn-small fx-ref-apply" id="fx-apply-tax" data-fx-apply="tax">최신 환율 적용</button>
+        </div>
+        <span class="hint">자동 참고환율은 매도(양도일) 환율에만 적용되며 1일 1회 갱신되는 무료 공개 환율입니다. 실제 신고는 국세청·증권사 기준환율을 확인하세요.</span>
         <div class="tax-fx-grid">
           <div class="field">
             <label for="in-taxbuy">취득가액 (USD) <span class="hint">매수 금액 · 선택</span></label>
@@ -1366,6 +1378,11 @@
           <div class="field">
             <label for="dv-fx">참고 환율 (원/USD)</label>
             <input id="dv-fx" type="text" inputmode="numeric" value="1,450" autocomplete="off">
+            <div class="fx-ref-bar" id="fx-ref-dividend" data-fx-ref="dividend" data-state="loading" role="status" aria-live="polite">
+              <span class="fx-ref-badge" id="fx-badge-dividend">참고환율</span>
+              <span class="fx-ref-meta" id="fx-meta-dividend">무료 참고환율 불러오는 중… · 직접 수정 가능</span>
+              <button type="button" class="btn btn-small fx-ref-apply" id="fx-apply-dividend" data-fx-apply="dividend">최신 환율 적용</button>
+            </div>
             <span class="hint">미국 종목의 원화 환산 도우미에만 사용합니다. 계산은 전부 원화 입력 기준입니다.</span>
           </div>
         </div>
@@ -1659,6 +1676,6 @@
 <script src="filter_leading.js?v=20261228p13"></script>
 <script src="matching_builder.js?v=20261228p13"></script>
 <script src="supabase_client.js?v=20261228p13"></script>
-<script src="app.js?v=20261228p13"></script>
+<script src="app.js?v=20261228p14"></script>
 </body>
 </html>

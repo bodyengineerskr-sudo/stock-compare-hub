@@ -18,6 +18,23 @@
   var BACKUP_MAX_BYTES = 2 * 1024 * 1024;
   var BACKUP_LIMITS = { review: 5000, specs: 200 };
   var FX_DEFAULT = 1450;
+  // Phase 14 / v1.4 — 무료·무키 자동 USD/KRW 참고환율 (일 1회 갱신 · 1시간 캐시 · 실패 시 1,450원 유지)
+  var FX_REF_CACHE_KEY = "jm_fx_cache";
+  var FX_REF_TTL_MS = 60 * 60 * 1000;
+  var FX_REF_TIMEOUT_MS = 4000;
+  var FX_REF_MIN = 500;
+  var FX_REF_MAX = 3000;
+  var FX_REF_PRIMARY = {
+    id: "er-api", source: "ExchangeRate-API",
+    url: "https://open.er-api.com/v6/latest/USD"
+  };
+  var FX_REF_FALLBACK = {
+    id: "currency-api", source: "currency-api (jsDelivr)",
+    url: "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json"
+  };
+  var fxRef = { phase: "idle", data: null, fromCache: false };
+  var fxRefReqId = 0;
+  var shareFxLocked = false;
   var COMPOUND_DEFAULTS = {
     initial: 10000000, monthly: 500000, ratePct: 7.0, years: 10,
     compounding: "monthly", reflectInflation: true, inflationPct: 2.5, applyTax: false
@@ -34,6 +51,8 @@
     scenario: "event",
     fxMode: "regular",
     fxRate: FX_DEFAULT,
+    // Phase 14: 사용자가 환율을 직접 입력·저장했으면 자동 참고환율로 덮어쓰지 않는다
+    fxUserEdited: false,
     includeFx: true,
     includeTax: true,
     // Phase 12: 조건 나란히 비교 모드 — "current"(기본, Phase 11 화면 그대로) | "fx"(정규 vs 시간 외·주말) | "tier"(우대 vs 기본)
@@ -166,6 +185,7 @@
       if (s.scenario === "base" || s.scenario === "event") state.scenario = s.scenario;
       if (s.fxMode === "offhours" || s.fxMode === "regular") state.fxMode = s.fxMode;
       if (isFinite(s.fxRate) && s.fxRate > 0) state.fxRate = s.fxRate;
+      if (typeof s.fxUserEdited === "boolean") state.fxUserEdited = s.fxUserEdited;
       if (typeof s.includeFx === "boolean") state.includeFx = s.includeFx;
       if (typeof s.includeTax === "boolean") state.includeTax = s.includeTax;
       if (s.compareSort) state.compareSort = s.compareSort;
@@ -183,6 +203,7 @@
     safeSet(STORAGE_SETTINGS, JSON.stringify({
       market: state.market, amountKRW: state.amountKRW, trades: state.trades,
       scenario: state.scenario, fxMode: state.fxMode, fxRate: state.fxRate,
+      fxUserEdited: !!state.fxUserEdited,
       includeFx: state.includeFx, includeTax: state.includeTax,
       compareSort: state.compareSort, taxProfitUsd: state.taxProfitUsd,
       taxFxBuy: state.taxFxBuy, taxFxSell: state.taxFxSell, taxBuyUsd: state.taxBuyUsd, taxCostKRW: state.taxCostKRW,
@@ -842,7 +863,9 @@
     fxEl.value = String(state.fxRate);
     fxEl.addEventListener("input", function () {
       var v = Math.max(1, Math.min(100000, parseNumber(fxEl.value) || FX_DEFAULT));
-      state.fxRate = v; saveSettings(); renderCalculator();
+      state.fxRate = v;
+      state.fxUserEdited = true;
+      saveSettings(); renderCalculator(); renderFxRefBars();
     });
 
     var fxInc = $("in-fxinclude");
@@ -1336,7 +1359,9 @@
       state.taxFxBuy = clampFx(parseNumber(fxBuyEl.value)); saveSettings(); renderTax();
     });
     if (fxSellEl) fxSellEl.addEventListener("input", function () {
-      state.taxFxSell = clampFx(parseNumber(fxSellEl.value)); saveSettings(); renderTax();
+      state.taxFxSell = clampFx(parseNumber(fxSellEl.value));
+      state.fxUserEdited = true;
+      saveSettings(); renderTax(); renderFxRefBars();
     });
     if (buyEl) buyEl.addEventListener("input", function () {
       state.taxBuyUsd = Math.max(0, Math.min(1e12, parseNumber(buyEl.value) || 0)); saveSettings(); renderTax();
@@ -2646,7 +2671,11 @@
       }
       if (t.id === "dv-fx") {
         var fv = parseDigits(t.value);
-        if (fv >= 1) { d.fxRate = Math.min(100000, fv); saveDividend(); renderDividend(); }
+        if (fv >= 1) {
+          d.fxRate = Math.min(100000, fv);
+          state.fxUserEdited = true;
+          saveDividend(); saveSettings(); renderDividend(); renderFxRefBars();
+        }
         return;
       }
     });
@@ -3457,6 +3486,7 @@
       scenario: backupEnum(s.scenario, ["base", "event"], state.scenario),
       fxMode: backupEnum(s.fxMode, ["offhours", "regular"], state.fxMode),
       fxRate: backupNumber(s.fxRate, state.fxRate, 1, 100000, false),
+      fxUserEdited: typeof s.fxUserEdited === "boolean" ? s.fxUserEdited : state.fxUserEdited,
       includeFx: typeof s.includeFx === "boolean" ? s.includeFx : state.includeFx,
       includeTax: typeof s.includeTax === "boolean" ? s.includeTax : state.includeTax,
       compareSort: backupEnum(s.compareSort, ["name", "domestic_event", "domestic_base", "us_event", "us_base", "fx_event"], state.compareSort),
@@ -3578,6 +3608,7 @@
         settings: {
           market: state.market, amountKRW: state.amountKRW, trades: state.trades,
           scenario: state.scenario, fxMode: state.fxMode, fxRate: state.fxRate,
+          fxUserEdited: !!state.fxUserEdited,
           includeFx: state.includeFx, includeTax: state.includeTax,
           compareSort: state.compareSort, taxProfitUsd: state.taxProfitUsd,
           taxFxBuy: state.taxFxBuy, taxFxSell: state.taxFxSell, taxBuyUsd: state.taxBuyUsd, taxCostKRW: state.taxCostKRW,
@@ -3722,6 +3753,7 @@
       var st = d.settings;
       state.market = st.market; state.amountKRW = st.amountKRW; state.trades = st.trades;
       state.scenario = st.scenario; state.fxMode = st.fxMode; state.fxRate = st.fxRate;
+      state.fxUserEdited = !!st.fxUserEdited;
       state.includeFx = st.includeFx; state.includeTax = st.includeTax;
       state.compareSort = st.compareSort; state.taxProfitUsd = st.taxProfitUsd;
       state.taxFxBuy = st.taxFxBuy; state.taxFxSell = st.taxFxSell; state.taxBuyUsd = st.taxBuyUsd; state.taxCostKRW = st.taxCostKRW;
@@ -4291,6 +4323,12 @@
     var sp;
     try { sp = new URLSearchParams(q); } catch (e) { return null; }
     try { applyShareParams(tab, sp); } catch (e2) { /* 잘못된 파라미터는 조용히 무시 */ }
+    // Phase 14: 공유 링크에 환율 파라미터(?fx=·?fxBuy=·?fxSell=)가 있으면 자동 참고환율로 덮어쓰지 않는다
+    if ((tab === "cost" && sp.has("fx"))
+      || (tab === "tax" && (sp.has("fx") || sp.has("fxBuy") || sp.has("fxSell")))
+      || (tab === "dividend" && sp.has("fx"))) {
+      shareFxLocked = true;
+    }
     return tab;
   }
 
@@ -4872,6 +4910,241 @@
     });
   }
 
+  /* =========================================================
+   * Phase 14 / v1.4 — 무료·무키 자동 USD/KRW 참고환율
+   *   · 일 1회 갱신 무료 공개 환율이며 실시간 체결가·은행 고시·국세청 기준환율이 아님
+   *   · 1순위 open.er-api.com → 2순위 jsDelivr currency-api 폴백 · 전체 타임아웃 4초
+   *   · 500~3000 범위 검증 · 실패 시 기본값 1,450원 유지 · 1시간 캐시(jm_fx_cache)
+   *   · 공유 링크(?fx=·?fxBuy=·?fxSell=) · 사용자 수동 입력(fxUserEdited)은 덮어쓰지 않음
+   *   · 자동 적용 대상: #in-fx(탭 1) · #in-taxfx(탭 3 매도) · #dv-fx(탭 9)
+   *   · #in-taxfx-buy(과거 취득일 매수 환율)는 자동 적용에서 제외
+   * ========================================================= */
+  function fxRefRound(rate) { return Math.round(Number(rate) * 100) / 100; }
+  function fxRefRateText(rate) {
+    var r = fxRefRound(rate);
+    if (!isFinite(r)) return "—";
+    var fixed = r.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+    var parts = fixed.split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return parts.join(".");
+  }
+  function fxRefKstLabel(utcStr) {
+    var d = new Date(String(utcStr || ""));
+    if (isNaN(d.getTime())) return "";
+    var k = new Date(d.getTime() + 9 * 60 * 60 * 1000);
+    function p2(n) { return (n < 10 ? "0" : "") + n; }
+    return k.getUTCFullYear() + "-" + p2(k.getUTCMonth() + 1) + "-" + p2(k.getUTCDate())
+      + " " + p2(k.getUTCHours()) + ":" + p2(k.getUTCMinutes()) + " KST";
+  }
+  function readFxCache() {
+    var raw = safeGet(FX_REF_CACHE_KEY);
+    if (!raw) return null;
+    try {
+      var c = JSON.parse(raw);
+      if (!c || typeof c !== "object") return null;
+      var rate = Number(c.rate);
+      if (!isFinite(rate) || rate < FX_REF_MIN || rate > FX_REF_MAX) return null;
+      if (typeof c.ts !== "number" || !isFinite(c.ts)) return null;
+      if (Date.now() - c.ts > FX_REF_TTL_MS || c.ts - Date.now() > 60000) return null;
+      return {
+        rate: fxRefRound(rate),
+        dateLabel: typeof c.dateLabel === "string" ? c.dateLabel.slice(0, 60) : "",
+        source: typeof c.source === "string" ? c.source.slice(0, 60) : FX_REF_PRIMARY.source,
+        sourceUrl: typeof c.sourceUrl === "string" ? c.sourceUrl.slice(0, 120) : "",
+        ts: c.ts
+      };
+    } catch (e) { return null; }
+  }
+  function writeFxCache(d) {
+    safeSet(FX_REF_CACHE_KEY, JSON.stringify({
+      v: 1, rate: fxRefRound(d.rate), dateLabel: d.dateLabel || "", source: d.source || "",
+      sourceUrl: d.sourceUrl || "", ts: Date.now()
+    }));
+  }
+  function normalizeFxRef(d) {
+    var rate = Number(d && d.rate);
+    if (!isFinite(rate) || rate < FX_REF_MIN || rate > FX_REF_MAX) return null;
+    return {
+      rate: fxRefRound(rate),
+      dateLabel: String((d && d.dateLabel) || "").slice(0, 60),
+      source: String((d && d.source) || "").slice(0, 60),
+      sourceUrl: String((d && d.sourceUrl) || "").slice(0, 120)
+    };
+  }
+  function parseFxPrimary(j) {
+    if (!j || typeof j !== "object" || !j.rates) return null;
+    return normalizeFxRef({
+      rate: j.rates.KRW,
+      dateLabel: fxRefKstLabel(j.time_last_update_utc),
+      source: FX_REF_PRIMARY.source,
+      sourceUrl: FX_REF_PRIMARY.url
+    });
+  }
+  function parseFxFallback(j) {
+    if (!j || typeof j !== "object" || !j.usd) return null;
+    var date = typeof j.date === "string" ? j.date.slice(0, 20) : "";
+    return normalizeFxRef({
+      rate: j.usd.krw,
+      dateLabel: date ? date + " 기준일" : "",
+      source: FX_REF_FALLBACK.source,
+      sourceUrl: FX_REF_FALLBACK.url
+    });
+  }
+  function fxFetchJson(url, ms) {
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var timer = null;
+      var ctrl = null;
+      try { if (typeof AbortController === "function") ctrl = new AbortController(); } catch (e0) { ctrl = null; }
+      function done(ok, val) {
+        if (settled) return;
+        settled = true;
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (ok) resolve(val); else reject(val);
+      }
+      timer = setTimeout(function () {
+        try { if (ctrl) ctrl.abort(); } catch (e1) { /* ignore */ }
+        done(false, new Error("timeout"));
+      }, Math.max(1, ms));
+      try {
+        window.fetch(url, ctrl ? { cache: "no-store", signal: ctrl.signal } : { cache: "no-store" })
+          .then(function (r) {
+            if (!r || !r.ok) throw new Error("http " + (r ? r.status : "0"));
+            return r.json();
+          })
+          .then(function (j) { done(true, j); }, function (err) { done(false, err); });
+      } catch (e2) { done(false, e2); }
+    });
+  }
+  function fetchFxReference() {
+    var started = Date.now();
+    function remaining() { return Math.max(0, FX_REF_TIMEOUT_MS - (Date.now() - started)); }
+    return fxFetchJson(FX_REF_PRIMARY.url, Math.min(2500, FX_REF_TIMEOUT_MS))
+      .then(function (j) {
+        var d = parseFxPrimary(j);
+        if (!d) throw new Error("invalid primary");
+        return { data: d, via: "primary" };
+      })
+      .catch(function () {
+        var left = remaining();
+        if (left < 200) return Promise.reject(new Error("timeout total"));
+        return fxFetchJson(FX_REF_FALLBACK.url, left).then(function (j) {
+          var d = parseFxFallback(j);
+          if (!d) throw new Error("invalid fallback");
+          return { data: d, via: "fallback" };
+        });
+      });
+  }
+  var FX_REF_TAGS = ["cost", "tax", "dividend"];
+  function fxRefStatus() {
+    if (fxRef.phase === "loading" || fxRef.phase === "idle") return "loading";
+    if (fxRef.phase === "error") return "error";
+    if (fxRef.phase === "shared" || shareFxLocked) return "shared";
+    if (state.fxUserEdited) return "manual";
+    return "ok";
+  }
+  function fxRefMetaText() {
+    var status = fxRefStatus();
+    if (status === "loading") return "무료 참고환율 불러오는 중… · 직접 수정 가능";
+    if (status === "error") {
+      if (state.fxUserEdited) return "참고환율 자동 조회 실패 · 직접 수정한 값 유지(직접 수정 가능)";
+      if (Math.round(state.fxRate) === FX_DEFAULT) return "참고환율 자동 조회 실패 · 기본값 1,450원(직접 수정 가능)";
+      return "참고환율 자동 조회 실패 · 현재 값 " + fxRefRateText(state.fxRate) + "원 유지(직접 수정 가능)";
+    }
+    if (status === "shared") return "공유 링크의 환율을 그대로 유지합니다 · 직접 수정 가능 · '최신 환율 적용'을 누르면 최신 참고환율로 갱신";
+    var d = fxRef.data;
+    if (!d) return "무료 참고환율 불러오는 중… · 직접 수정 가능";
+    var base = fxRefRateText(d.rate) + "원/USD"
+      + (d.dateLabel ? " · 기준 " + d.dateLabel : "")
+      + " · 출처 " + d.source;
+    if (status === "manual") return base + " · 직접 수정한 값 유지 중(직접 수정 가능)";
+    return base + " · 직접 수정 가능" + (fxRef.fromCache ? " · 캐시" : "");
+  }
+  function renderFxRefBars() {
+    var status = fxRefStatus();
+    var meta = fxRefMetaText();
+    var loading = fxRef.phase === "loading";
+    for (var i = 0; i < FX_REF_TAGS.length; i++) {
+      var tag = FX_REF_TAGS[i];
+      var bar = $("fx-ref-" + tag);
+      if (!bar) continue;
+      bar.setAttribute("data-state", status);
+      var badge = $("fx-badge-" + tag);
+      if (badge) badge.textContent = "참고환율";
+      var metaEl = $("fx-meta-" + tag);
+      if (metaEl) metaEl.textContent = meta;
+      var btn = $("fx-apply-" + tag);
+      if (btn) { btn.disabled = loading; btn.classList.toggle("is-loading", loading); }
+    }
+  }
+  function applyFxReference(rate) {
+    var r2 = fxRefRound(rate);
+    if (!isFinite(r2) || r2 < FX_REF_MIN || r2 > FX_REF_MAX) return;
+    state.fxRate = r2;
+    state.taxFxSell = r2;
+    state.dividend.fxRate = Math.round(r2);
+    // #in-taxfx-buy(취득일 환율)는 절대 건드리지 않는다
+    var fxEl = $("in-fx"); if (fxEl) fxEl.value = String(r2);
+    var taxSellEl = $("in-taxfx"); if (taxSellEl) taxSellEl.value = String(r2);
+    var dvFxEl = $("dv-fx"); if (dvFxEl) dvFxEl.value = comma(Math.round(r2));
+    if (data) { renderCalculator(); renderTax(); }
+    if (state.dividend) renderDividend();
+  }
+  function requestFxReference(force) {
+    var reqId = ++fxRefReqId;
+    if (!force) {
+      var cached = readFxCache();
+      if (cached) {
+        fxRef.data = cached;
+        fxRef.fromCache = true;
+        fxRef.phase = "ok";
+        if (!state.fxUserEdited) applyFxReference(cached.rate);
+        renderFxRefBars();
+        return;
+      }
+    }
+    fxRef.phase = "loading";
+    renderFxRefBars();
+    fetchFxReference().then(function (res) {
+      if (reqId !== fxRefReqId) return;
+      fxRef.data = res.data;
+      fxRef.fromCache = false;
+      fxRef.phase = "ok";
+      writeFxCache(res.data);
+      if (force || !state.fxUserEdited) {
+        applyFxReference(res.data.rate);
+        if (force) {
+          state.fxUserEdited = false;
+          shareFxLocked = false;
+          saveSettings();
+          saveDividend();
+        }
+      }
+      renderFxRefBars();
+    }, function () {
+      if (reqId !== fxRefReqId) return;
+      fxRef.phase = "error";
+      renderFxRefBars();
+    });
+  }
+  function initFxReference() {
+    var btns = document.querySelectorAll("[data-fx-apply]");
+    for (var i = 0; i < btns.length; i++) {
+      (function (btn) {
+        btn.addEventListener("click", function () {
+          if (fxRef.phase === "loading") return;
+          requestFxReference(true);
+        });
+      })(btns[i]);
+    }
+    if (shareFxLocked) {
+      fxRef.phase = "shared";
+      renderFxRefBars();
+      return;
+    }
+    requestFxReference(false);
+  }
+
   // 테스트용 읽기 전용 공개(내부 상태 오버라이드 아님): 순수 함수와 컷오프 시각
   try {
     if (window.Object && Object.freeze) {
@@ -4896,6 +5169,19 @@
         trackCalcComplete: trackCalcComplete,
         SHEET_CTA_LOCATIONS: SHEET_CTA_LOCATIONS,
         CALC_COMPLETE_DELAY_MS: CALC_COMPLETE_DELAY_MS
+      });
+      window.JMPhase14 = Object.freeze({
+        FX_REF_CACHE_KEY: FX_REF_CACHE_KEY,
+        FX_REF_TTL_MS: FX_REF_TTL_MS,
+        FX_REF_TIMEOUT_MS: FX_REF_TIMEOUT_MS,
+        FX_REF_MIN: FX_REF_MIN,
+        FX_REF_MAX: FX_REF_MAX,
+        FX_REF_PRIMARY_URL: FX_REF_PRIMARY.url,
+        FX_REF_FALLBACK_URL: FX_REF_FALLBACK.url,
+        fxRefRateText: fxRefRateText,
+        parseFxPrimary: parseFxPrimary,
+        parseFxFallback: parseFxFallback,
+        readFxCache: readFxCache
       });
     }
   } catch (eExpose) { /* ignore */ }
@@ -4934,6 +5220,7 @@
     renderCompare();
     renderTax();
     renderSources();
+    initFxReference();
   }
 
   function showLoadError() {
