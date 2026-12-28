@@ -40,7 +40,7 @@
 <meta name="twitter:title" content="주식메이트 — 주식 수수료 비교 계산기 2026 (실질 총비용·환전·양도세·매매 복기)">
 <meta name="twitter:description" content="증권사 7곳 실부담 비용 계산, 해외주식 양도세, 매매 원칙 복기, 2027년 1월 규제 변경 포인트.">
 <meta name="twitter:image" content="https://bodyengineerskr-sudo.github.io/stock-compare-hub/assets/og-card.png">
-<link rel="stylesheet" href="styles.css?v=20261228p14">
+<link rel="stylesheet" href="styles.css?v=20261228p141">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -473,7 +473,7 @@
           <button type="button" class="btn btn-small fx-ref-apply" id="fx-apply-tax" data-fx-apply="tax">최신 환율 적용</button>
         </div>
         <span class="hint">자동 참고환율은 매도(양도일) 환율에만 적용되며 1일 1회 갱신되는 무료 공개 환율입니다. 실제 신고는 국세청·증권사 기준환율을 확인하세요.</span>
-        <div class="tax-fx-grid">
+        <div class="tax-fx-grid tax-basis-grid">
           <div class="field">
             <label for="in-taxbuy">취득가액 (USD) <span class="hint">매수 금액 · 선택</span></label>
             <input id="in-taxbuy" type="number" step="0.01" min="0" value="0" inputmode="decimal">
@@ -560,6 +560,19 @@
       <p class="lede">수익 금액·수익률은 기록하지 않습니다. <strong>진입 근거 확인 · 손절 원칙 준수 · 감정 점수 · 계획 손익비</strong>만 남겨 원칙 준수율을 쌓습니다. 기록은 이 브라우저(<code>localStorage</code>)에만 저장되며 서버로 전송되지 않습니다.</p>
     </div>
 
+    <!-- Phase 14.1 / v1.4.1 — 오라이버 피드백: 기기 옮기기·백업 안내를 복기 탭 상단에 노출 (서버 저장·전송 없음 · localStorage만) -->
+    <div class="card review-sync-hint" id="review-sync-hint" role="region" aria-label="기기 옮기기 · 백업 안내">
+      <div class="rsh-text">
+        <h3>기기 옮기기 · 백업 안내 <span class="tag tag-info">서버 전송 없음</span></h3>
+        <p class="rsh-desc">가입·서버 저장이 없어 기본은 이 브라우저에 저장돼요. <b>PC↔폰 이동</b>이나 <b>초기화 대비</b>로 <b>JSON 백업 파일</b>을 저장·불러올 수 있어요.</p>
+      </div>
+      <div class="rsh-actions">
+        <button type="button" class="btn btn-small btn-primary" id="review-sync-export">JSON 백업 저장</button>
+        <button type="button" class="btn btn-small" id="review-sync-import">백업 불러오기</button>
+      </div>
+      <p class="rsh-status" id="review-sync-status" role="status" aria-live="polite" data-state="never">저장된 복기 0건 · 아직 백업 전</p>
+    </div>
+
     <div class="review-layout">
       <form class="card review-form" id="review-form" novalidate aria-label="복기 기록 입력">
         <div class="field">
@@ -614,14 +627,15 @@
         </div>
         <div class="card backup-card" id="backup-card">
           <div class="backup-head">
-            <h3>데이터 백업 · 복원 <span class="tag tag-info">JSON · 이 기기 전용</span></h3>
+            <h3>다른 기기로 옮기기 · 데이터 백업·복원 <span class="tag tag-info">JSON 파일 · 서버 전송 없음</span></h3>
             <div class="backup-actions">
               <button type="button" class="btn btn-small" id="backup-export">전체 데이터 백업 (.json)</button>
               <label class="btn btn-small backup-import-btn" for="backup-import" id="backup-import-label">백업 불러오기</label>
               <input type="file" id="backup-import" class="backup-file-input" accept=".json,application/json" aria-label="백업 JSON 파일 선택">
             </div>
           </div>
-          <p class="hint">복기 기록 · 복리 · 물타기 · 배당 입력값 · 비용·양도세 설정 · 의뢰 초안을 JSON 파일 1개로 내려받고 되돌립니다. 파일은 이 브라우저에서만 읽으며 서버로 전송되지 않습니다. (2MB 이하 · schema v1)</p>
+          <p class="hint">복기 기록 · 복리 · 물타기 · 배당 입력값 · 비용·양도세 설정 · 의뢰 초안을 JSON 파일 1개로 내려받아 다른 기기·브라우저에서 그대로 불러올 수 있습니다. 파일은 이 브라우저에서만 읽으며 서버로 전송되지 않습니다. (2MB 이하 · schema v1)</p>
+          <p class="hint backup-sheet-line">여러 기기에서 한 번에 이어 관리하고 싶다면 <a href="https://litt.ly/jusikmate" target="_blank" rel="noopener noreferrer sponsored" data-cta="review_backup">9,900원 올인원 시트(구글 시트)</a> · 유료 · 1회 구매</p>
           <p class="hint" id="backup-msg" role="status" aria-live="polite"></p>
         </div>
       </div>
@@ -1676,6 +1690,6 @@
 <script src="filter_leading.js?v=20261228p13"></script>
 <script src="matching_builder.js?v=20261228p13"></script>
 <script src="supabase_client.js?v=20261228p13"></script>
-<script src="app.js?v=20261228p14"></script>
+<script src="app.js?v=20261228p141"></script>
 </body>
 </html>
