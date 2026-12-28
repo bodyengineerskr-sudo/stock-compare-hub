@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>복리 계산기·72법칙·물가상승률 실질가치 계산 가이드 | 주식메이트</title>
-<meta name="description" content="복리 계산기 공식과 72법칙의 오차(72÷r vs ln 2÷ln(1+r)), 물가상승률 2.5% 반영 실질가치, 적립식 복리(1,000만 원 + 월 50만 원 × 10/20/30년, 연 4%·7%·10%) 계산 예시를 calc.js로 검증해 정리했습니다. 단순 가정치 시뮬레이션이며 투자 권유가 아니고 실제 수익을 보장하지 않습니다.">
+<meta name="description" content="복리 계산기 공식과 72법칙의 오차, 물가상승률 2.5% 반영 실질가치, 적립식 복리(1,000만 원 + 월 50만 원 × 10/20/30년, 연 4%·7%·10%) 계산 예시를 calc.js로 검증해 정리했습니다. 투자 권유가 아닙니다.">
 <meta name="keywords" content="복리 계산기, 72법칙, 물가상승률 실질가치, 적립식 복리, 적립식 복리 계산기, 72법칙 오차, 인플레이션 실질가치, 복리 계산 공식, 복리 10년 20년 30년">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#1b5cff">
@@ -435,10 +435,16 @@
     </ul>
   </section>
 
-  <!-- Phase 10: 가이드 하단 CTA — 무료 계산기 · 유료 시트 투명 표기 -->
-  <aside class="guide-cta-box" aria-label="계산기와 유료 시트 안내">
-    <p class="guide-cta-line"><span aria-hidden="true">→</span> <a href="../">무료 계산기로 직접 계산하기</a></p>
-    <p class="guide-cta-line"><span aria-hidden="true">→</span> <a href="https://litt.ly/jusikmate" target="_blank" rel="noopener noreferrer sponsored">올인원 투자 관리 시트 v1.0(유료·9,900원): https://litt.ly/jusikmate</a></p>
+  <!-- Phase 14 — 가이드 문맥 CTA (index.html Phase 13 / v1.3 result-cta-box와 동일 톤 · 무료 계산기 + 9,900원 시트 투명 표기) -->
+  <aside class="result-cta-box guide-ctx-cta" id="guide-cta" aria-label="무료 계산기와 유료 시트 안내">
+    <p class="rcb-kicker">주식메이트 올인원 시트 · 9,900원 · 1회 구매</p>
+    <p class="rcb-title">72법칙으로 어림한 복리를 내 적립식 조건으로 계산해 보세요</p>
+    <p class="rcb-desc">복리 계산기로 <b>적립식 10·20·30년 결과와 물가상승률 반영 실질가치</b>를 직접 확인하고, 매월 납입·배당·수익률 기록은 올인원 투자 관리 시트로 이어서 관리할 수 있어요.</p>
+    <div class="rcb-actions">
+      <a class="btn btn-primary rcb-main" id="guide-sheet-cta" href="https://litt.ly/jusikmate" target="_blank" rel="noopener noreferrer sponsored" data-sheet-cta="guide_compound">9,900원 시트 보기 →</a>
+      <a class="rcb-sub" id="guide-calc-link" href="../index.html#compound">무료 복리 계산기 열기 →</a>
+    </div>
+    <p class="rcb-fine">유료 상품 · 정보 제공용 · 투자 권유·세무 자문 아님 · 실제 청구액은 증권사·환율 조건에 따라 달라질 수 있음</p>
   </aside>
 
 </main>
@@ -460,5 +466,21 @@
   </div>
 </footer>
 <script>(function(){var b=document.getElementById('theme-toggle');function dark(){return document.documentElement.getAttribute('data-theme')==='dark';}function paint(){if(!b)return;b.textContent=dark()?'☀️':'🌙';b.setAttribute('aria-label',dark()?'밝은 테마로 전환':'다크모드 전환');b.setAttribute('aria-pressed',dark()?'true':'false');}if(b){b.addEventListener('click',function(){var next=dark()?'light':'dark';if(next==='dark')document.documentElement.setAttribute('data-theme','dark');else document.documentElement.removeAttribute('data-theme');try{localStorage.setItem('jm_theme',next);}catch(e){}paint();});}paint();})();</script>
+<script>
+/* 가이드 하단 CTA — GA4 시트 클릭 이벤트(클릭 위치만 전송 · 개인정보 0건) */
+(function () {
+  var links = document.querySelectorAll("a[data-sheet-cta]");
+  for (var i = 0; i < links.length; i++) {
+    links[i].addEventListener("click", function () {
+      try {
+        if (typeof gtag === "function") {
+          var placement = this.getAttribute("data-sheet-cta");
+          gtag('event', 'sheet_cta_click', {placement: placement, cta_location: placement});
+        }
+      } catch (e) {}
+    });
+  }
+})();
+</script>
 </body>
 </html>

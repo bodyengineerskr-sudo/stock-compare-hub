@@ -372,10 +372,16 @@
     </ul>
   </section>
 
-  <!-- Phase 10: 가이드 하단 CTA — 무료 계산기 · 유료 시트 투명 표기 -->
-  <aside class="guide-cta-box" aria-label="계산기와 유료 시트 안내">
-    <p class="guide-cta-line"><span aria-hidden="true">→</span> <a href="../">무료 계산기로 직접 계산하기</a></p>
-    <p class="guide-cta-line"><span aria-hidden="true">→</span> <a href="https://litt.ly/jusikmate" target="_blank" rel="noopener noreferrer sponsored">올인원 투자 관리 시트 v1.0(유료·9,900원): https://litt.ly/jusikmate</a></p>
+  <!-- Phase 14 — 가이드 문맥 CTA (index.html Phase 13 / v1.3 result-cta-box와 동일 톤 · 무료 계산기 + 9,900원 시트 투명 표기) -->
+  <aside class="result-cta-box guide-ctx-cta" id="guide-cta" aria-label="무료 계산기와 유료 시트 안내">
+    <p class="rcb-kicker">주식메이트 올인원 시트 · 9,900원 · 1회 구매</p>
+    <p class="rcb-title">이벤트가 사라진 2027년, 실제로 나가는 비용을 비교해 보세요</p>
+    <p class="rcb-desc">금액성 경품 대신 남는 기준은 <b>실질 총비용</b>입니다. 실질 총비용 계산기로 수수료·환전 스프레드·세금을 내 거래 조건으로 비교하고, 매달 비용 집계는 올인원 투자 관리 시트로 이어서 관리할 수 있어요.</p>
+    <div class="rcb-actions">
+      <a class="btn btn-primary rcb-main" id="guide-sheet-cta" href="https://litt.ly/jusikmate" target="_blank" rel="noopener noreferrer sponsored" data-sheet-cta="guide_event_ban">9,900원 시트 보기 →</a>
+      <a class="rcb-sub" id="guide-calc-link" href="../index.html#cost">무료 실질 총비용 계산기 열기 →</a>
+    </div>
+    <p class="rcb-fine">유료 상품 · 정보 제공용 · 투자 권유·세무 자문 아님 · 실제 청구액은 증권사·환율 조건에 따라 달라질 수 있음</p>
   </aside>
 
 </main>
@@ -397,5 +403,21 @@
   </div>
 </footer>
 <script>(function(){var b=document.getElementById('theme-toggle');function dark(){return document.documentElement.getAttribute('data-theme')==='dark';}function paint(){if(!b)return;b.textContent=dark()?'☀️':'🌙';b.setAttribute('aria-label',dark()?'밝은 테마로 전환':'다크모드 전환');b.setAttribute('aria-pressed',dark()?'true':'false');}if(b){b.addEventListener('click',function(){var next=dark()?'light':'dark';if(next==='dark')document.documentElement.setAttribute('data-theme','dark');else document.documentElement.removeAttribute('data-theme');try{localStorage.setItem('jm_theme',next);}catch(e){}paint();});}paint();})();</script>
+<script>
+/* 가이드 하단 CTA — GA4 시트 클릭 이벤트(클릭 위치만 전송 · 개인정보 0건) */
+(function () {
+  var links = document.querySelectorAll("a[data-sheet-cta]");
+  for (var i = 0; i < links.length; i++) {
+    links[i].addEventListener("click", function () {
+      try {
+        if (typeof gtag === "function") {
+          var placement = this.getAttribute("data-sheet-cta");
+          gtag('event', 'sheet_cta_click', {placement: placement, cta_location: placement});
+        }
+      } catch (e) {}
+    });
+  }
+})();
+</script>
 </body>
 </html>

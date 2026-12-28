@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>물타기 계산기·평단가·본전 회복 상승률 가이드 (2026 증권거래세 0.20%) | 주식메이트</title>
-<meta name="description" content="물타기(추가 매수) 후 새 평단가와 2026년 증권거래세(코스피 0.05% + 농어촌특별세 0.15% = 0.20%, 코스닥 0.20%, 국내 ETF 0%)·매수 수수료를 반영한 실질 본전가, 하락폭 대비 본전 회복 필요 상승률의 비대칭(-50%→+100%)을 calc.js로 검증한 예시로 정리했습니다. 순수 수학 계산이며 투자 권유가 아닙니다.">
+<meta name="description" content="물타기(추가 매수) 후 새 평단가와 2026년 증권거래세 0.20%·매수 수수료를 반영한 실질 본전가, 하락폭 대비 본전 회복 필요 상승률의 비대칭(-50%→+100%)을 calc.js로 검증한 예시로 정리했습니다. 투자 권유가 아닙니다.">
 <meta name="keywords" content="물타기 계산기, 평단가 계산, 2026 증권거래세 0.20%, 본전 회복 상승률, 실질 본전가, 물타기 평단가 공식, 코스피 거래세 0.05%, 농어촌특별세 0.15%, 코스닥 0.20%, 국내 ETF 거래세 0%">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#1b5cff">
@@ -410,10 +410,16 @@
     </ul>
   </section>
 
-  <!-- Phase 10: 가이드 하단 CTA — 무료 계산기 · 유료 시트 투명 표기 -->
-  <aside class="guide-cta-box" aria-label="계산기와 유료 시트 안내">
-    <p class="guide-cta-line"><span aria-hidden="true">→</span> <a href="../">무료 계산기로 직접 계산하기</a></p>
-    <p class="guide-cta-line"><span aria-hidden="true">→</span> <a href="https://litt.ly/jusikmate" target="_blank" rel="noopener noreferrer sponsored">올인원 투자 관리 시트 v1.0(유료·9,900원): https://litt.ly/jusikmate</a></p>
+  <!-- Phase 14 — 가이드 문맥 CTA (index.html Phase 13 / v1.3 result-cta-box와 동일 톤 · 무료 계산기 + 9,900원 시트 투명 표기) -->
+  <aside class="result-cta-box guide-ctx-cta" id="guide-cta" aria-label="무료 계산기와 유료 시트 안내">
+    <p class="rcb-kicker">주식메이트 올인원 시트 · 9,900원 · 1회 구매</p>
+    <p class="rcb-title">물타기 전에 내 평단가와 실질 본전가를 먼저 확인하세요</p>
+    <p class="rcb-desc">물타기·평단가 계산기로 <b>추가 매수 후 평단가와 본전 회복 상승률</b>을 먼저 계산해 보고, 여러 종목의 평단가·수익률은 올인원 투자 관리 시트(9,900원)로 한 화면에서 관리할 수 있어요.</p>
+    <div class="rcb-actions">
+      <a class="btn btn-primary rcb-main" id="guide-sheet-cta" href="https://litt.ly/jusikmate" target="_blank" rel="noopener noreferrer sponsored" data-sheet-cta="guide_avgdown">9,900원 시트 보기 →</a>
+      <a class="rcb-sub" id="guide-calc-link" href="../index.html#avgdown">무료 물타기·평단가 계산기 열기 →</a>
+    </div>
+    <p class="rcb-fine">유료 상품 · 정보 제공용 · 투자 권유·세무 자문 아님 · 실제 청구액은 증권사·환율 조건에 따라 달라질 수 있음</p>
   </aside>
 
 </main>
@@ -435,5 +441,21 @@
   </div>
 </footer>
 <script>(function(){var b=document.getElementById('theme-toggle');function dark(){return document.documentElement.getAttribute('data-theme')==='dark';}function paint(){if(!b)return;b.textContent=dark()?'☀️':'🌙';b.setAttribute('aria-label',dark()?'밝은 테마로 전환':'다크모드 전환');b.setAttribute('aria-pressed',dark()?'true':'false');}if(b){b.addEventListener('click',function(){var next=dark()?'light':'dark';if(next==='dark')document.documentElement.setAttribute('data-theme','dark');else document.documentElement.removeAttribute('data-theme');try{localStorage.setItem('jm_theme',next);}catch(e){}paint();});}paint();})();</script>
+<script>
+/* 가이드 하단 CTA — GA4 시트 클릭 이벤트(클릭 위치만 전송 · 개인정보 0건) */
+(function () {
+  var links = document.querySelectorAll("a[data-sheet-cta]");
+  for (var i = 0; i < links.length; i++) {
+    links[i].addEventListener("click", function () {
+      try {
+        if (typeof gtag === "function") {
+          var placement = this.getAttribute("data-sheet-cta");
+          gtag('event', 'sheet_cta_click', {placement: placement, cta_location: placement});
+        }
+      } catch (e) {}
+    });
+  }
+})();
+</script>
 </body>
 </html>

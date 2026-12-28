@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>해외주식 양도소득세 250만 원 공제·손익통산 계산 가이드 | 주식메이트</title>
-<meta name="description" content="해외주식 양도소득세 공식은 (연간 실현손익 − 250만 원) × 22%(국세 20% + 지방소득세 2%), 다음 해 5월 1일~31일 신고. $10,000·$5,000·$50,000 예시와 손익통산 체크리스트, 이월공제 불가, 증권사 합산 신고, FAQ까지 2026-12-26 기준으로 정리했습니다. 세무 자문 아님.">
+<meta name="description" content="해외주식 양도소득세는 (연간 실현손익 − 250만 원) × 22%(국세 20% + 지방소득세 2%), 다음 해 5월 1일~31일 신고. $10,000·$5,000·$50,000 예시와 손익통산 체크리스트, 이월공제 불가, 증권사 합산 신고를 정리했습니다. 세무 자문 아님.">
 <meta name="keywords" content="해외주식 양도소득세, 양도소득세 250만원 공제, 해외주식 세금 계산, 양도소득세 22%, 손익통산, 해외주식 손실 이월공제, 5월 신고">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#1b5cff">
@@ -390,10 +390,16 @@
     </ul>
   </section>
 
-  <!-- Phase 10: 가이드 하단 CTA — 무료 계산기 · 유료 시트 투명 표기 -->
-  <aside class="guide-cta-box" aria-label="계산기와 유료 시트 안내">
-    <p class="guide-cta-line"><span aria-hidden="true">→</span> <a href="../">무료 계산기로 직접 계산하기</a></p>
-    <p class="guide-cta-line"><span aria-hidden="true">→</span> <a href="https://litt.ly/jusikmate" target="_blank" rel="noopener noreferrer sponsored">올인원 투자 관리 시트 v1.0(유료·9,900원): https://litt.ly/jusikmate</a></p>
+  <!-- Phase 14 — 가이드 문맥 CTA (index.html Phase 13 / v1.3 result-cta-box와 동일 톤 · 무료 계산기 + 9,900원 시트 투명 표기) -->
+  <aside class="result-cta-box guide-ctx-cta" id="guide-cta" aria-label="무료 계산기와 유료 시트 안내">
+    <p class="rcb-kicker">주식메이트 올인원 시트 · 9,900원 · 1회 구매</p>
+    <p class="rcb-title">250만 원 공제와 손익통산, 내 숫자로 먼저 계산해 보세요</p>
+    <p class="rcb-desc">양도소득세 계산기로 <b>기본공제 250만 원 잔여 한도와 손익통산 후 세액</b>을 확인하고, 매수·매도 환율과 종목별 실현손익은 올인원 투자 관리 시트(9,900원)로 한 번에 정리할 수 있어요.</p>
+    <div class="rcb-actions">
+      <a class="btn btn-primary rcb-main" id="guide-sheet-cta" href="https://litt.ly/jusikmate" target="_blank" rel="noopener noreferrer sponsored" data-sheet-cta="guide_tax_250">9,900원 시트 보기 →</a>
+      <a class="rcb-sub" id="guide-calc-link" href="../index.html#tax">무료 양도소득세 계산기 열기 →</a>
+    </div>
+    <p class="rcb-fine">신고 대행 없음 · 시트/도구 세팅 문의만 · 유료 상품 · 정보 제공용 · 세무 자문 아님 · 최종 신고·세무 판단은 국세청 및 세무 전문가 기준을 따르세요.</p>
   </aside>
 
 </main>
@@ -415,5 +421,21 @@
   </div>
 </footer>
 <script>(function(){var b=document.getElementById('theme-toggle');function dark(){return document.documentElement.getAttribute('data-theme')==='dark';}function paint(){if(!b)return;b.textContent=dark()?'☀️':'🌙';b.setAttribute('aria-label',dark()?'밝은 테마로 전환':'다크모드 전환');b.setAttribute('aria-pressed',dark()?'true':'false');}if(b){b.addEventListener('click',function(){var next=dark()?'light':'dark';if(next==='dark')document.documentElement.setAttribute('data-theme','dark');else document.documentElement.removeAttribute('data-theme');try{localStorage.setItem('jm_theme',next);}catch(e){}paint();});}paint();})();</script>
+<script>
+/* 가이드 하단 CTA — GA4 시트 클릭 이벤트(클릭 위치만 전송 · 개인정보 0건) */
+(function () {
+  var links = document.querySelectorAll("a[data-sheet-cta]");
+  for (var i = 0; i < links.length; i++) {
+    links[i].addEventListener("click", function () {
+      try {
+        if (typeof gtag === "function") {
+          var placement = this.getAttribute("data-sheet-cta");
+          gtag('event', 'sheet_cta_click', {placement: placement, cta_location: placement});
+        }
+      } catch (e) {}
+    });
+  }
+})();
+</script>
 </body>
 </html>
