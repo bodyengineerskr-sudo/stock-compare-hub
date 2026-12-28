@@ -1659,3 +1659,48 @@ body.jm-modal-open { overflow: hidden; }
 }
 .fx-ref-apply.is-loading { opacity: 0.55; cursor: wait; }
 .fx-ref-locknote { color: var(--muted); font-weight: 600; }
+
+/* ==========================================================================
+   Phase 14.1 / v1.4.1 — 오라이버 피드백: 기기 옮기기·백업 안내 배너(#review-sync-hint)
+   + #tax 취득가액·필요경비 2열 입력칸 top 정렬 보정
+   ========================================================================== */
+.review-sync-hint {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+  padding: 14px 16px;
+  border: 1px solid #c9dcff; border-left: 4px solid var(--brand);
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--brand-soft) 0%, var(--surface) 74%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+:root[data-theme="dark"] .review-sync-hint {
+  border-color: #2A4370; border-left-color: var(--brand);
+  background: linear-gradient(135deg, #14213A 0%, var(--surface) 74%);
+}
+.review-sync-hint .rsh-text { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.review-sync-hint h3 { margin: 0; font-size: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.review-sync-hint .rsh-desc { margin: 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
+.review-sync-hint .rsh-desc b { color: var(--text); font-weight: 800; }
+.review-sync-hint .rsh-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.review-sync-hint .rsh-actions .btn {
+  display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+}
+.review-sync-hint .rsh-status {
+  flex: 1 1 100%; margin: 0; font-size: 12.5px; font-weight: 700; line-height: 1.5;
+  color: var(--muted); overflow-wrap: anywhere;
+}
+.review-sync-hint .rsh-status[data-state="never"],
+.review-sync-hint .rsh-status[data-state="changed"] { color: var(--warn); }
+.review-sync-hint .rsh-status[data-state="synced"] { color: var(--good); }
+@media (max-width: 560px) {
+  .review-sync-hint { padding: 12px 14px; }
+  .review-sync-hint .rsh-actions { width: 100%; }
+  .review-sync-hint .rsh-actions .btn { flex: 1 1 auto; }
+}
+.backup-sheet-line { line-height: 1.55; }
+.backup-sheet-line a { font-weight: 700; }
+
+/* #tax 취득가액·필요경비 2열: 라벨 줄바꿈 수가 달라도 두 입력칸의 top 좌표를 ≤1px로 맞춘다 */
+.tax-fx-grid.tax-basis-grid { align-items: stretch; }
+.tax-basis-grid .field label { flex-direction: column; align-items: flex-start; gap: 0; }
+.tax-basis-grid .field input { margin-top: auto; }
