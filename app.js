@@ -17,6 +17,9 @@
   var BACKUP_SCHEMA = "v1";
   var BACKUP_MAX_BYTES = 2 * 1024 * 1024;
   var BACKUP_LIMITS = { review: 5000, specs: 200 };
+  // Phase 14.1 / v1.4.1 — 오라이버 피드백: 기기 옮기기·백업 안내 배너용 로컬 기록 (서버 전송 없음)
+  var BACKUP_LAST_KEY = "jm_backup_last_at";
+  var REVIEW_CHANGED_KEY = "jm_review_changed_at";
   var FX_DEFAULT = 1450;
   // Phase 14 / v1.4 — 무료·무키 자동 USD/KRW 참고환율 (일 1회 갱신 · 1시간 캐시 · 실패 시 1,450원 유지)
   var FX_REF_CACHE_KEY = "jm_fx_cache";
@@ -223,6 +226,8 @@
   }
   function saveReview() {
     safeSet(STORAGE_REVIEW, JSON.stringify(state.reviewEntries));
+    // Phase 14.1 — 마지막 백업 이후 변경 여부 판단용 변경 시각 (로컬 전용 · 서버 전송 없음)
+    safeSet(REVIEW_CHANGED_KEY, new Date().toISOString());
   }
   function loadSpecs() {
     var raw = safeGet(STORAGE_SPECS);
@@ -1389,6 +1394,32 @@
   /* =========================================================
    * 4. 매매 원칙 복기 체크리스트 + 리딩 필터
    * ========================================================= */
+  function backupStampText(iso) {
+    var d = new Date(iso || "");
+    if (!iso || isNaN(d.getTime())) return "";
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0")
+      + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+
+  /** Phase 14.1 / v1.4.1 — 오라이버 피드백: 상단 '기기 옮기기 · 백업 안내' 배너의 정직한 상태 표시.
+   *  localStorage(jm_backup_last_at · jm_review_changed_at)만 읽고 서버로 아무것도 보내지 않는다. */
+  function renderReviewSyncHint() {
+    var el = $("review-sync-status");
+    if (!el) return;
+    var count = state.reviewEntries.length;
+    var lastAt = safeGet(BACKUP_LAST_KEY) || "";
+    var changedAt = safeGet(REVIEW_CHANGED_KEY) || "";
+    var lastStamp = backupStampText(lastAt);
+    var hasBackup = !!lastStamp;
+    var changed = hasBackup && !!changedAt && changedAt > lastAt;
+    var text;
+    if (!hasBackup) text = "저장된 복기 " + count + "건 · 아직 백업 전";
+    else if (changed) text = "저장된 복기 " + count + "건 · 백업 이후 변경됨 (마지막 백업 " + lastStamp + ")";
+    else text = "저장된 복기 " + count + "건 · 마지막 백업 " + lastStamp;
+    el.textContent = text;
+    el.setAttribute("data-state", !hasBackup ? "never" : (changed ? "changed" : "synced"));
+  }
+
   function renderReviewStats() {
     var s = C.checklistStats(state.reviewEntries);
     var wrap = $("review-stats");
@@ -1408,6 +1439,7 @@
         h("span", { class: "stat-sub", text: cards[i].sub })
       ]));
     }
+    renderReviewSyncHint();
   }
 
   function renderReviewTable() {
@@ -3662,6 +3694,9 @@
     a.click();
     document.body.removeChild(a);
     setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ } }, 1000);
+    // Phase 14.1 — 마지막 백업 시각을 로컬에 기록 → 상단 배너에 '마지막 백업 YYYY-MM-DD HH:MM' 표시 (서버 전송 없음)
+    safeSet(BACKUP_LAST_KEY, payload.exportedAt);
+    renderReviewSyncHint();
     showBackupStatus("백업 파일을 내려받았습니다. (복기 " + state.reviewEntries.length + "건 · 의뢰 초안 " + state.savedSpecs.length + "건)", false);
   }
 
@@ -3856,6 +3891,11 @@
       handleBackupFile(file);
       importInput.value = "";
     });
+    // Phase 14.1 — 복기 상단 배너의 빠른 버튼 2개: 기존 백업 동작·파일 선택을 그대로 호출
+    var quickExport = $("review-sync-export");
+    var quickImport = $("review-sync-import");
+    if (quickExport) quickExport.addEventListener("click", exportBackup);
+    if (quickImport && importInput) quickImport.addEventListener("click", function () { importInput.click(); });
   }
 
   /* =========================================================
@@ -4449,7 +4489,7 @@
 
   /** 올인원 시트 CTA 클릭 GA4 이벤트 — 위치별 cta_location(cost_result · tax_result · bottom_showcase · tab6 · home_showcase)
    *  기존 location 파라미터도 함께 보내 이전 GA4 보고서와 호환을 유지한다. 개인정보·금액은 전송하지 않는다. */
-  var SHEET_CTA_LOCATIONS = { cost_result: 1, tax_result: 1, bottom_showcase: 1, home_showcase: 1, tab6: 1 };
+  var SHEET_CTA_LOCATIONS = { cost_result: 1, tax_result: 1, bottom_showcase: 1, home_showcase: 1, tab6: 1, review_backup: 1 };
   function trackSheetCtaClick(location) {
     var loc = location && SHEET_CTA_LOCATIONS[location] ? location : "home_showcase";
     trackEvent("sheet_cta_click", { cta_location: loc, location: loc });
@@ -5182,6 +5222,12 @@
         parseFxPrimary: parseFxPrimary,
         parseFxFallback: parseFxFallback,
         readFxCache: readFxCache
+      });
+      window.JMPhase141 = Object.freeze({
+        BACKUP_LAST_KEY: BACKUP_LAST_KEY,
+        REVIEW_CHANGED_KEY: REVIEW_CHANGED_KEY,
+        backupStampText: backupStampText,
+        renderReviewSyncHint: renderReviewSyncHint
       });
     }
   } catch (eExpose) { /* ignore */ }
