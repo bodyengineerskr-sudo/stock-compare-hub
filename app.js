@@ -4120,9 +4120,26 @@
     if (bolt) bolt.textContent = def.bolt;
   }
 
+  // 홈 가이드 카드(GUIDE 07) 배지 — 마감 시각(2026-12-30 09:50 KST) 이후 '지난 안내 · 2026 귀속 마감'으로 자동 전환
+  function applyDeadlineGuideCard() {
+    var card = document.querySelector('.gs-card[href*="2026-us-stock-tax-deadline-dec29"]');
+    if (!card) return;
+    var badge = card.querySelector('.gs-badge');
+    var past = topNoticeVariant(Date.now()) === "default";
+    if (badge) badge.textContent = past ? "지난 안내 · 2026 귀속 마감" : "긴급 D-2 · 연말 마감";
+    card.setAttribute("data-deadline-state", past ? "past" : "active");
+    if (!past) {
+      var wait = TAX_DEADLINE_CUTOFF_MS - Date.now() + 1000;
+      if (wait > 0 && wait < 2147483000) {
+        window.setTimeout(applyDeadlineGuideCard, wait);
+      }
+    }
+  }
+
   function initTopNotice() {
     var now = Date.now();
     applyTopNoticeVariant(topNoticeVariant(now));
+    applyDeadlineGuideCard();
     // 페이지를 열어 둔 채 마감 시각을 넘겨도 자동으로 기본 문구로 전환
     if (now < TAX_DEADLINE_CUTOFF_MS) {
       var wait = TAX_DEADLINE_CUTOFF_MS - now + 1000;

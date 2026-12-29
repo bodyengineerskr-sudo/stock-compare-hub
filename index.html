@@ -938,10 +938,10 @@
       <div class="form-actions">
         <button type="button" class="btn btn-primary" id="spec-copy">요청서 복사</button>
         <button type="button" class="btn" id="spec-save">의뢰 목록에 임시 저장 (localStorage)</button>
-        <a class="btn" id="spec-go-fiverr" href="https://www.fiverr.com/" target="_blank" rel="noopener noreferrer">Fiverr로 의뢰하러 가기 ↗</a>
-        <a class="btn" id="spec-go-kmong" href="https://www.kmong.com/" target="_blank" rel="noopener noreferrer">크몽으로 의뢰하러 가기 ↗</a>
+        <a class="btn" id="spec-go-fiverr" href="https://www.fiverr.com/s/P4m7Vlx" target="_blank" rel="noopener noreferrer">Fiverr로 의뢰하러 가기 ↗</a>
+        <a class="btn" id="spec-go-kmong" href="https://kmong.com/gig/981136" target="_blank" rel="noopener noreferrer">크몽으로 의뢰하러 가기 ↗</a>
       </div>
-      <p class="hint">크몽 상품 링크는 현재 <strong>승인 대기 중</strong>이라 크몽 홈페이지로 연결됩니다. 승인 후 직접 링크로 교체됩니다. · 외부 메신저로 옮겨 개인 계좌 송금을 요구하면 거절하세요.</p>
+      <p class="hint"><strong>판매중 · 바로 의뢰 가능</strong> — 크몽: <a href="https://kmong.com/gig/981136" target="_blank" rel="noopener noreferrer">Pine Script 지표/전략 (90,000원~)</a> · <a href="https://kmong.com/gig/980385" target="_blank" rel="noopener noreferrer">Telegram 알림/성적표 봇 (150,000원~)</a> · <a href="https://kmong.com/gig/982824" target="_blank" rel="noopener noreferrer">트레이딩 복기 엑셀+웹훅 스타터 (19,000원~)</a> · Fiverr: <a href="https://www.fiverr.com/s/P4m7Vlx" target="_blank" rel="noopener noreferrer">TradingView 웹훅 알림 봇</a>. 외부 메신저로 옮겨 개인 계좌 송금을 요구하면 거절하세요.</p>
       <p class="hint" id="spec-msg" role="status" aria-live="polite"></p>
 
       <!-- Phase 9 ②: 견적 실접수 (Supabase tool_inquiries · filter clean + 동의 체크 시에만 POST) -->
@@ -1557,7 +1557,7 @@
       <a class="gs-card" data-cat="tax" href="guides/2026-us-stock-tax-deadline-dec29.html">
         <span class="gs-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
         <span class="gs-body">
-          <span class="gs-badge">긴급 D-2 · 연말 마감</span>
+          <span class="gs-badge" id="gs-badge-tax-deadline">긴급 D-2 · 연말 마감</span>
           <h3 class="gs-title">2026 미국주식 양도세 마지막 매도일 12월 29일 총정리</h3>
           <p class="gs-sum">국내 결제일 기준 현지 12/29(한국 12/30 오전 9:50 전후)까지. 750만 원 이익 → 세금 0원 손익통산 체크.</p>
           <span class="gs-more">읽기 <span aria-hidden="true">→</span></span>
@@ -1728,13 +1728,13 @@
   <div class="wrap"><div class="notice notice-warn">이 페이지의 계산기·비교표는 JavaScript를 사용합니다. 브라우저에서 JavaScript를 허용해 주세요. 5번 탭의 규제 요약과 안내는 JavaScript 없이도 볼 수 있습니다.</div></div>
 </noscript>
 
-<script src="data/brokers_2026_12.js?v=20261228p13"></script>
+<script src="data/brokers_2026_12.js?v=20261229link"></script>
 <script src="data/marketplace_tools.js?v=20261228p13"></script>
 <script src="config.js?v=20261228p13"></script>
 <script src="calc.js?v=20261228p13"></script>
 <script src="filter_leading.js?v=20261228p13"></script>
 <script src="matching_builder.js?v=20261228p13"></script>
 <script src="supabase_client.js?v=20261228p13"></script>
-<script src="app.js?v=20261228p141"></script>
+<script src="app.js?v=20261229deadline"></script>
 </body>
 </html>
