@@ -34,10 +34,14 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="2026 미국주식 양도세 마지막 매도일 12월 29일 — 12월 30일 오전 9:50 마감 총정리">
-<meta name="twitter:description" content="2026년 귀속 미국주식 양도세 마감 D-2. 12/29(화) 미국장까지, 국내 결제일 12/31. 750만 원 이익을 0원으로 만드는 손익통산 예시와 체크리스트 5개.">
+<meta name="twitter:description" content="2026년 귀속 미국주식 양도세 마감 기준. 12/29(화) 미국장까지, 국내 결제일 12/31. 750만 원 이익을 0원으로 만드는 손익통산 예시와 체크리스트 5개.">
 <meta name="twitter:image" content="https://bodyengineerskr-sudo.github.io/stock-compare-hub/assets/og-card.png">
 <link rel="stylesheet" href="../styles.css?v=20261228p13">
 <link rel="stylesheet" href="guide.css?v=20261228p13">
+<style>
+  .guide-past-badge { display:inline-flex; width:fit-content; align-items:center; gap:6px; font-size:12px; font-weight:800; letter-spacing:.02em; color:#8a3a0b; background:#ffedd5; border:1px solid #f0b27a; border-radius:999px; padding:5px 11px; max-width:100%; }
+  :root[data-theme="dark"] .guide-past-badge { color:#ffd8a8; background:#3a2410; border-color:#7a4a1a; }
+</style>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -103,7 +107,7 @@
       <img src="../assets/icon-192.png?v=20261228p13" alt="주식메이트 로고" class="jm-logo-img" width="32" height="32">
       <div class="brand-text">
         <p class="brand-name">주식메이트</p>
-        <p class="brand-tag">가이드 — 2026 연말 양도세 마감 D-2</p>
+        <p class="brand-tag" id="guide-brand-tag">가이드 — 2026 연말 양도세 마감 D-2</p>
       </div>
     </div>
     <div class="header-tools">
@@ -123,8 +127,13 @@
     <span aria-current="page">2026 미국주식 양도세 마지막 매도일 12월 29일</span>
   </nav>
 
+  <div class="notice notice-warn guide-past-notice" id="guide-past-notice" role="note" hidden>
+    <strong>지난 안내입니다.</strong> 2026년 귀속 미국주식 양도세 마감(2026-12-30 09:50 KST)이 종료되었습니다. 2027년 귀속 거래의 마감 일정은 다음 해 기준을 확인하세요.
+  </div>
+
   <header class="guide-hero">
-    <span class="guide-kicker">GUIDE 07 · 연말 양도세 마감 D-2</span>
+    <span class="guide-kicker" id="guide-kicker">GUIDE 07 · 연말 양도세 마감 <span class="guide-dday">D-2</span></span>
+    <span class="guide-past-badge" id="guide-past-badge" hidden>지난 안내 · 2026 귀속 마감</span>
     <h1>2026 미국주식 양도세 마지막 매도일 12월 29일 — 12월 30일 오전 9:50 마감 총정리</h1>
     <p class="lede">2026년 귀속 미국주식 양도소득세 계산에 들어가는 마지막 매도는 <strong>미국 현지 12월 29일(화) 장</strong>입니다. 남은 거래일은 <strong>12월 28일(월), 12월 29일(화) 딱 2거래일</strong>. 국내 <strong>결제일 기준 2026년 12월 31일(목)</strong> 안에 결제가 끝나야 2026년 귀속이기 때문입니다. 한국시간 정규장 마감은 <strong>12월 30일(수) 오전 6시</strong>, 애프터마켓은 증권사별로 달라 토스증권 공지 기준 <strong>12월 30일(수) 오전 9시 50분</strong>까지이며 <strong>10시 데이마켓부터는 2027년 귀속</strong>입니다. 공식 <strong>(연간 실현손익 합산 − 250만 원) × 22%</strong>, 750만 원 → 0원 절세 예시, 증권사 주의사항, 체크리스트 5개를 정리했습니다.</p>
     <p class="guide-meta"><span>2026-12-26 기준 · 정보 제공 목적 · 제휴 링크 없음 · 세무 자문 아님</span></p>
@@ -450,6 +459,35 @@
         }
       } catch (e) {}
     });
+  }
+})();
+</script>
+
+<script>
+/* GUIDE 07 — 2026-12-30 09:50 KST 마감 이후 자동으로 '지난 안내 · 2026 귀속 마감' 전환 (app.js TAX_DEADLINE_CUTOFF_MS와 동일 기준) */
+(function () {
+  var CUTOFF = Date.parse('2026-12-30T09:50:00+09:00');
+  function applyDeadlineState() {
+    var past = Date.now() >= CUTOFF;
+    document.documentElement.setAttribute('data-tax-deadline', past ? 'past' : 'active');
+    var ddays = document.querySelectorAll('.guide-dday');
+    for (var i = 0; i < ddays.length; i++) { ddays[i].hidden = past; }
+    var badge = document.getElementById('guide-past-badge');
+    if (badge) badge.hidden = !past;
+    var notice = document.getElementById('guide-past-notice');
+    if (notice) notice.hidden = !past;
+    if (past) {
+      var brand = document.getElementById('guide-brand-tag');
+      if (brand) brand.textContent = '가이드 — 2026 귀속 마감';
+      var kicker = document.getElementById('guide-kicker');
+      if (kicker) kicker.textContent = 'GUIDE 07 · 2026 귀속 마감';
+    }
+  }
+  applyDeadlineState();
+  var now = Date.now();
+  if (now < CUTOFF) {
+    var wait = CUTOFF - now + 1000;
+    if (wait > 0 && wait < 2147483000) window.setTimeout(applyDeadlineState, wait);
   }
 })();
 </script>
