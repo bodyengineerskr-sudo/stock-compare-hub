@@ -116,6 +116,31 @@
   ]
 }
 </script>
+<!-- AEO 100 (2026-12-29): WebSite + Organization JSON-LD -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/#website",
+      "name": "주식메이트",
+      "alternateName": "JusikMate",
+      "url": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/",
+      "inLanguage": "ko-KR",
+      "description": "국내·미국주식 증권사 7곳의 수수료·유관기관제비용·환전 스프레드·세금을 합친 실질 총비용과 해외주식 양도소득세(250만 원 공제·22%), 복리·물타기·배당 계산기를 제공하는 무료 주식 비교 계산기(2026년 12월 기준). 투자 권유·세무 자문이 아니며 가입 권유·계좌개설 제휴 링크를 포함하지 않는다."
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/#organization",
+      "name": "주식메이트",
+      "alternateName": "JusikMate",
+      "url": "https://bodyengineerskr-sudo.github.io/stock-compare-hub/",
+      "description": "주식메이트는 국내·미국주식 거래비용 비교와 투자 계산 도구를 제공하는 독립 민간 정보 서비스다. 특정 증권사나 종목을 추천하지 않으며 증권사 계좌개설 제휴 링크를 포함하지 않는다."
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <a class="skip-link" href="#main">본문 바로가기</a>
@@ -214,8 +239,8 @@
   <!-- ===================== 1. 실질 총비용 계산기 ===================== -->
   <section class="panel-view" id="panel-cost" role="tabpanel" aria-labelledby="tab-btn-cost" tabindex="0">
     <div class="section-head">
-      <h2>국내·미국주식 실질 총비용 계산기</h2>
-      <p class="lede">증권사 위탁수수료만으로는 실제 비용이 보이지 않습니다. <strong>유관기관제비용 · 매도 세금 · SEC Fee · 환전 스프레드 · 구독료</strong>를 모두 합쳐 1회 왕복, 월간, 연간 비용을 증권사 7곳으로 비교합니다.</p>
+      <h2>국내·미국주식 수수료와 양도세, 증권사별 실질 총비용은 얼마나 차이 나나요?</h2>
+      <p class="lede">증권사 위탁수수료만으로는 실제 비용이 보이지 않습니다. <strong>유관기관제비용 · 매도 세금 · SEC Fee · 환전 스프레드 · 구독료</strong>를 모두 합쳐 1회 왕복, 월간, 연간 비용을 증권사 7곳으로 비교합니다(2026년 12월 기준). 해외주식 양도소득세는 연간 실현손익에서 250만 원을 공제한 뒤 22%를 적용하며, 계산 결과는 참고용 추정치이고 투자 권유·세무 자문이 아닙니다.</p>
     </div>
 
     <div class="calc-layout">
@@ -314,7 +339,7 @@
 
         <div class="card chart-card">
           <div class="card-head">
-            <h2>증권사별 월간 총비용</h2>
+            <h2>증권사별 월간 총비용은 얼마인가요?</h2>
             <p class="hint" id="chart-sub"></p>
           </div>
           <ul class="legend" id="chart-legend" aria-hidden="true"></ul>
@@ -324,7 +349,7 @@
 
         <div class="card">
           <div class="card-head">
-            <h2>항목별 분해 · 1회 왕복 / 월간 / 연간</h2>
+            <h2>1회 왕복·월간·연간 비용은 항목별로 어떻게 나뉘나요?</h2>
             <p class="hint">각 증권사 카드를 펼치면 위탁수수료·유관기관제비용·세금·SEC Fee·환전 스프레드·구독료가 항목별로 나뉩니다.</p>
           </div>
           <div id="calc-details" class="details-list"></div>
@@ -397,7 +422,7 @@
     </div>
 
     <div class="section-head">
-      <h2>증권사 7곳 객관 비교표 (2026년 12월)</h2>
+      <h2>증권사 7곳 수수료·환전 우대 비교표 (2026년 12월) — 어떻게 다른가요?</h2>
       <p class="lede">각 증권사 공식 안내와 공개 자료를 교차 확인해 정리했습니다. <strong>모집 종료일</strong>(이벤트 신청 가능 기한)과 <strong>우대 종료일</strong>(혜택이 유지되는 기간)을 나눠 표시합니다.</p>
     </div>
 
@@ -435,7 +460,7 @@
   <!-- ===================== 3. 양도소득세 계산기 ===================== -->
   <section class="panel-view" id="panel-tax" role="tabpanel" aria-labelledby="tab-btn-tax" tabindex="0" hidden>
     <div class="section-head">
-      <h2>미국주식 양도소득세 간편 계산기</h2>
+      <h2>미국주식 양도소득세는 250만 원 공제 후 얼마나 내나요?</h2>
       <p class="lede">해외주식 매매로 연간 실현한 손익을 합산해 <strong>250만 원을 기본공제</strong>한 뒤, 초과분에 <strong>22%(국세 20% + 지방소득세 2%)</strong>를 적용한 금액을 추정합니다.</p>
     </div>
 
@@ -1041,7 +1066,7 @@
   <!-- ===================== 7. 복리·적립식 계산기 ===================== -->
   <section class="panel-view" id="panel-compound" role="tabpanel" aria-labelledby="tab-btn-compound" tabindex="0" hidden>
     <div class="section-head">
-      <h2>복리·적립식 계산기 <span class="tag tag-info">가정치 시뮬레이션</span></h2>
+      <h2>복리·적립식 계산기 <span class="tag tag-info">가정치 시뮬레이션</span> — 10년 뒤 얼마가 될까요?</h2>
       <p class="lede">초기 투자금과 매월 적립금을 <strong>복리</strong>로 굴렸을 때의 <strong>연도별 원금·복리 수익</strong>을 계산합니다. 월 복리·연 복리 전환, 물가상승률을 반영한 <strong>실질가치(현재가치 환산)</strong>, 해외주식 양도세 간이 차감까지 한 화면에서 확인하세요.</p>
     </div>
 
@@ -1201,7 +1226,7 @@
   <!-- ===================== 8. 물타기·평단가 계산기 ===================== -->
   <section class="panel-view" id="panel-avgdown" role="tabpanel" aria-labelledby="tab-btn-avgdown" tabindex="0" hidden>
     <div class="section-head">
-      <h2>물타기·평단가 계산기 <span class="tag tag-info">순수 수학 계산</span></h2>
+      <h2>물타기·평단가 계산기 <span class="tag tag-info">순수 수학 계산</span> — 실질 본전가는 얼마일까요?</h2>
       <p class="lede">추가 매수(물타기) 시 <strong>새 평균단가</strong>와 <strong>수수료·매도세까지 반영한 실질 본전가</strong>를 계산합니다. 최대 5회차 추가 매수, 목표 평단가 역산, 하락폭 대비 본전 회복 필요 상승률의 비대칭까지 한 화면에서 확인하세요.</p>
     </div>
 
@@ -1350,7 +1375,7 @@
   <!-- ===================== 9. 배당·월배당 계산기 ===================== -->
   <section class="panel-view" id="panel-dividend" role="tabpanel" aria-labelledby="tab-btn-dividend" tabindex="0" hidden>
     <div class="section-head">
-      <h2>배당·월배당 계산기 <span class="tag tag-info">가정치 시뮬레이션</span></h2>
+      <h2>배당·월배당 계산기 <span class="tag tag-info">가정치 시뮬레이션</span> — 세후 월배당은 얼마일까요?</h2>
       <p class="lede">포트폴리오별 <strong>예상 연 배당(가정치)</strong>에서 원천징수 세후 <strong>월평균 배당금</strong>과 <strong>12개월 월별 배당 달력</strong>을 계산합니다. 연 금융소득 <strong>1,000만 원(피부양자 주의)</strong>·<strong>2,000만 원(금융소득종합과세)</strong> 경계선과 남은 여유까지 한눈에 확인하세요.</p>
     </div>
 
@@ -1622,6 +1647,26 @@
     <p class="footer-links"><a href="legal.html"><strong>법적 고지·신뢰센터</strong></a> — 서비스 면책, 금융소비자보호법 제22조, 전자금융거래법(법률 제21205호), 비리딩 콘텐츠 차단 기준, 개인정보처리방침, 비금융 제휴 고지 원칙.</p>
     <p class="footer-links footer-partner"><button type="button" class="btn btn-small" id="partner-inquiry-open">협업·광고 문의</button><span class="hint">비금융 툴 제휴·배너 광고·콘텐츠 협업만 접수 · 금소법상 증권사 계좌개설 제휴·추천 문의는 받지 않습니다.</span></p>
     <p class="footer-links"><strong>가이드 모음</strong> — <a href="guides/2026-us-stock-tax-deadline-dec29.html">2026 미국주식 양도세 마지막 매도일(12/29)</a> · <a href="guides/2027-overseas-stock-event-ban.html">2027년 1월 해외주식 현금·경품 이벤트 금지 총정리</a> · <a href="guides/fx-95-percent-discount-trap.html">환전 95% 우대의 함정</a> · <a href="guides/us-stock-capital-gains-tax-250.html">해외주식 양도소득세 250만 원 공제 가이드</a> · <a href="guides/compound-rule-72-real-value.html">복리·72법칙·실질가치 가이드</a> · <a href="guides/averaging-down-breakeven-math.html">물타기·평단가·본전 회복 가이드</a> · <a href="guides/dividend-tax-20m-health-insurance.html">배당금·배당소득세·금융소득 경계선 가이드</a></p>
+    <!-- ▼ MATE_FAMILY_SNIPPET:jusikmate ▼ -->
+    <style>
+    .mate-family{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:14px 0 4px;padding-top:12px;border-top:1px dashed var(--line);font-size:12.5px;line-height:1.5;color:var(--muted);word-break:keep-all}
+    .mate-family__label{font-weight:700;letter-spacing:.01em}
+    .mate-family a{color:var(--text);font-weight:600;text-decoration:none;white-space:nowrap;padding:2px 0;border-bottom:1px solid transparent}
+    .mate-family a:hover,.mate-family a:focus-visible{color:var(--brand);border-bottom-color:var(--brand)}
+    .mate-family a:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:3px}
+    .mate-family__self{color:var(--brand);font-weight:800;white-space:nowrap}
+    @media (max-width:430px){.mate-family{gap:4px 10px;font-size:12px}}
+    </style>
+    <nav class="mate-family" aria-label="메이트 패밀리">
+      <span class="mate-family__label">메이트 패밀리</span>
+      <span class="mate-family__self" aria-current="page">주식메이트</span>
+      <a href="https://bodyengineerskr-sudo.github.io/yoyangmate/?utm_source=jusikmate&amp;utm_medium=footer&amp;utm_campaign=mate_family" target="_blank" rel="noopener" data-mf="yoyangmate">요양메이트</a>
+      <a href="https://bodyengineerskr-sudo.github.io/safetylawmate-site/?utm_source=jusikmate&amp;utm_medium=footer&amp;utm_campaign=mate_family" target="_blank" rel="noopener" data-mf="safetylawmate">안전법규메이트</a>
+      <a href="https://bodyengineerskr-sudo.github.io/jeongbimate/?utm_source=jusikmate&amp;utm_medium=footer&amp;utm_campaign=mate_family" target="_blank" rel="noopener" data-mf="jeongbimate">정비메이트</a>
+      <a href="https://bodyengineerskr-sudo.github.io/lottocheckmate/?utm_source=jusikmate&amp;utm_medium=footer&amp;utm_campaign=mate_family" target="_blank" rel="noopener" data-mf="lottocheckmate">로또체크메이트</a>
+    </nav>
+    <script>document.querySelectorAll('.mate-family a[data-mf]').forEach(function(a){a.addEventListener('click',function(){if(window.gtag){window.gtag('event','family_nav_click',{from_site:'jusikmate',to_site:a.dataset.mf});}});});</script>
+    <!-- ▲ MATE_FAMILY_SNIPPET:jusikmate ▲ -->
     <p class="hint">수수료·환전 우대·이벤트 조건은 증권사 사정에 따라 수시로 변경됩니다. 거래 전 각 증권사 공식 앱·홈페이지에서 최신 조건을 확인하세요.</p>
   </div>
 </footer>
