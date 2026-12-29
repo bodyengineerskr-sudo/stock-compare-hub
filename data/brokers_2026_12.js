@@ -440,8 +440,8 @@ window.BROKERS_DATA = {
           "url": "https://www.samsungpop.com/ux/kor/customer/guide/workproductguide/commission.do"
         },
         {
-          "label": "삼성증권 해외주식 거래안내 (공식)",
-          "url": "https://www.samsungpop.com/ux/kor/customer/guide/workproductguide/overseasStockTab2.do"
+          "label": "삼성증권 공식 홈페이지 (고객센터 > 해외주식 수수료 안내)",
+          "url": "https://www.samsungpop.com/"
         },
         {
           "label": "삼성증권 국내주식 수수료 우대 이벤트 (공식)",
