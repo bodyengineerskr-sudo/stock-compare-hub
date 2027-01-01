@@ -715,7 +715,7 @@
     panel.appendChild(list);
     panel.appendChild(h("p", {
       class: "hint cp-foot",
-      text: "월 비용 기준 · 7곳 중 순위(동점은 공동 순위) · 차이 = " + cmp.labelB + " − " + cmp.labelA + " · 2026-12-26 공개 자료 기준 추정치"
+      text: "월 비용 기준 · 7곳 중 순위(동점은 공동 순위) · 차이 = " + cmp.labelB + " − " + cmp.labelA + " · 2027-01-01 공개 자료 기준 추정치"
     }));
   }
 
@@ -3992,7 +3992,7 @@
     ctx.textAlign = "left"; ctx.fillStyle = "#ffffff"; shareFont(ctx, "900", 40);
     ctx.fillText("주식메이트", 158, 56 + 39);
     ctx.textAlign = "right"; ctx.fillStyle = "rgba(255,255,255,.86)"; shareFont(ctx, "600", 26);
-    ctx.fillText("2026-12-26 기준", 1080 - 64, 56 + 39);
+    ctx.fillText("2027-01-01 기준", 1080 - 64, 56 + 39);
     // 제목 · 부제
     ctx.textAlign = "left"; ctx.fillStyle = "#ffffff";
     shareFit(ctx, d.title, "900", 68, 952, 40);
@@ -4098,7 +4098,7 @@
   };
   var TOP_NOTICE_DEFAULT = {
     bolt: "⚡",
-    html: "2027-01 해외주식 현금·경품<span class=\"hide-mobile\"> 이벤트</span> 금지 · <b><span class=\"hide-mobile\">내 수수료·양도세 </span>10초 점검</b>",
+    html: "2027-01 해외주식 현금·경품<span class=\"hide-mobile\"> 이벤트</span> 기준 강화 · <b><span class=\"hide-mobile\">내 수수료·양도세 </span>10초 점검</b>",
     href: "#event",
     gotoTab: "2027"
   };
@@ -4412,7 +4412,7 @@
       L.push("| " + (i + 1) + " | " + results[i].name + " | " + won(results[i].roundTrip) + " | " + won(results[i].monthly) + " | " + won(results[i].annual) + " |");
     }
     L.push("");
-    L.push("> 데이터 기준일 2026-12-26 · 단순 비교용 추정치이며 실제 청구액은 증권사·체결 조건에 따라 다를 수 있습니다. 투자 권유·세무 자문이 아닙니다.");
+    L.push("> 데이터 기준일 2027-01-01 · 단순 비교용 추정치이며 실제 청구액은 증권사·체결 조건에 따라 다를 수 있습니다. 투자 권유·세무 자문이 아닙니다.");
     return L.join("\n");
   }
 
